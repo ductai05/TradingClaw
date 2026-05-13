@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install:*)",
+      "Bash(npx msw:*)",
+      "Bash(npx shadcn@latest add button card badge dialog tooltip separator sheet --overwrite)",
+      "Bash(npx tsc:*)",
+      "Bash(npm run:*)",
+      "Bash(node -e \"const pkg = require\\('./node_modules/lightweight-charts/package.json'\\); console.log\\(pkg.version\\)\")",
+      "Bash(ls d:/Projects/TradingClaw/src/web/.env*)"
+    ]
+  }
+}

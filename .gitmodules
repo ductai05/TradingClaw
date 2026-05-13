@@ -1,0 +1,3 @@
+[submodule "TradingClaw-Web"]
+	path = src/web
+	url = https://github.com/sabertoaster/TradingClaw-Web.git

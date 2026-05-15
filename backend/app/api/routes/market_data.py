@@ -42,3 +42,14 @@ async def get_ticker(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=f"{provider.value} market data request failed.",
         ) from exc
+
+
+@router.get("/{provider}/ohlcv/{symbol}")
+async def get_ohlcv(
+    provider: MarketDataProvider,
+    symbol: str,
+    service: Annotated[MarketDataService, Depends(get_market_data_service)],
+    interval: str = Query(default="1m", max_length=8),
+    limit: int = Query(default=100, ge=1, le=1000),
+) -> dict:
+    return await service.get_ohlcv(provider, symbol, interval, limit)

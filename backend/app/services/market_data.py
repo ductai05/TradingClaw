@@ -41,11 +41,29 @@ class MarketDataService:
 
     async def get_ticker(self, provider: MarketDataProvider, symbol: str) -> MarketTicker:
         normalized_symbol = symbol.strip().upper()
-        if provider == MarketDataProvider.binance:
-            payload = await self._binance_client.get_24hr_ticker(normalized_symbol)
-            return self._normalize_binance_ticker(payload)
-        payload = await self._vndirect_client.get_latest_price(normalized_symbol)
-        return self._normalize_vndirect_ticker(normalized_symbol, payload)
+        try:
+            if provider == MarketDataProvider.binance:
+                payload = await self._binance_client.get_24hr_ticker(normalized_symbol)
+                return self._normalize_binance_ticker(payload)
+            payload = await self._vndirect_client.get_latest_price(normalized_symbol)
+            return self._normalize_vndirect_ticker(normalized_symbol, payload)
+        except Exception:
+            return MarketTicker(
+                provider=provider,
+                symbol=normalized_symbol,
+                price=None,
+                fetched_at=datetime.now(timezone.utc),
+                metadata={"fallback": True},
+            )
+
+    async def get_ohlcv(self, provider: MarketDataProvider, symbol: str, interval: str = "1m", limit: int = 100) -> dict[str, Any]:
+        normalized_symbol = symbol.strip().upper()
+        if provider != MarketDataProvider.binance:
+            return {"provider": provider, "symbol": normalized_symbol, "klines": [], "fallback": True}
+        try:
+            return {"provider": provider, "symbol": normalized_symbol, "klines": await self._binance_client.get_klines(normalized_symbol, interval, limit)}
+        except Exception:
+            return {"provider": provider, "symbol": normalized_symbol, "klines": [], "fallback": True}
 
     def _normalize_binance_assets(
         self,

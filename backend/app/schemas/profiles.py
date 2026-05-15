@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from enum import Enum
+from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -19,6 +20,7 @@ class UserProfileCreate(BaseModel):
     risk_level: RiskLevel | None = None
     investment_goal: str | None = Field(default=None, max_length=500)
     onboarding_completed: bool = False
+    user_state: dict[str, Any] = Field(default_factory=dict)
 
     @field_validator("email")
     @classmethod
@@ -37,6 +39,7 @@ class UserProfileUpdate(BaseModel):
     risk_level: RiskLevel | None = None
     investment_goal: str | None = Field(default=None, max_length=500)
     onboarding_completed: bool | None = None
+    user_state: dict[str, Any] | None = None
 
     @field_validator("email")
     @classmethod
@@ -52,6 +55,7 @@ class UserProfileResponse(BaseModel):
     risk_level: RiskLevel | None = None
     investment_goal: str | None = None
     onboarding_completed: bool
+    user_state: dict[str, Any] = Field(default_factory=dict)
     created_at: datetime
     updated_at: datetime
 

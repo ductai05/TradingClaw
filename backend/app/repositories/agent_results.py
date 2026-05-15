@@ -15,10 +15,23 @@ class AgentResultRepository:
         response = self._client.table(self.table_name).insert(payload).execute()
         return (response_data(response) or [])[0]
 
+    def get_by_id_for_user(self, user_id: str, result_id: str) -> dict[str, Any] | None:
+        response = (
+            self._client.table(self.table_name)
+            .select("*")
+            .eq("user_id", user_id)
+            .eq("id", result_id)
+            .limit(1)
+            .execute()
+        )
+        rows = response_data(response) or []
+        return rows[0] if rows else None
+
     def list_by_user_id(
         self,
         user_id: str,
         asset_symbol: str | None = None,
+        agent_name: str | None = None,
         limit: int = 50,
     ) -> list[dict[str, Any]]:
         query = (
@@ -30,5 +43,7 @@ class AgentResultRepository:
         )
         if asset_symbol:
             query = query.eq("asset_symbol", asset_symbol)
+        if agent_name:
+            query = query.eq("agent_name", agent_name)
         response = query.execute()
         return response_data(response) or []

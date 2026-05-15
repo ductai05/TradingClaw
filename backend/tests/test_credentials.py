@@ -57,6 +57,10 @@ def test_credentials_are_encrypted_before_storage_and_not_exposed() -> None:
     assert repository.last_payload["encrypted_api_key"] != "plain-api-key"
     assert repository.last_payload["encrypted_secret_key"] != "plain-secret-key"
     assert encryptor.decrypt(repository.last_payload["encrypted_api_key"]) == "plain-api-key"
+    audit = repository.last_payload["metadata"]["audit_events"][0]
+    assert audit["user_id"] == str(user_id)
+    assert audit["exchange"] == "binance"
+    assert "timestamp" in audit
     assert "api_key" not in row
     assert "secret_key" not in row
 

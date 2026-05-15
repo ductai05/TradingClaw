@@ -112,3 +112,16 @@ def get_current_user(
             detail=str(exc),
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
+
+
+def get_admin_user(current_user: AuthenticatedUser = Depends(get_current_user)) -> AuthenticatedUser:
+    app_metadata = current_user.claims.get("app_metadata") or {}
+    user_metadata = current_user.claims.get("user_metadata") or {}
+    roles = {
+        str(current_user.claims.get("role") or ""),
+        str(app_metadata.get("role") or ""),
+        str(user_metadata.get("role") or ""),
+    }
+    if "admin" not in roles and "service_role" not in roles:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin access required.")
+    return current_user

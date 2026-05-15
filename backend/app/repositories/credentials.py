@@ -14,7 +14,7 @@ class ExchangeCredentialRepository:
     def list_by_user_id(self, user_id: str) -> list[dict[str, Any]]:
         response = (
             self._client.table(self.table_name)
-            .select("id,user_id,exchange_name,key_label,created_at,updated_at")
+            .select("id,user_id,exchange_name,key_label,metadata,created_at,updated_at")
             .eq("user_id", user_id)
             .order("exchange_name")
             .execute()

@@ -34,7 +34,7 @@ direction TB
         + getOHLCV(symbol: string, from: DateTime, to: DateTime, interval: string) OHLCV[]
         + getSentiment(symbol: string, from: DateTime, to: DateTime) Sentiment[]
         + getNews(from: DateTime, to: DateTime, symbols?: string[]) NewsArticle[]
-    }
+    }laz
 
     %% ========== CONCRETE PREDICTORS (Strategy Pattern) ==========
     class LSTMPredictor {

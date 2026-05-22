@@ -1,7 +1,9 @@
 # TradingClaw
+
 SE4AI-TradingClaw: AI agents analyze stock markets and financial transactions.
 
 Contributors:
+
 - Đinh Đức Tài - 23122013
 - Đinh Đức Anh Khoa - 23122001
 - Nguyễn Lê Hoàng Trung - 23122004
@@ -15,6 +17,7 @@ Course: CSC10011 - Software Engineering for Artificial Intelligence, AI23@HCMUS,
 The TradingClaw web application (`src/web`) acts as a realistic clickable prototype that currently uses mocked data via Mock Service Worker (MSW). It focuses on high performance and clean SaaS data density.
 
 ### Tech Stack
+
 - **Framework**: Vite, React & TypeScript
 - **Styling**: Tailwind CSS v4, `shadcn/ui` for primitives
 - **Routing**: React Router v6
@@ -38,7 +41,24 @@ npm run dev
 ```
 
 ### Module Structure overview
+
 - `src/features`: Domain-specific components, hooks, and API interactions (dashboard, bots, market, journal).
 - `src/components`: Reusable shared UI components and shadcn generic elements.
 - `src/mocks`: Local browser MSW initialization mapping to domain handlers to supply realistic API responses.
 - `src/layouts`: Responsive wrapper frameworks encompassing Navigation elements and Shells.
+
+## Backend
+
+FastAPI backend lives in `backend/` and includes Supabase JWT auth, profile CRUD, encrypted exchange credentials with audit metadata, Binance/VNDirect market data, portfolio sync snapshots, WebSocket ticker polling, smart-order alerts, guarded paper/testnet order records, monitor/tutor agent outputs, and LLM usage cost tracking.
+
+Smoke test commands:
+
+```bash
+cd backend
+cp .env.example .env
+pytest
+python -c "from app.main import app; print(len(app.routes))"
+uvicorn app.main:app --reload
+```
+
+Apply `backend/migrations/001_backend_tables.sql` to Supabase before using persistence-backed APIs.

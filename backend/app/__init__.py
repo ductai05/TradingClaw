@@ -1,1 +1,0 @@
-"""TradingClaw backend package."""

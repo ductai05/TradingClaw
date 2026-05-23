@@ -446,3 +446,6 @@ marimo/_static/
 marimo/_lsp/
 __marimo__/
 /.claude
+/.agents
+/.claude
+/.cursor

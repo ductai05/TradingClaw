@@ -2,14 +2,14 @@
   "version": "0.8.13",
   "integration_state_schema": 1,
   "installed_integrations": [
-    "cursor-agent"
+    "agy"
   ],
   "integration_settings": {
-    "cursor-agent": {
-      "script": "sh",
+    "agy": {
+      "script": "ps",
       "invoke_separator": "-"
     }
   },
-  "integration": "cursor-agent",
-  "default_integration": "cursor-agent"
+  "integration": "agy",
+  "default_integration": "agy"
 }

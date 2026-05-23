@@ -62,3 +62,12 @@ uvicorn app.main:app --reload
 ```
 
 Apply `backend/migrations/001_backend_tables.sql` to Supabase before using persistence-backed APIs.
+
+*Take note:* Hiện tại chỉ mới chạy được với binance, chưa tích hợp được VNDirect
+Lệnh để test:
+```bash
+curl http://127.0.0.1:8000/api/v1/market-data/binance/assets
+curl http://127.0.0.1:8000/api/v1/market-data/binance/ticker/BTCUSDT
+curl http://127.0.0.1:8000/api/v1/market-data/binance/ohlcv/BTCUSDT
+wscat -c ws://127.0.0.1:8000/ws/market/BTCUSDT
+```

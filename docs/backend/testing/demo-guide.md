@@ -5,16 +5,24 @@
 1. Backend running locally: `uvicorn src.apps.main:app --reload`
 2. Supabase running (local or cloud)
 3. Environment variables configured (see [`deployment/environment-variables.md`](../deployment/environment-variables.md))
-4. At least one LLM API key set (Groq recommended)
 
-## Demo Scripts
+## Phase 1 Demos (Working)
 
-### 1. Auth Flow Demo
+### Demo 0 — Health Check
+
+```bash
+# No auth required
+curl http://localhost:8000/health
+# Expected: {"status":"healthy","environment":"development"}
+```
+
+### Demo 1 — Auth Flow & Profile CRUD
 
 ```bash
 # Sign up via Supabase Auth
 curl -X POST "${SUPABASE_URL}/auth/v1/signup" \
   -H "apikey: ${SUPABASE_ANON_KEY}" \
+  -H "Content-Type: application/json" \
   -d '{"email": "demo@example.com", "password": "demo123456"}'
 
 # Use the returned JWT for authenticated requests
@@ -23,106 +31,89 @@ export JWT="<access_token_from_signup>"
 # Create profile
 curl -X POST http://localhost:8000/api/v1/profiles/me \
   -H "Authorization: Bearer ${JWT}" \
-  -d '{"full_name": "Demo User", "risk_level": "moderate"}'
+  -H "Content-Type: application/json" \
+  -d '{"full_name": "Demo User", "risk_level": "medium"}'
+# Expected: 201 Created with profile data
+
+# Read profile
+curl http://localhost:8000/api/v1/profiles/me \
+  -H "Authorization: Bearer ${JWT}"
+# Expected: 200 OK with profile data
+
+# Update profile
+curl -X PATCH http://localhost:8000/api/v1/profiles/me \
+  -H "Authorization: Bearer ${JWT}" \
+  -H "Content-Type: application/json" \
+  -d '{"risk_level": "high"}'
+# Expected: 200 OK with updated profile
+
+# Delete profile
+curl -X DELETE http://localhost:8000/api/v1/profiles/me \
+  -H "Authorization: Bearer ${JWT}"
+# Expected: 204 No Content
 ```
 
-### 2. Exchange Onboarding Demo
+### Demo 2 — Exchange Credential Onboarding
 
 ```bash
-# Save Binance credentials (paper mode)
+# Store credentials (encrypted at rest)
 curl -X PUT http://localhost:8000/api/v1/credentials/binance \
   -H "Authorization: Bearer ${JWT}" \
+  -H "Content-Type: application/json" \
   -d '{"api_key": "test-api-key", "secret_key": "test-secret-key", "key_label": "demo"}'
+# Expected: 200 OK — response has NO api_key/secret_key fields
 
-# Verify credentials
-curl -X POST http://localhost:8000/api/v1/credentials/binance/verify \
+# List credentials (masked)
+curl http://localhost:8000/api/v1/credentials \
   -H "Authorization: Bearer ${JWT}"
-```
+# Expected: Array with exchange_name, key_label, NO raw keys
 
-### 3. Market Data Demo
-
-```bash
-# Fetch static assets
-curl http://localhost:8000/api/v1/market-data/binance/assets
-
-# Fetch ticker
-curl http://localhost:8000/api/v1/market-data/binance/ticker/BTCUSDT
-
-# Fetch OHLCV
-curl "http://localhost:8000/api/v1/market-data/binance/ohlcv/BTCUSDT?interval=1h&limit=24"
-
-# WebSocket (use wscat or similar)
-# wscat -c ws://localhost:8000/ws/market/BTCUSDT
-```
-
-### 4. Signal Generation Demo
-
-```bash
-# Trigger insight analysis
-curl -X POST http://localhost:8000/api/v1/agent-outputs/insight \
-  -H "Authorization: Bearer ${JWT}" \
-  -d '{"symbol": "BTCUSDT"}'
-
-# Read generated signal
-curl http://localhost:8000/api/v1/agent-outputs/insight \
+# Read single credential (masked)
+curl http://localhost:8000/api/v1/credentials/binance \
   -H "Authorization: Bearer ${JWT}"
-```
+# Expected: 200 OK — exchange_name, key_label, NO raw keys
 
-### 5. Smart Order Demo (Paper Mode)
-
-```bash
-# Create a trailing stop
-curl -X POST http://localhost:8000/api/v1/smart-orders \
+# Rotate credentials
+curl -X PUT http://localhost:8000/api/v1/credentials/binance \
   -H "Authorization: Bearer ${JWT}" \
-  -d '{"symbol": "BTCUSDT", "order_type": "trailing_stop", "trailing_distance": 500}'
+  -H "Content-Type: application/json" \
+  -d '{"api_key": "new-api-key", "secret_key": "new-secret-key", "key_label": "rotated"}'
+# Expected: 200 OK — updated credentials
 
-# Evaluate against a tick
-curl -X POST http://localhost:8000/api/v1/smart-orders/evaluate \
-  -H "Authorization: Bearer ${JWT}" \
-  -d '{"symbol": "BTCUSDT", "price": 67000}'
-
-# List smart orders
-curl http://localhost:8000/api/v1/smart-orders \
+# Delete credentials
+curl -X DELETE http://localhost:8000/api/v1/credentials/binance \
   -H "Authorization: Bearer ${JWT}"
+# Expected: 204 No Content
 ```
 
-### 6. Order Execution Demo (Paper Mode)
-
-> **⚠️ Verify `LIVE_TRADING_ENABLED=false` before running.**
+### Demo 3 — Agent Result Ingestion
 
 ```bash
-# Place a paper order
-curl -X POST http://localhost:8000/api/v1/orders \
-  -H "Authorization: Bearer ${JWT}" \
-  -d '{"symbol": "BTCUSDT", "side": "BUY", "quantity": 0.001, "order_type": "MARKET", "client_order_id": "demo-001"}'
+# Ingest a result (agent API key auth)
+curl -X POST http://localhost:8000/api/v1/agent-results \
+  -H "X-Agent-Api-Key: ${AGENT_INGEST_API_KEY}" \
+  -H "Content-Type: application/json" \
+  -d '{"user_id": "<user_uuid>", "agent_name": "insight", "asset_symbol": "BTC", "insight_type": "technical", "summary": "BTC bullish based on RSI"}'
+# Expected: 201 Created with result data
 
-# List orders
-curl http://localhost:8000/api/v1/orders \
+# Retrieve results (JWT auth, scoped to user)
+curl http://localhost:8000/api/v1/agent-results/me \
   -H "Authorization: Bearer ${JWT}"
+# Expected: Array of agent results for this user only
 ```
 
-### 7. LLM Fallback Demo
+## Phase 2+ Demos (Not Yet Implemented)
 
-```bash
-# Set GROQ_API_KEY to an invalid value in .env
-# Restart the backend
-# Trigger an insight request → should fall back to OpenRouter
+### 4. Market Data Demo — 🔜
 
-curl -X POST http://localhost:8000/api/v1/agent-outputs/insight \
-  -H "Authorization: Bearer ${JWT}" \
-  -d '{"symbol": "BTCUSDT"}'
+### 5. Signal Generation Demo — 🔜
 
-# Check the response meta.llm.provider → should show "openrouter"
-# Check system_logs for the fallback audit entry
-```
+### 6. Smart Order Demo (Paper Mode) — 🔜
 
-### 8. Cost Governance Demo
+### 7. Order Execution Demo (Paper Mode) — 🔜
 
-```bash
-# Check usage summary
-curl http://localhost:8000/api/v1/llm-usage/me/summary \
-  -H "Authorization: Bearer ${JWT}"
+> **⚠️ Verify `LIVE_TRADING_ENABLED=false` before running any order demo.**
 
-# Make several LLM calls to accumulate usage
-# Watch for quota warnings at 80% budget
-```
+### 8. LLM Fallback Demo — 🔜
+
+### 9. Cost Governance Demo — 🔜

@@ -22,39 +22,39 @@ This backend provides the PA2 foundation for TradingClaw: authenticated user pro
 
 ## API Endpoints
 
-| Endpoint | Auth | Purpose |
-| --- | --- | --- |
-| `GET /health` | Public | Runtime health check. |
-| `GET /api/v1/profiles/me` | Supabase JWT | Fetch current user's profile. |
-| `POST /api/v1/profiles/me` | Supabase JWT | Create current user's profile. |
-| `PATCH /api/v1/profiles/me` | Supabase JWT | Update current user's profile. |
-| `DELETE /api/v1/profiles/me` | Supabase JWT | Delete current user's profile. |
-| `GET /api/v1/credentials` | Supabase JWT | List saved exchanges without secret material. |
-| `GET /api/v1/credentials/{exchange_name}` | Supabase JWT | Read masked exchange credential metadata. |
-| `PUT /api/v1/credentials/{exchange_name}` | Supabase JWT | Save or rotate Binance/VNDirect API keys. |
-| `POST /api/v1/credentials/{exchange_name}/verify` | Supabase JWT | Verify provider permissions and reject withdrawal-capable usage. |
-| `DELETE /api/v1/credentials/{exchange_name}` | Supabase JWT | Delete exchange credentials. |
-| `GET /api/v1/market-data/{provider}/assets` | Public | List normalized static assets. |
-| `GET /api/v1/market-data/{provider}/ticker/{symbol}` | Public | Fetch normalized polling ticker data with safe fallback. |
-| `GET /api/v1/market-data/{provider}/ohlcv/{symbol}` | Public | Fetch OHLCV/kline data where available. |
-| `WS /ws/market/{symbol}` | Public | Stream normalized ticker payloads via polling fallback. |
-| `POST /api/v1/agent-results` | `X-Agent-Api-Key` | LangGraph agent insight ingestion. |
-| `GET /api/v1/agent-results/me` | Supabase JWT | Frontend retrieval of user-specific AI results. |
-| `POST /api/v1/agent-outputs/{insight\|monitor\|tutor\|backtest\|riskguard}` | Supabase JWT | Create typed agent output for the current user. |
-| `GET /api/v1/agent-outputs/{insight\|monitor\|tutor\|backtest\|riskguard}` | Supabase JWT | List typed agent outputs for the current user. |
-| `GET /api/v1/agent-outputs/{insight\|monitor\|tutor\|backtest\|riskguard}/{result_id}` | Supabase JWT | Read one typed agent output owned by the current user. |
-| `POST /api/v1/monitor/trigger` | Supabase JWT | Store monitor output placeholder/stable JSON. |
-| `GET /api/v1/monitor` | Supabase JWT | List current user's monitor outputs. |
-| `POST /api/v1/tutor/trigger` | Supabase JWT | Store tutor output placeholder/stable JSON. |
-| `GET /api/v1/tutor` | Supabase JWT | List current user's tutor outputs. |
-| `POST /api/v1/smart-orders` | Supabase JWT | Create price alert, trailing stop, or OCO alert/execution intent. |
-| `GET /api/v1/smart-orders` | Supabase JWT | List current user's smart orders. |
-| `POST /api/v1/smart-orders/evaluate` | Supabase JWT | Evaluate active smart orders against a tick. |
-| `POST /api/v1/orders` | Supabase JWT | Place guarded paper/testnet/live order request. |
-| `GET /api/v1/orders` | Supabase JWT | List current user's order records. |
-| `POST /api/v1/llm-usage` | Supabase JWT | Log provider/model token and cost usage. |
-| `GET /api/v1/llm-usage/me/summary` | Supabase JWT | Summarize current user's quota usage. |
-| `GET /api/v1/llm-usage/admin/summary` | Admin JWT | Summarize all usage. |
+| Endpoint | Auth | Purpose | Status |
+| --- | --- | --- | --- |
+| `GET /health` | Public | Runtime health check. | ✅ Phase 1 |
+| `GET /api/v1/profiles/me` | Supabase JWT | Fetch current user's profile. | ✅ Phase 1 |
+| `POST /api/v1/profiles/me` | Supabase JWT | Create current user's profile. | ✅ Phase 1 |
+| `PATCH /api/v1/profiles/me` | Supabase JWT | Update current user's profile. | ✅ Phase 1 |
+| `DELETE /api/v1/profiles/me` | Supabase JWT | Delete current user's profile. | ✅ Phase 1 |
+| `GET /api/v1/credentials` | Supabase JWT | List saved exchanges without secret material. | ✅ Phase 1 |
+| `GET /api/v1/credentials/{exchange_name}` | Supabase JWT | Read masked exchange credential metadata. | ✅ Phase 1 |
+| `PUT /api/v1/credentials/{exchange_name}` | Supabase JWT | Save or rotate Binance/VNDirect API keys. | ✅ Phase 1 |
+| `POST /api/v1/credentials/{exchange_name}/verify` | Supabase JWT | Verify provider permissions and reject withdrawal-capable usage. | 🔜 Phase 2 |
+| `DELETE /api/v1/credentials/{exchange_name}` | Supabase JWT | Delete exchange credentials. | ✅ Phase 1 |
+| `GET /api/v1/market-data/{provider}/assets` | Public | List normalized static assets. | 🔜 Phase 2 |
+| `GET /api/v1/market-data/{provider}/ticker/{symbol}` | Public | Fetch normalized polling ticker data with safe fallback. | 🔜 Phase 2 |
+| `GET /api/v1/market-data/{provider}/ohlcv/{symbol}` | Public | Fetch OHLCV/kline data where available. | 🔜 Phase 2 |
+| `WS /ws/market/{symbol}` | Public | Stream normalized ticker payloads via polling fallback. | 🔜 Phase 2 |
+| `POST /api/v1/agent-results` | `X-Agent-Api-Key` | LangGraph agent insight ingestion. | ✅ Phase 1 |
+| `GET /api/v1/agent-results/me` | Supabase JWT | Frontend retrieval of user-specific AI results. | ✅ Phase 1 |
+| `POST /api/v1/agent-outputs/{insight\|monitor\|tutor\|backtest\|riskguard}` | Supabase JWT | Create typed agent output for the current user. | 🔜 Phase 2 |
+| `GET /api/v1/agent-outputs/{insight\|monitor\|tutor\|backtest\|riskguard}` | Supabase JWT | List typed agent outputs for the current user. | 🔜 Phase 2 |
+| `GET /api/v1/agent-outputs/{insight\|monitor\|tutor\|backtest\|riskguard}/{result_id}` | Supabase JWT | Read one typed agent output owned by the current user. | 🔜 Phase 2 |
+| `POST /api/v1/monitor/trigger` | Supabase JWT | Store monitor output placeholder/stable JSON. | 🔜 Phase 2 |
+| `GET /api/v1/monitor` | Supabase JWT | List current user's monitor outputs. | 🔜 Phase 2 |
+| `POST /api/v1/tutor/trigger` | Supabase JWT | Store tutor output placeholder/stable JSON. | 🔜 Phase 2 |
+| `GET /api/v1/tutor` | Supabase JWT | List current user's tutor outputs. | 🔜 Phase 2 |
+| `POST /api/v1/smart-orders` | Supabase JWT | Create price alert, trailing stop, or OCO alert/execution intent. | 🔜 Phase 2 |
+| `GET /api/v1/smart-orders` | Supabase JWT | List current user's smart orders. | 🔜 Phase 2 |
+| `POST /api/v1/smart-orders/evaluate` | Supabase JWT | Evaluate active smart orders against a tick. | 🔜 Phase 2 |
+| `POST /api/v1/orders` | Supabase JWT | Place guarded paper/testnet/live order request. | 🔜 Phase 2 |
+| `GET /api/v1/orders` | Supabase JWT | List current user's order records. | 🔜 Phase 2 |
+| `POST /api/v1/llm-usage` | Supabase JWT | Log provider/model token and cost usage. | 🔜 Phase 2 |
+| `GET /api/v1/llm-usage/me/summary` | Supabase JWT | Summarize current user's quota usage. | 🔜 Phase 2 |
+| `GET /api/v1/llm-usage/admin/summary` | Admin JWT | Summarize all usage. | 🔜 Phase 2 |
 
 ## Database Tables
 

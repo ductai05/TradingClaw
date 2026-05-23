@@ -29,19 +29,22 @@
 
 ```
 src/apps/tests/
-├── conftest.py              # Shared fixtures
-├── test_profiles.py         # Profile CRUD tests
-├── test_credentials.py      # Credential encryption tests
-├── test_market_data.py      # Market data service tests
-├── test_smart_orders.py     # Smart order lifecycle tests
-├── test_orders.py           # Order execution guard tests
-├── test_llm_providers.py    # LLM provider VCR tests
-├── test_agent_orchestrator.py  # Fallback chain tests
-├── test_quota_service.py    # Cost governance tests
-├── test_migrations.py       # Schema migration tests
-├── test_signal_explanations.py # XAI 1-1 relationship tests
-├── test_balances_invariant.py  # Balance constraint tests
-└── test_semantic_cache.py   # Cache TTL and hit tests
+├── conftest.py                 # Shared fixtures (fake repos, JWT helper, async client)
+├── test_health.py              # Health endpoint tests ✅ Phase 1
+├── test_auth.py                # JWT auth tests ✅ Phase 1
+├── test_profiles.py            # Profile CRUD tests ✅ Phase 1
+├── test_agent_results.py       # Agent ingestion/retrieval tests ✅ Phase 1
+├── test_credentials.py         # Credential encryption tests ✅ Phase 1
+├── test_market_data.py         # Market data service tests (Phase 2)
+├── test_smart_orders.py        # Smart order lifecycle tests (Phase 2)
+├── test_orders.py              # Order execution guard tests (Phase 2)
+├── test_llm_providers.py       # LLM provider VCR tests (Phase 2)
+├── test_agent_orchestrator.py  # Fallback chain tests (Phase 2)
+├── test_quota_service.py       # Cost governance tests (Phase 2)
+├── test_migrations.py          # Schema migration tests (Phase 2)
+├── test_signal_explanations.py # XAI 1-1 relationship tests (Phase 2)
+├── test_balances_invariant.py  # Balance constraint tests (Phase 2)
+└── test_semantic_cache.py      # Cache TTL and hit tests (Phase 2)
 ```
 
 ## Fixture Patterns

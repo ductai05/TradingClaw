@@ -1,0 +1,254 @@
+"""Shared test fixtures — fake repositories, test JWT, async client."""
+
+from __future__ import annotations
+
+import datetime as _dt
+from uuid import UUID, uuid4
+
+import jwt
+import pytest
+import pytest_asyncio
+from httpx import ASGITransport, AsyncClient
+
+from src.apps.core.config import Settings
+from src.apps.services.profile_service import ProfileService
+from src.apps.services.agent_result_service import AgentResultService
+from src.apps.services.credential_service import CredentialService
+
+# ── Test constants ───────────────────────────────────────────────────
+TEST_JWT_SECRET = "test-jwt-secret-for-unit-tests-32b"
+TEST_SUPABASE_URL = "http://localhost:54321"
+TEST_ENCRYPTION_KEY = "VGVzdEtleUZvclVuaXRUZXN0czEyMzQ1Njc4OTAxMjM0"  # valid Fernet key (base64)
+TEST_AGENT_API_KEY = "test-agent-api-key"
+USER_A_ID = UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
+USER_B_ID = UUID("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")
+
+# Generate a valid Fernet key for tests
+from cryptography.fernet import Fernet
+
+FERNET_KEY = Fernet.generate_key().decode()
+
+
+# ── Fake Repositories ────────────────────────────────────────────────
+class FakeProfileRepository:
+    """In-memory profile store keyed by user_id."""
+
+    def __init__(self) -> None:
+        self._data: dict[str, dict] = {}
+
+    async def get_by_user_id(self, user_id: UUID) -> dict | None:
+        return self._data.get(str(user_id))
+
+    async def create(self, user_id: UUID, data: dict) -> dict:
+        now = _dt.datetime.now(_dt.timezone.utc).isoformat()
+        row = {
+            "id": str(uuid4()),
+            "user_id": str(user_id),
+            "full_name": None,
+            "email": None,
+            "risk_level": None,
+            "investment_goal": None,
+            "onboarding_completed": False,
+            "user_state": {},
+            "created_at": now,
+            "updated_at": now,
+            **data,
+        }
+        self._data[str(user_id)] = row
+        return row
+
+    async def update(self, user_id: UUID, data: dict) -> dict | None:
+        row = self._data.get(str(user_id))
+        if not row:
+            return None
+        row.update(data)
+        row["updated_at"] = _dt.datetime.now(_dt.timezone.utc).isoformat()
+        return row
+
+    async def delete(self, user_id: UUID) -> bool:
+        return self._data.pop(str(user_id), None) is not None
+
+
+class FakeAgentResultRepository:
+    """In-memory agent result store."""
+
+    def __init__(self) -> None:
+        self._data: list[dict] = []
+
+    async def create(self, data: dict) -> dict:
+        row = {
+            "id": str(uuid4()),
+            "created_at": _dt.datetime.now(_dt.timezone.utc).isoformat(),
+            **data,
+        }
+        self._data.append(row)
+        return row
+
+    async def list_by_user_id(
+        self, user_id: UUID, *, limit: int = 50, offset: int = 0
+    ) -> list[dict]:
+        return [
+            r for r in self._data if r["user_id"] == str(user_id)
+        ][offset : offset + limit]
+
+
+class FakeCredentialRepository:
+    """In-memory credential store keyed by (user_id, exchange_name)."""
+
+    def __init__(self) -> None:
+        self._data: dict[tuple[str, str], dict] = {}
+
+    async def get_by_user_and_exchange(
+        self, user_id: UUID, exchange_name: str
+    ) -> dict | None:
+        return self._data.get((str(user_id), exchange_name))
+
+    async def list_by_user(self, user_id: UUID) -> list[dict]:
+        return [v for k, v in self._data.items() if k[0] == str(user_id)]
+
+    async def upsert(
+        self,
+        user_id: UUID,
+        exchange_name: str,
+        encrypted_api_key: str,
+        encrypted_secret_key: str,
+        key_label: str | None = None,
+        metadata: dict | None = None,
+    ) -> dict:
+        now = _dt.datetime.now(_dt.timezone.utc).isoformat()
+        key = (str(user_id), exchange_name)
+        existing = self._data.get(key)
+        row = {
+            "id": existing["id"] if existing else str(uuid4()),
+            "user_id": str(user_id),
+            "exchange_name": exchange_name,
+            "encrypted_api_key": encrypted_api_key,
+            "encrypted_secret_key": encrypted_secret_key,
+            "key_label": key_label or "",
+            "metadata": metadata or {},
+            "created_at": existing["created_at"] if existing else now,
+            "updated_at": now,
+        }
+        self._data[key] = row
+        return row
+
+    async def delete(self, user_id: UUID, exchange_name: str) -> bool:
+        return self._data.pop((str(user_id), exchange_name), None) is not None
+
+
+# ── JWT Helper ───────────────────────────────────────────────────────
+def create_test_jwt(
+    user_id: UUID | str = USER_A_ID,
+    *,
+    expired: bool = False,
+    secret: str = TEST_JWT_SECRET,
+    audience: str = "authenticated",
+    issuer: str = f"{TEST_SUPABASE_URL}/auth/v1",
+) -> str:
+    """Create a JWT for testing purposes."""
+    now = _dt.datetime.now(_dt.timezone.utc)
+    payload = {
+        "sub": str(user_id),
+        "aud": audience,
+        "iss": issuer,
+        "iat": now,
+        "exp": now + _dt.timedelta(hours=-1 if expired else 1),
+    }
+    return jwt.encode(payload, secret, algorithm="HS256")
+
+
+# ── App Fixture ──────────────────────────────────────────────────────
+def _build_test_settings(**overrides) -> Settings:
+    """Create a Settings object for testing."""
+    defaults = {
+        "APP_NAME": "TradingClaw-Test",
+        "ENVIRONMENT": "testing",
+        "SUPABASE_URL": TEST_SUPABASE_URL,
+        "SUPABASE_SERVICE_ROLE_KEY": "test-service-role-key",
+        "SUPABASE_JWT_SECRET": TEST_JWT_SECRET,
+        "SUPABASE_JWT_ISSUER": f"{TEST_SUPABASE_URL}/auth/v1",
+        "CREDENTIAL_ENCRYPTION_KEY": FERNET_KEY,
+        "AGENT_INGEST_API_KEY": TEST_AGENT_API_KEY,
+        "CORS_ORIGINS": "*",
+        "LIVE_TRADING_ENABLED": False,
+    }
+    defaults.update(overrides)
+    return Settings(**defaults)
+
+
+@pytest.fixture()
+def fake_profile_repo():
+    return FakeProfileRepository()
+
+
+@pytest.fixture()
+def fake_agent_result_repo():
+    return FakeAgentResultRepository()
+
+
+@pytest.fixture()
+def fake_credential_repo():
+    return FakeCredentialRepository()
+
+
+@pytest.fixture()
+def test_settings():
+    return _build_test_settings()
+
+
+@pytest.fixture()
+def test_app(
+    test_settings,
+    fake_profile_repo,
+    fake_agent_result_repo,
+    fake_credential_repo,
+):
+    """Create a FastAPI app with all deps overridden for testing."""
+    from src.apps.api.routes.profiles import _get_service as _get_profile_service
+    from src.apps.api.routes.agent_results import (
+        _get_service as _get_agent_result_service,
+    )
+    from src.apps.api.routes.credentials import (
+        _get_service as _get_credential_service,
+    )
+    from src.apps.core.config import get_settings
+    from src.apps.main import create_app
+
+    # Build a fresh app
+    app = create_app()
+
+    # Override deps
+    app.dependency_overrides[get_settings] = lambda: test_settings
+    app.dependency_overrides[_get_profile_service] = lambda: ProfileService(
+        fake_profile_repo
+    )
+    app.dependency_overrides[_get_agent_result_service] = lambda: AgentResultService(
+        fake_agent_result_repo
+    )
+    app.dependency_overrides[_get_credential_service] = lambda: CredentialService(
+        fake_credential_repo, test_settings
+    )
+
+    return app
+
+
+@pytest_asyncio.fixture()
+async def async_client(test_app):
+    """httpx AsyncClient connected to the test app."""
+    transport = ASGITransport(app=test_app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        yield client
+
+
+@pytest.fixture()
+def auth_headers():
+    """Authorization headers for user A."""
+    token = create_test_jwt(USER_A_ID)
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture()
+def auth_headers_b():
+    """Authorization headers for user B."""
+    token = create_test_jwt(USER_B_ID)
+    return {"Authorization": f"Bearer {token}"}

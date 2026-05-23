@@ -34,10 +34,10 @@ This backend provides the PA2 foundation for TradingClaw: authenticated user pro
 | `PUT /api/v1/credentials/{exchange_name}` | Supabase JWT | Save or rotate Binance/VNDirect API keys. | ✅ Phase 1 |
 | `POST /api/v1/credentials/{exchange_name}/verify` | Supabase JWT | Verify provider permissions and reject withdrawal-capable usage. | 🔜 Phase 2 |
 | `DELETE /api/v1/credentials/{exchange_name}` | Supabase JWT | Delete exchange credentials. | ✅ Phase 1 |
-| `GET /api/v1/market-data/{provider}/assets` | Public | List normalized static assets. | 🔜 Phase 2 |
-| `GET /api/v1/market-data/{provider}/ticker/{symbol}` | Public | Fetch normalized polling ticker data with safe fallback. | 🔜 Phase 2 |
-| `GET /api/v1/market-data/{provider}/ohlcv/{symbol}` | Public | Fetch OHLCV/kline data where available. | 🔜 Phase 2 |
-| `WS /ws/market/{symbol}` | Public | Stream normalized ticker payloads via polling fallback. | 🔜 Phase 2 |
+| `GET /api/v1/market-data/{provider}/assets` | Public | List normalized static assets. | ✅ Phase 2 |
+| `GET /api/v1/market-data/{provider}/ticker/{symbol}` | Public | Fetch normalized polling ticker data with safe fallback. | ✅ Phase 2 |
+| `GET /api/v1/market-data/{provider}/ohlcv/{symbol}` | Public | Fetch OHLCV/kline data where available. | ✅ Phase 2 |
+| `WS /ws/market/{symbol}` | Public | Stream normalized ticker payloads via polling fallback. | ✅ Phase 2 |
 | `POST /api/v1/agent-results` | `X-Agent-Api-Key` | LangGraph agent insight ingestion. | ✅ Phase 1 |
 | `GET /api/v1/agent-results/me` | Supabase JWT | Frontend retrieval of user-specific AI results. | ✅ Phase 1 |
 | `POST /api/v1/agent-outputs/{insight\|monitor\|tutor\|backtest\|riskguard}` | Supabase JWT | Create typed agent output for the current user. | 🔜 Phase 2 |

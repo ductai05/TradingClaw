@@ -102,18 +102,59 @@ curl http://localhost:8000/api/v1/agent-results/me \
 # Expected: Array of agent results for this user only
 ```
 
+## Phase 2 Demos (Working)
+
+### Demo 4 — Market Data REST API
+
+```bash
+# Fetch Binance assets (public)
+curl http://localhost:8000/api/v1/market-data/binance/assets
+# Expected: 200 OK with list of normalized Binance assets
+
+# Fetch Binance BTCUSDT ticker (public)
+curl http://localhost:8000/api/v1/market-data/binance/ticker/BTCUSDT
+# Expected: 200 OK with normalized ticker data
+
+# Fetch Binance BTCUSDT 1h klines (public)
+curl "http://localhost:8000/api/v1/market-data/binance/ohlcv/BTCUSDT?interval=1h&limit=5"
+# Expected: 200 OK with list of normalized OHLCV elements
+
+# Fetch VNDirect VNM ticker (public)
+curl http://localhost:8000/api/v1/market-data/vndirect/ticker/VNM
+# Expected: 200 OK with normalized ticker data
+
+# Fetch VNDirect VNM OHLCV (Not Supported)
+curl http://localhost:8000/api/v1/market-data/vndirect/ohlcv/VNM
+# Expected: 501 Not Implemented ("Operation OHLCV is not supported by provider vndirect")
+```
+
+### Demo 5 — WebSocket Tick Streaming
+
+To demo real-time tick streaming, we can use `wscat` to connect to the backend's WebSocket route:
+
+```bash
+# Install wscat globally (requires Node.js)
+npm install -g wscat
+
+# Connect to the local market data WebSocket stream
+wscat -c ws://localhost:8000/ws/market/BTCUSDT
+
+# Expected output:
+# Connected (press CTRL+C to quit)
+# < {"symbol":"BTCUSDT","provider":"binance","price":"...","volume_24h":"...","change_24h_pct":"...","high_24h":"...","low_24h":"...","timestamp":"..."}
+# < {"type":"ping"} (sent periodically as keepalive ping)
+```
+
 ## Phase 2+ Demos (Not Yet Implemented)
 
-### 4. Market Data Demo — 🔜
+### 6. Signal Generation Demo — 🔜
 
-### 5. Signal Generation Demo — 🔜
+### 7. Smart Order Demo (Paper Mode) — 🔜
 
-### 6. Smart Order Demo (Paper Mode) — 🔜
-
-### 7. Order Execution Demo (Paper Mode) — 🔜
+### 8. Order Execution Demo (Paper Mode) — 🔜
 
 > **⚠️ Verify `LIVE_TRADING_ENABLED=false` before running any order demo.**
 
-### 8. LLM Fallback Demo — 🔜
+### 9. LLM Fallback Demo — 🔜
 
-### 9. Cost Governance Demo — 🔜
+### 10. Cost Governance Demo — 🔜

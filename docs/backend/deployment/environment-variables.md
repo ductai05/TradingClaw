@@ -42,8 +42,17 @@
 | --- | --- | --- |
 | `BINANCE_BASE_URL` | `https://api.binance.com` | Binance API base URL |
 | `VNDIRECT_BASE_URL` | `https://finfo-api.vndirect.com.vn` | VNDirect API base URL |
+| `BINANCE_WS_URL` | `wss://stream.binance.com:9443` | Binance WebSocket base URL |
 
-## 6. LLM Providers
+## 6. WebSocket Streaming
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `WS_PING_INTERVAL` | `30` | Interval between keepalive pings in seconds |
+| `WS_RECONNECT_DELAY` | `5` | Time to wait before reconnecting in seconds |
+| `WS_POLLING_FALLBACK_TIMEOUT` | `30` | Timeout before falling back to HTTP polling in seconds |
+
+## 7. LLM Providers
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -52,7 +61,7 @@
 | `GEMINI_API_KEY` | — | Google Gemini API key (second fallback) |
 | `OPENAI_API_KEY` | — | OpenAI API key (third fallback) |
 
-## 7. LLM Configuration
+## 8. LLM Configuration
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -87,6 +96,12 @@ AGENT_INGEST_API_KEY=<agent-api-key>
 # Exchange Connectors
 BINANCE_BASE_URL=https://api.binance.com
 VNDIRECT_BASE_URL=https://finfo-api.vndirect.com.vn
+BINANCE_WS_URL=wss://stream.binance.com:9443
+
+# WebSocket Streaming
+WS_PING_INTERVAL=30
+WS_RECONNECT_DELAY=5
+WS_POLLING_FALLBACK_TIMEOUT=30
 
 # LLM Providers
 GROQ_API_KEY=<your-groq-key>

@@ -6,6 +6,7 @@
 - **Supabase CLI** (for local development with Supabase)
 - **PostgreSQL** 15+ (managed by Supabase, or local for testing)
 - **Git**
+- **Node.js & npm** (optional, for installing `wscat` to test WebSockets)
 
 ## Clone and Install
 
@@ -41,6 +42,15 @@ The API will be available at `http://localhost:8000`. Swagger docs at `http://lo
 
 ```bash
 pytest src/apps/tests/ -v
+```
+
+## WebSocket Testing
+
+To manually test the WebSocket streaming API, you can install and use `wscat`:
+
+```bash
+npm install -g wscat
+wscat -c ws://localhost:8000/ws/market/BTCUSDT
 ```
 
 ## Connecting to Supabase

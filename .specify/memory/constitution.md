@@ -1,50 +1,60 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+SYNC IMPACT REPORT
+- Version change: N/A -> 1.0.0
+- Modified principles: Replaced all template placeholders with concrete TradingClaw Backend principles.
+- Added sections: Core Principles (I to VI), Technical Constraints & Security, Development Workflow & Quality Gates, Governance.
+- Removed sections: None.
+- Templates requiring updates:
+  - .specify/templates/plan-template.md (✅ aligned)
+  - .specify/templates/spec-template.md (✅ aligned)
+  - .specify/templates/tasks-template.md (✅ aligned)
+- Follow-up TODOs: None.
+-->
+
+# TradingClaw Backend Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Backend Code Isolation
+All backend code MUST be implemented under the `src/apps` directory. Developers MUST NOT recreate the old `backend/app` directory layout or use `backend/migrations` under any circumstances.
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+### II. Documentation Source of Truth
+The folder `docs/backend/` is the single source of truth for backend design, endpoints, configurations, and procedures. Legacy backend documentation (archived under `docs/backend-legacy/`) is for historical reference only. Technical specifications and documentation MUST be updated immediately following implementation.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### III. Rigorous Test and Demo Discipline
+Every backend implementation phase or feature MUST include comprehensive unit tests and a demo or minimal runnable example. Demo procedures and commands must be kept up-to-date in `docs/backend/testing/demo-guide.md`.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### IV. Credential and Secret Security
+Never hardcode API keys, secret keys, JWT secrets, Fernet keys, or exchange credentials. Direct database access to `exchange_credentials` via Supabase client role keys is restricted, and raw credentials or API secrets MUST never be exposed in HTTP/WebSocket responses.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### V. Trading Safety and Dry Runs
+Real trading must be disabled by default. The configuration variable `LIVE_TRADING_ENABLED` MUST default to `false`. Use dry-run or paper-trading mode before executing any live logic, and block real order execution unless explicitly enabled and configured.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+### VI. Isolated Unit Testing
+External exchange APIs (e.g., Binance, VNDirect) MUST be mocked in unit tests using adapter interfaces or transport mocks (`httpx.MockTransport`). No real external network calls are allowed in unit tests to ensure offline reliability and deterministic execution.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+## Technical Constraints & Security
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+- **Language & Runtime**: Python 3.12+; FastAPI as the web application framework.
+- **Credential Storage**: Exchange credentials must be encrypted using Fernet (AES-256-GCM) prior to database persistence.
+- **Observability**: Structured logs and tracing metrics must be emitted for errors, WebSocket lifecycles, and backend service operations.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+## Development Workflow & Quality Gates
+
+The `speckit` feature lifecycle consists of:
+1. **Specify**: Generate or update feature specification.
+2. **Plan**: Formulate the implementation plan, ensuring a "Constitution Check" is performed.
+3. **Tasks**: Generate a checklist of tasks organized by user stories.
+4. **Implement**: Implement sequentially, writing tests first and ensuring they pass.
+5. **Verify**: Run full test suites, measure coverage (target: >= 80%), and update documents.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+- **Amendment Procedure**: Amendments to this constitution must be documented, versioned, and agreed upon by the engineering team.
+- **Versioning Policy**: The constitution version follows semantic versioning:
+  - *MAJOR*: Incompatible principle changes or removals.
+  - *MINOR*: Additions of new principles or sections.
+  - *PATCH*: Clarifications, wording changes, and refinements.
+- **Compliance Review**: All proposed code changes must be audited against this constitution during code review gates.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2026-05-23 | **Last Amended**: 2026-05-23

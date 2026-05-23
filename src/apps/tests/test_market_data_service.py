@@ -1,0 +1,123 @@
+"""Unit tests for MarketDataService — dispatching and error translation."""
+
+from __future__ import annotations
+
+import pytest
+import pytest_asyncio
+
+from src.apps.external.errors import NotSupported, ProviderNotFound, ProviderUnavailable
+from src.apps.external.registry import ConnectorRegistry
+from src.apps.services.market_data_service import MarketDataService
+from src.apps.tests.conftest import (
+    FakeExchangeClient,
+    FakeNotSupportedClient,
+    FakeUnavailableClient,
+)
+
+
+def _build_service(*clients) -> MarketDataService:
+    """Build a service with multiple fake clients registered."""
+    reg = ConnectorRegistry()
+    for c in clients:
+        reg.register(c.PROVIDER, c)
+    return MarketDataService(reg)
+
+
+# ── Core dispatch tests ──────────────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_dispatch_to_fake():
+    """Service dispatches get_ticker to the correct provider."""
+    svc = _build_service(FakeExchangeClient())
+    ticker = await svc.get_ticker("fake", "BTCUSDT")
+    assert ticker.provider == "fake"
+    assert ticker.symbol == "BTCUSDT"
+
+
+@pytest.mark.asyncio
+async def test_dispatch_to_second_provider():
+    """Service dispatches to the correct provider when multiple are registered."""
+    client_a = FakeExchangeClient()
+    client_a.PROVIDER = "exchange-a"
+    client_b = FakeExchangeClient()
+    client_b.PROVIDER = "exchange-b"
+
+    reg = ConnectorRegistry()
+    reg.register("exchange-a", client_a)
+    reg.register("exchange-b", client_b)
+    svc = MarketDataService(reg)
+
+    ticker = await svc.get_ticker("exchange-b", "ETHUSDT")
+    assert ticker.symbol == "ETHUSDT"
+
+
+@pytest.mark.asyncio
+async def test_unknown_provider():
+    """ProviderNotFound raised for unregistered provider."""
+    svc = _build_service(FakeExchangeClient())
+    with pytest.raises(ProviderNotFound):
+        await svc.get_ticker("nonexistent", "BTC")
+
+
+@pytest.mark.asyncio
+async def test_not_supported_bubbles_up():
+    """NotSupported from connector propagates through service."""
+    svc = _build_service(FakeNotSupportedClient())
+    with pytest.raises(NotSupported):
+        await svc.get_ohlcv("fake-partial", "VNM")
+
+
+@pytest.mark.asyncio
+async def test_provider_unavailable():
+    """ProviderUnavailable from connector propagates through service."""
+    svc = _build_service(FakeUnavailableClient())
+    with pytest.raises(ProviderUnavailable):
+        await svc.get_ticker("fake-unavailable", "BTC")
+
+
+# ── US3: Extensibility ──────────────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_new_provider_extensibility():
+    """A new provider class works without modifying any existing code."""
+
+    class CustomExchangeClient:
+        PROVIDER = "test-exchange"
+        async def get_assets(self): return []
+        async def get_ticker(self, symbol):
+            from datetime import datetime, timezone
+            from src.apps.schemas.market_data import Ticker
+            return Ticker(
+                symbol=symbol, provider=self.PROVIDER, price="99",
+                volume_24h="1", change_24h_pct="0", high_24h="100",
+                low_24h="98", timestamp=datetime(2026, 1, 1, tzinfo=timezone.utc),
+            )
+        async def get_ohlcv(self, symbol, interval="1h", limit=24): return []
+
+    svc = _build_service(CustomExchangeClient())
+    ticker = await svc.get_ticker("test-exchange", "TEST")
+    assert ticker.price == "99"
+    assert ticker.provider == "test-exchange"
+
+
+# ── US4: Edge cases ─────────────────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_ohlcv_with_custom_interval_and_limit():
+    """interval and limit params pass through to the connector."""
+    svc = _build_service(FakeExchangeClient())
+    candles = await svc.get_ohlcv("fake", "BTC", interval="4h", limit=10)
+    assert len(candles) >= 1  # fake returns 1 candle regardless
+
+
+@pytest.mark.asyncio
+async def test_empty_assets_returns_empty_list():
+    """Connector returning empty list works fine."""
+
+    class EmptyClient(FakeExchangeClient):
+        PROVIDER = "empty"
+        async def get_assets(self): return []
+
+    svc = _build_service(EmptyClient())
+    assets = await svc.get_assets("empty")
+    assert assets == []

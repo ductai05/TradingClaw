@@ -39,6 +39,16 @@ class Settings(BaseSettings):
     CREDENTIAL_ENCRYPTION_KEY: str = ""
     AGENT_INGEST_API_KEY: str = ""
 
+    # ── Exchange Connectors ──────────────────────────────────────────
+    BINANCE_BASE_URL: str = "https://api.binance.com"
+    VNDIRECT_BASE_URL: str = "https://finfo-api.vndirect.com.vn"
+    BINANCE_WS_URL: str = "wss://stream.binance.com:9443"
+
+    # ── WebSocket Manager ────────────────────────────────────────────
+    WS_PING_INTERVAL: int = 30      # seconds between keepalive pings
+    WS_RECONNECT_DELAY: int = 5     # seconds before reconnect attempt
+    WS_POLLING_FALLBACK_TIMEOUT: int = 30  # seconds before switching to polling
+
     # ── Helpers ──────────────────────────────────────────────────────
     @property
     def cors_origin_list(self) -> list[str]:

@@ -252,3 +252,101 @@ def auth_headers_b():
     """Authorization headers for user B."""
     token = create_test_jwt(USER_B_ID)
     return {"Authorization": f"Bearer {token}"}
+
+
+# ══════════════════════════════════════════════════════════════════════
+# Phase 2 fixtures — exchange connectors & market data service
+# ══════════════════════════════════════════════════════════════════════
+
+from datetime import datetime, timezone
+from src.apps.schemas.market_data import Asset, OHLCV, Ticker
+from src.apps.external.errors import NotSupported
+from src.apps.external.registry import ConnectorRegistry
+from src.apps.services.market_data_service import MarketDataService
+
+
+class FakeExchangeClient:
+    """In-memory exchange client implementing IExchangeClient with canned data."""
+
+    PROVIDER = "fake"
+
+    async def get_assets(self) -> list[Asset]:
+        return [
+            Asset(symbol="BTCUSDT", base_asset="BTC", quote_asset="USDT", provider=self.PROVIDER),
+            Asset(symbol="ETHUSDT", base_asset="ETH", quote_asset="USDT", provider=self.PROVIDER),
+        ]
+
+    async def get_ticker(self, symbol: str) -> Ticker:
+        return Ticker(
+            symbol=symbol,
+            provider=self.PROVIDER,
+            price="50000.00",
+            volume_24h="1000.00",
+            change_24h_pct="2.50",
+            high_24h="51000.00",
+            low_24h="49000.00",
+            timestamp=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        )
+
+    async def get_ohlcv(
+        self, symbol: str, interval: str = "1h", limit: int = 24
+    ) -> list[OHLCV]:
+        return [
+            OHLCV(
+                symbol=symbol,
+                provider=self.PROVIDER,
+                timestamp=datetime(2026, 1, 1, tzinfo=timezone.utc),
+                open="49000.00",
+                high="51000.00",
+                low="48500.00",
+                close="50000.00",
+                volume="800.00",
+            )
+        ]
+
+
+class FakeNotSupportedClient(FakeExchangeClient):
+    """A fake connector that raises NotSupported for get_ohlcv."""
+
+    PROVIDER = "fake-partial"
+
+    async def get_ohlcv(self, symbol: str, interval: str = "1h", limit: int = 24) -> list[OHLCV]:
+        raise NotSupported(provider=self.PROVIDER, operation="OHLCV")
+
+
+class FakeUnavailableClient(FakeExchangeClient):
+    """A fake connector that always raises ProviderUnavailable."""
+
+    PROVIDER = "fake-unavailable"
+
+    async def get_assets(self):
+        from src.apps.external.errors import ProviderUnavailable
+        raise ProviderUnavailable(self.PROVIDER)
+
+    async def get_ticker(self, symbol: str):
+        from src.apps.external.errors import ProviderUnavailable
+        raise ProviderUnavailable(self.PROVIDER)
+
+    async def get_ohlcv(self, symbol: str, interval: str = "1h", limit: int = 24):
+        from src.apps.external.errors import ProviderUnavailable
+        raise ProviderUnavailable(self.PROVIDER)
+
+
+@pytest.fixture()
+def fake_exchange_client():
+    return FakeExchangeClient()
+
+
+@pytest.fixture()
+def fake_registry(fake_exchange_client):
+    """ConnectorRegistry with a single fake provider."""
+    reg = ConnectorRegistry()
+    reg.register("fake", fake_exchange_client)
+    return reg
+
+
+@pytest.fixture()
+def fake_market_data_service(fake_registry):
+    """MarketDataService backed by fake registry."""
+    return MarketDataService(fake_registry)
+

@@ -24,11 +24,12 @@ def _get_service() -> CredentialService:
     return CredentialService(CredentialRepository(get_supabase_client()))
 
 
+HTTP_422 = getattr(status, "HTTP_422_UNPROCESSABLE_CONTENT", 422)
 def _validate_exchange(exchange_name: str) -> str:
     if exchange_name not in ("binance", "vndirect"):
         raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_ENTITY,
-            f"Invalid exchange_name: {exchange_name}. Must be 'binance' or 'vndirect'.",
+            status_code=HTTP_422,
+            detail=f"Invalid exchange_name: {exchange_name}. Must be 'binance' or 'vndirect'.",
         )
     return exchange_name
 

@@ -58,8 +58,11 @@ class CredentialService:
         self, user_id: UUID, exchange_name: str
     ) -> CredentialResponse:
         row = await self._repo.get_by_user_and_exchange(user_id, exchange_name)
-        if not row:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, "Credential not found")
+        if row is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Credential not found",
+            )
         return CredentialResponse(**row)
 
     async def list_credentials(self, user_id: UUID) -> list[CredentialResponse]:
@@ -69,7 +72,10 @@ class CredentialService:
     async def delete_credential(self, user_id: UUID, exchange_name: str) -> None:
         deleted = await self._repo.delete(user_id, exchange_name)
         if not deleted:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, "Credential not found")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Credential not found",
+            )
         logger.info(
             "Credential deleted for user=%s exchange=%s", user_id, exchange_name
         )

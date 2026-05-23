@@ -17,8 +17,11 @@ class ProfileService:
 
     async def get_profile(self, user_id: UUID) -> ProfileResponse:
         row = await self._repo.get_by_user_id(user_id)
-        if not row:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, "Profile not found")
+        if row is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Profile not found",
+            )
         return ProfileResponse(**row)
 
     async def create_profile(

@@ -20,10 +20,11 @@ async def get_current_user(
     token: str = Depends(oauth2_scheme),
     settings: Settings = Depends(get_settings),
 ) -> UUID:
-    """Verify a Supabase JWT and return the ``user_id`` (``sub`` claim).
+    """Verify a Supabase JWT and return the user_id from the sub claim.
 
-    Uses HS256 with ``SUPABASE_JWT_SECRET`` when set, otherwise falls back
-    to RS256 via JWKS (not implemented in Phase 1 — HS256 only for now).
+    Supports:
+        - HS256 via SUPABASE_JWT_SECRET for local/unit tests.
+        - ES256/RS256 via Supabase JWKS for hosted Supabase tokens.
     """
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
@@ -35,19 +36,37 @@ async def get_current_user(
         raise credentials_exception
 
     try:
-        secret = settings.SUPABASE_JWT_SECRET
-        if not secret:
-            # Phase 1: require SUPABASE_JWT_SECRET for local dev
-            raise credentials_exception
+        header = jwt.get_unverified_header(token)
+        alg = header.get("alg", "HS256")
+    except Exception as exc:
+        logger.debug("Failed to parse JWT header: %s", exc)
+        raise credentials_exception
 
+    try:
         issuer = settings.SUPABASE_JWT_ISSUER or (
-            f"{settings.SUPABASE_URL}/auth/v1" if settings.SUPABASE_URL else None
+            f"{settings.SUPABASE_URL.rstrip('/')}/auth/v1" if settings.SUPABASE_URL else None
         )
+
+        if alg in ("RS256", "ES256"):
+            if not settings.SUPABASE_URL:
+                logger.warning("SUPABASE_URL is missing, cannot resolve JWKS for %s", alg)
+                raise credentials_exception
+            from jwt import PyJWKClient
+            jwks_url = f"{settings.SUPABASE_URL.rstrip('/')}/auth/v1/.well-known/jwks.json"
+            jwk_client = PyJWKClient(jwks_url)
+            signing_key = jwk_client.get_signing_key_from_jwt(token)
+            secret = signing_key.key
+            algorithms = [alg]
+        else:
+            secret = settings.SUPABASE_JWT_SECRET
+            if not secret:
+                raise credentials_exception
+            algorithms = ["HS256"]
 
         payload = jwt.decode(
             token,
             secret,
-            algorithms=["HS256"],
+            algorithms=algorithms,
             audience=settings.SUPABASE_JWT_AUDIENCE,
             issuer=issuer,
             options={

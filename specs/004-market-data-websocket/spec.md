@@ -69,7 +69,7 @@ A developer adding a new exchange connector (e.g., Bybit, OKX) should implement 
 
 ### User Story 4 - Market Data Service Dispatching (Priority: P2)
 
-The market data service layer receives a provider name from the route handler and dispatches the call to the correct exchange connector. It handles connector lookup, error translation, and response normalization.
+The market data service layer receives a provider name from the route handler and dispatches the call to the correct exchange connector. The service layer does NOT catch connector exceptions — it lets them propagate. Route handlers catch `ProviderNotFound`, `SymbolNotFound`, `NotSupported`, and `ProviderUnavailable` and translate them into the appropriate HTTP responses (404, 501, 503).
 
 **Why this priority**: Without proper dispatching, each route handler would need to duplicate connector selection logic. The service layer centralizes this and enables consistent error handling.
 
@@ -114,7 +114,7 @@ The market data service layer receives a provider name from the route handler an
 
 - **FR-009**: System MUST expose `WS /ws/market/{symbol}` as a public WebSocket endpoint that streams normalized tick payloads.
 - **FR-010**: System MUST manage an in-memory connection pool per symbol, broadcasting each tick to all subscribed clients.
-- **FR-011**: System MUST source tick data from the Binance WebSocket API (`wss://stream.binance.com:9443/ws/{symbol}@ticker`).
+- **FR-011**: System MUST source tick data from the Binance WebSocket API. The stream URL MUST be composed from the `BINANCE_WS_URL` environment variable (e.g., `{BINANCE_WS_URL}/ws/{symbol_lower}@ticker`), not hardcoded.
 - **FR-012**: System MUST send keepalive ping frames to connected clients every 30 seconds.
 - **FR-013**: System MUST clean up client connections when a client disconnects.
 - **FR-014**: System MUST close the upstream Binance stream for a symbol when no clients are subscribed to it.
@@ -125,7 +125,7 @@ The market data service layer receives a provider name from the route handler an
 
 #### Connector Interface
 
-- **FR-019**: System MUST define an exchange client interface (protocol) with methods: `get_assets`, `get_ticker`, `get_ohlcv`.
+- **FR-019**: System MUST define an exchange client interface (protocol) with methods: `get_assets`, `get_ticker`, `get_ohlcv`. **Note**: This is a Phase 2 subset of the full connector interface documented in `docs/backend/services/connectors.md`. The full interface also includes `get_balance` and `verify_permissions`, which are deferred because credential decryption is out of scope for Phase 2.
 - **FR-020**: System MUST provide a Binance connector implementing the full interface.
 - **FR-021**: System MUST provide a VNDirect connector implementing `get_assets` and `get_ticker`, raising `NotSupported` for `get_ohlcv`.
 - **FR-022**: System MUST provide a connector registry that maps provider names to connector instances.
@@ -142,7 +142,7 @@ The market data service layer receives a provider name from the route handler an
 
 - **NFR-001**: Ticker REST response time MUST be under 1 second for 95th percentile requests (excluding exchange latency).
 - **NFR-002**: WebSocket tick delivery latency MUST be under 500ms from upstream receipt to client delivery.
-- **NFR-003**: The WebSocket manager MUST support at least 100 concurrent client connections per symbol without degradation.
+- **NFR-003**: The WebSocket manager MUST support at least 100 concurrent client connections per symbol without degradation (defined as tick delivery latency exceeding 2 seconds). **Note**: This is a load-test concern. Unit tests verify correctness with small client counts; dedicated load testing is deferred to a performance validation phase.
 - **NFR-004**: All new code MUST be covered by unit tests with at least 80% line coverage.
 - **NFR-005**: No hardcoded API keys, base URLs, or secrets may appear in source code.
 - **NFR-006**: Market data endpoints MUST NOT expose stored user credentials — credential decryption is OUT OF SCOPE for Phase 2.
@@ -199,6 +199,7 @@ src/apps/
     ├── test_binance_client.py       # NEW: fake HTTP responses
     ├── test_vndirect_client.py      # NEW: fake HTTP responses
     ├── test_market_data_service.py   # NEW: dispatching, error translation
+    ├── test_market_data_routes.py    # NEW: REST endpoint HTTP status codes
     ├── test_websocket_manager.py     # NEW: connection lifecycle, broadcast
     └── conftest.py                  # UPDATE: add fake exchange clients
 ```
@@ -266,7 +267,7 @@ The manager is a **singleton** created during app startup and stored in `app.sta
 | `test_vndirect_client.py` | `get_assets`, `get_ticker`, and `NotSupported` for `get_ohlcv` | `httpx.MockTransport` |
 | `test_market_data_service.py` | Provider dispatch, `ProviderNotFound`, `NotSupported` translation, retry/503 | `FakeExchangeClient` injected into service |
 | `test_market_data_routes.py` | 3 REST endpoints via ASGI test client | Service overridden with fake |
-| `test_websocket_manager.py` | Subscribe, broadcast, unsubscribe, cleanup, reconnect, fallback | In-memory fake upstream (no real Binance WS) |
+| `test_websocket_manager.py` | Subscribe, broadcast, unsubscribe, cleanup, reconnect, fallback, ping, recovery, invalid symbol | In-memory fake upstream (no real Binance WS) |
 
 **Hard rule**: All unit tests must run without network access. No real Binance or VNDirect API calls.
 

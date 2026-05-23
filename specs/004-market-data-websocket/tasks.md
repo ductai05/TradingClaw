@@ -115,6 +115,7 @@
 - [ ] T012 [P] [US1] Write market data route tests in `src/apps/tests/test_market_data_routes.py`
   - **Target**: `src/apps/tests/test_market_data_routes.py` (NEW)
   - **Expected output**: 7 tests via ASGI TestClient: `test_get_assets_200`, `test_get_ticker_200`, `test_get_ohlcv_200`, `test_unknown_provider_404`, `test_not_supported_501`, `test_symbol_not_found_404`, `test_provider_unavailable_503`. Service dependency overridden with fake.
+  - **Note**: WebSocket invalid-symbol test is in T016 (`test_invalid_symbol_error_frame`) since it tests manager behavior, not REST route behavior.
   - **Test**: All FAIL before T014
   - **Docs**: N/A
 
@@ -152,7 +153,17 @@
 
 - [ ] T016 [P] [US2] Write WebSocket manager unit tests in `src/apps/tests/test_websocket_manager.py`
   - **Target**: `src/apps/tests/test_websocket_manager.py` (NEW)
-  - **Expected output**: 6 tests (no real WebSocket connections): `test_subscribe_and_broadcast` (client receives tick), `test_multiple_subscribers` (all get same tick), `test_unsubscribe_cleanup` (connection removed), `test_last_unsubscribe_stops_upstream` (task cancelled), `test_reconnect_on_disconnect` (reconnect fires within delay), `test_polling_fallback` (polling starts after timeout). All use in-memory fake upstream.
+  - **Expected output**: 9 tests (no real WebSocket connections):
+    - `test_subscribe_and_broadcast` — client receives tick after subscribe
+    - `test_multiple_subscribers` — all clients subscribed to same symbol get same tick
+    - `test_unsubscribe_cleanup` — connection removed from pool after unsubscribe
+    - `test_last_unsubscribe_closes_upstream_connection` — when last client leaves, the upstream Binance WS connection is closed (assert fake upstream `close()` called), not only asyncio task cancelled
+    - `test_reconnect_on_disconnect` — reconnect fires within `WS_RECONNECT_DELAY` seconds
+    - `test_polling_fallback` — polling starts after `WS_POLLING_FALLBACK_TIMEOUT` seconds of failed reconnects
+    - `test_recovery_from_polling_to_websocket` — when upstream WS recovers during polling fallback, manager stops polling and resumes WS streaming (covers FR-017)
+    - `test_ping_keepalive` — ping frame is sent to each connected client every `WS_PING_INTERVAL` seconds (covers FR-012)
+    - `test_invalid_symbol_error_frame` — manager sends `{"type": "error", "message": "..."}` frame and closes connection for an invalid/unresolvable symbol (covers FR-018)
+  - All use in-memory fake upstream.
   - **Test**: All FAIL before T018
   - **Docs**: N/A
 
@@ -182,7 +193,7 @@
   - **Test**: WebSocket endpoint accepts connections; all previous tests still pass
   - **Docs**: N/A
 
-**Checkpoint**: WebSocket streaming working. 6 US2 tests pass. All US1 and Phase 1 tests still pass.
+**Checkpoint**: WebSocket streaming working. 9 US2 tests pass. All US1 and Phase 1 tests still pass.
 
 ---
 
@@ -270,6 +281,12 @@
   - **Test**: N/A
   - **Docs**: ✅
 
+- [ ] T035 [P] Update getting-started.md with Phase 2 notes in `docs/backend/getting-started.md`
+  - **Target**: `docs/backend/getting-started.md` (MODIFY)
+  - **Expected output**: Add a "WebSocket Testing (Optional)" section noting `npm install -g wscat` for WebSocket demo. Note that no new Python dependencies are needed for Phase 2. Reference Demo 5 in demo-guide.md.
+  - **Test**: N/A
+  - **Docs**: ✅
+
 - [ ] T031 Run Phase 1 regression tests
   - **Target**: `src/apps/tests/test_health.py`, `test_auth.py`, `test_profiles.py`, `test_agent_results.py`, `test_credentials.py`
   - **Expected output**: All 35 Phase 1 tests pass
@@ -278,7 +295,7 @@
 
 - [ ] T032 Run full test suite with coverage
   - **Target**: All `src/apps/tests/`
-  - **Expected output**: All tests pass (Phase 1 + Phase 2). Coverage ≥80% on `src/apps/external/`, `src/apps/services/market_data_service.py`, `src/apps/services/websocket_manager.py`, `src/apps/api/routes/market_data.py`
+  - **Expected output**: All tests pass (Phase 1 + Phase 2). Coverage ≥80% on `src/apps/external/`, `src/apps/services/market_data_service.py`, `src/apps/services/websocket_manager.py`, `src/apps/api/routes/market_data.py`, `src/apps/api/routes/ws_market.py`
   - **Test**: `python -m pytest src/apps/tests/ -v --cov=src/apps --cov-report=term-missing --tb=short`
   - **Docs**: N/A
 
@@ -306,7 +323,7 @@
 - **Phase 4 (US2 WebSocket)**: Depends on Phase 2. Can run in parallel with Phase 3 (different files). T017→T018→T019→T020.
 - **Phase 5 (US3 Extensibility)**: Depends on Phase 2. Can run in parallel with Phase 3/4.
 - **Phase 6 (US4 Edge Cases)**: Depends on Phase 3 (US1).
-- **Phase 7 (Polish)**: Depends on all previous phases. T023–T030 are parallel. T031–T034 are sequential validation.
+- **Phase 7 (Polish)**: Depends on all previous phases. T023–T030, T035 are parallel. T031–T034 are sequential validation.
 
 ### User Story Dependencies
 
@@ -323,7 +340,7 @@ Phase 2:  [T006 | T007] → [T008 | T009] → T010
 Phase 3:  [T011 | T012] → T013 → T014 → T015  }  can run in
 Phase 4:  T016 → T017 → T018 → T019 → T020    }  parallel
 Phase 5:  T021                                  }
-Phase 7:  [T023 | T024 | T025 | T026 | T027 | T028 | T029 | T030] → T031 → T032 → T033 → T034
+Phase 7:  [T023 | T024 | T025 | T026 | T027 | T028 | T029 | T030 | T035] → T031 → T032 → T033 → T034
 ```
 
 ---

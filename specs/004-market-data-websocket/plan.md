@@ -171,10 +171,11 @@ class ConnectorRegistry:
 
 #### [NEW] `src/apps/external/binance_ws.py`
 
-- Async function or class that connects to `wss://stream.binance.com:9443/ws/{symbol_lower}@ticker`.
+- Async function or class that connects to `{settings.BINANCE_WS_URL}/ws/{symbol_lower}@ticker` — the stream URL is composed from the `BINANCE_WS_URL` environment variable, never hardcoded.
 - Yields normalized `Ticker` objects from the stream.
 - Handles reconnection internally.
 - Used by `WebSocketManager._start_upstream()`.
+- Implementation note: verify in tests that the URL is constructed from `Settings.BINANCE_WS_URL`, not hardcoded.
 
 #### [NEW] `src/apps/external/vndirect_client.py`
 
@@ -199,7 +200,7 @@ class MarketDataService:
     async def get_ohlcv(self, provider: str, symbol: str, interval: str, limit: int) -> list[OHLCV]: ...
 ```
 
-Dispatches to `registry.get(provider)`. Catches `ProviderNotFound`, `SymbolNotFound`, `NotSupported`, `ProviderUnavailable` — these bubble up to route handlers via `HTTPException`.
+Dispatches to `registry.get(provider)`. The service does NOT catch connector exceptions — `ProviderNotFound`, `SymbolNotFound`, `NotSupported`, and `ProviderUnavailable` propagate to route handlers, which translate them into HTTP status codes (404, 501, 503).
 
 #### [NEW] `src/apps/services/websocket_manager.py`
 
@@ -325,9 +326,12 @@ Add:
 | `test_subscribe_and_broadcast` | Client receives tick | In-memory, no upstream |
 | `test_multiple_subscribers` | All clients get same tick | In-memory |
 | `test_unsubscribe_cleanup` | Connection removed | In-memory |
-| `test_last_unsubscribe_stops_upstream` | Upstream task cancelled | Fake task |
+| `test_last_unsubscribe_closes_upstream_connection` | Upstream WS close() called | Fake upstream |
 | `test_reconnect_on_disconnect` | Reconnect fires within delay | Mocked upstream |
 | `test_polling_fallback` | Polling starts after timeout | Mocked upstream |
+| `test_recovery_from_polling_to_websocket` | Resumes WS, stops polling (FR-017) | Mocked upstream |
+| `test_ping_keepalive` | Ping sent every interval (FR-012) | In-memory |
+| `test_invalid_symbol_error_frame` | Error frame sent, connection closed (FR-018) | In-memory |
 
 ---
 
@@ -363,7 +367,7 @@ Add Demo 4 (Market Data REST) and Demo 5 (WebSocket Streaming).
 
 #### [MODIFY] `docs/backend/getting-started.md`
 
-Note `wscat` (optional) for WebSocket testing.
+Add "WebSocket Testing (Optional)" section noting `npm install -g wscat` for WebSocket demo. Note that no new Python dependencies are needed for Phase 2.
 
 #### [MODIFY] `requirements.txt`
 

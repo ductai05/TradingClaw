@@ -1,0 +1,138 @@
+# TradingClaw Backend — API & Implementation Reference
+
+> **Source**: Migrated from `docs/api/backend-endpoints.md` on 2026-05-23.
+> For high-level architecture see [`docs/backend/architecture/overview.md`](../architecture/overview.md); for database schema rationale see [`docs/backend/architecture/database-design.md`](../architecture/database-design.md).
+
+## Purpose
+
+This backend provides the PA2 foundation for TradingClaw: authenticated user profile management, encrypted exchange credential storage, market data access, WebSocket polling streams, smart-order alerts, guarded paper/testnet order execution, and LangGraph AI insight/cost persistence.
+
+## Folder Structure
+
+- `src/apps/main.py`: FastAPI app factory, health route, router registration.
+- `src/apps/core/`: environment settings and credential encryption.
+- `src/apps/dependencies/`: Supabase JWT auth, service wiring, agent ingest key validation.
+- `src/apps/api/routes/`: HTTP route handlers.
+- `src/apps/schemas/`: Pydantic request/response contracts.
+- `src/apps/services/`: business rules and user ownership enforcement.
+- `src/apps/repositories/`: Supabase PostgreSQL access wrappers.
+- `src/apps/external/`: `IExchangeClient` protocol plus Binance and VNDirect polling clients.
+- `src/apps/tests/`: offline unit/API tests with fake repositories and clients.
+- `src/db/`: SQL table definitions, indexes, grants, and RLS policies.
+
+## API Endpoints
+
+| Endpoint | Auth | Purpose |
+| --- | --- | --- |
+| `GET /health` | Public | Runtime health check. |
+| `GET /api/v1/profiles/me` | Supabase JWT | Fetch current user's profile. |
+| `POST /api/v1/profiles/me` | Supabase JWT | Create current user's profile. |
+| `PATCH /api/v1/profiles/me` | Supabase JWT | Update current user's profile. |
+| `DELETE /api/v1/profiles/me` | Supabase JWT | Delete current user's profile. |
+| `GET /api/v1/credentials` | Supabase JWT | List saved exchanges without secret material. |
+| `GET /api/v1/credentials/{exchange_name}` | Supabase JWT | Read masked exchange credential metadata. |
+| `PUT /api/v1/credentials/{exchange_name}` | Supabase JWT | Save or rotate Binance/VNDirect API keys. |
+| `POST /api/v1/credentials/{exchange_name}/verify` | Supabase JWT | Verify provider permissions and reject withdrawal-capable usage. |
+| `DELETE /api/v1/credentials/{exchange_name}` | Supabase JWT | Delete exchange credentials. |
+| `GET /api/v1/market-data/{provider}/assets` | Public | List normalized static assets. |
+| `GET /api/v1/market-data/{provider}/ticker/{symbol}` | Public | Fetch normalized polling ticker data with safe fallback. |
+| `GET /api/v1/market-data/{provider}/ohlcv/{symbol}` | Public | Fetch OHLCV/kline data where available. |
+| `WS /ws/market/{symbol}` | Public | Stream normalized ticker payloads via polling fallback. |
+| `POST /api/v1/agent-results` | `X-Agent-Api-Key` | LangGraph agent insight ingestion. |
+| `GET /api/v1/agent-results/me` | Supabase JWT | Frontend retrieval of user-specific AI results. |
+| `POST /api/v1/agent-outputs/{insight\|monitor\|tutor\|backtest\|riskguard}` | Supabase JWT | Create typed agent output for the current user. |
+| `GET /api/v1/agent-outputs/{insight\|monitor\|tutor\|backtest\|riskguard}` | Supabase JWT | List typed agent outputs for the current user. |
+| `GET /api/v1/agent-outputs/{insight\|monitor\|tutor\|backtest\|riskguard}/{result_id}` | Supabase JWT | Read one typed agent output owned by the current user. |
+| `POST /api/v1/monitor/trigger` | Supabase JWT | Store monitor output placeholder/stable JSON. |
+| `GET /api/v1/monitor` | Supabase JWT | List current user's monitor outputs. |
+| `POST /api/v1/tutor/trigger` | Supabase JWT | Store tutor output placeholder/stable JSON. |
+| `GET /api/v1/tutor` | Supabase JWT | List current user's tutor outputs. |
+| `POST /api/v1/smart-orders` | Supabase JWT | Create price alert, trailing stop, or OCO alert/execution intent. |
+| `GET /api/v1/smart-orders` | Supabase JWT | List current user's smart orders. |
+| `POST /api/v1/smart-orders/evaluate` | Supabase JWT | Evaluate active smart orders against a tick. |
+| `POST /api/v1/orders` | Supabase JWT | Place guarded paper/testnet/live order request. |
+| `GET /api/v1/orders` | Supabase JWT | List current user's order records. |
+| `POST /api/v1/llm-usage` | Supabase JWT | Log provider/model token and cost usage. |
+| `GET /api/v1/llm-usage/me/summary` | Supabase JWT | Summarize current user's quota usage. |
+| `GET /api/v1/llm-usage/admin/summary` | Admin JWT | Summarize all usage. |
+
+## Database Tables
+
+> For complete table documentation with design rationale, see [`architecture/database-design.md`](../architecture/database-design.md).
+
+### `user_profiles`
+
+Fields: `id`, `user_id`, `full_name`, `email`, `risk_level`, `investment_goal`, `onboarding_completed`, `user_state`, `created_at`, `updated_at`.
+Indexes: `user_id`. RLS: authenticated users can manage only rows where `auth.uid() = user_id`.
+
+### `exchange_credentials`
+
+Fields: `id`, `user_id`, `exchange_name`, `encrypted_api_key`, `encrypted_secret_key`, `key_label`, `metadata`, `created_at`, `updated_at`.
+Security: RLS is enabled and direct `anon`/`authenticated` grants are revoked.
+
+### `agent_results` (LEGACY)
+
+> **⚠️ Legacy table**: New code should use the typed `agent-outputs` endpoints and their corresponding tables instead.
+
+Fields: `id`, `user_id`, `agent_name`, `asset_symbol`, `insight_type`, `summary`, `recommendation`, `confidence_score`, `payload`, `created_at`.
+
+### `smart_orders` / `smart_order_events`
+
+Smart orders store price alert, trailing stop, and OCO definitions. Events persist alert-only trigger notifications.
+
+### `orders`
+
+Guarded execution records default to paper/testnet. Live mode requires `LIVE_TRADING_ENABLED=true`, explicit confirmation, unlocked user state, verified trade-capable credentials, sufficient balance, a met trigger condition, and a unique user idempotency key.
+
+### `api_usage_logs`
+
+LLM token/cost tracking. `QuotaService` returns `allow`, `downgrade`, or `block`.
+
+## Environment Variables
+
+> For the full consolidated reference, see [`deployment/environment-variables.md`](../deployment/environment-variables.md).
+
+| Variable | Purpose |
+| --- | --- |
+| `APP_NAME` | FastAPI app title. |
+| `ENVIRONMENT` | `development`, `test`, or production-like value. |
+| `API_PREFIX` | API router prefix, default `/api/v1`. |
+| `CORS_ORIGINS` | Comma-separated frontend origins allowed by CORS. |
+| `LIVE_TRADING_ENABLED` | Enables guarded live order execution when `true`; **default is `false`**. |
+| `SUPABASE_URL` | Supabase project URL. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only key. Never expose to frontend. |
+| `CREDENTIAL_ENCRYPTION_KEY` | Fernet key for exchange credential encryption. |
+| `AGENT_INGEST_API_KEY` | Shared secret for LangGraph result ingestion. |
+| `BINANCE_BASE_URL` | Binance static/polling API base URL. |
+| `VNDIRECT_BASE_URL` | VNDirect static/polling API base URL. |
+
+## Security Decisions
+
+- Supabase access tokens are verified by issuer, audience, expiry, and `sub`; JWKS is used by default for asymmetric signing keys.
+- User-owned operations derive `user_id` from the verified JWT, not from request bodies.
+- Exchange API keys are accepted as Pydantic `SecretStr`, encrypted before persistence.
+- `exchange_credentials` direct Data API access is revoked for `anon` and `authenticated`.
+- LangGraph ingestion is guarded by `X-Agent-Api-Key` outside development.
+- Market WebSocket uses managed connections, emits normalized payloads, retries after 5s, falls back to HTTPS polling.
+- Order execution defaults to paper/testnet. Live mode is disabled unless explicitly configured and guarded.
+- **Withdrawal is never supported.**
+
+## Unit Test References
+
+- `src/apps/tests/test_profiles.py`
+- `src/apps/tests/test_credentials.py`
+- `src/apps/tests/test_market_data.py`
+- `src/apps/tests/test_smart_orders.py`
+- `src/apps/tests/test_orders.py`
+- `src/apps/tests/test_llm_usage.py`
+
+## Demo Procedure
+
+1. Start the backend: `uvicorn src.apps.main:app --reload`
+2. Open Swagger UI at `/docs`
+3. Authenticate via Supabase JWT
+4. Create a profile via `POST /api/v1/profiles/me`
+5. Store exchange credentials via `PUT /api/v1/credentials/binance`
+6. Fetch market data via `GET /api/v1/market-data/binance/ticker/BTCUSDT`
+7. Create a smart order via `POST /api/v1/smart-orders`
+8. Place a paper order via `POST /api/v1/orders`

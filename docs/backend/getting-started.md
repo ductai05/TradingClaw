@@ -1,0 +1,64 @@
+# Getting Started — TradingClaw Backend
+
+## Prerequisites
+
+- **Python** 3.12+
+- **Supabase CLI** (for local development with Supabase)
+- **PostgreSQL** 15+ (managed by Supabase, or local for testing)
+- **Git**
+
+## Clone and Install
+
+```bash
+git clone https://github.com/your-org/TradingClaw.git
+cd TradingClaw
+python -m venv .venv
+source .venv/bin/activate  # or .venv\Scripts\activate on Windows
+pip install -r requirements.txt
+```
+
+## Environment Variables
+
+Copy the environment template and fill in your values:
+
+```bash
+cp .env.example .env
+```
+
+See [`deployment/environment-variables.md`](deployment/environment-variables.md) for the full variable reference.
+
+**Critical**: `LIVE_TRADING_ENABLED` defaults to `false`. Do not set it to `true` unless you understand the full guard chain documented in [`services/order-execution.md`](services/order-execution.md).
+
+## Running the Backend Locally
+
+```bash
+uvicorn src.apps.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+The API will be available at `http://localhost:8000`. Swagger docs at `http://localhost:8000/docs`.
+
+## Running Tests
+
+```bash
+pytest src/apps/tests/ -v
+```
+
+## Connecting to Supabase
+
+### Local (Supabase CLI)
+
+```bash
+supabase start
+# Apply migrations
+supabase db push
+```
+
+### Cloud
+
+Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in your `.env` to point to your Supabase project.
+
+## Next Steps
+
+- Read the [Architecture Overview](architecture/overview.md) to understand the system layers
+- Read the [API Endpoints](api/endpoints.md) for the full HTTP route reference
+- Read the [Database Design](architecture/database-design.md) for table schemas and RLS policies

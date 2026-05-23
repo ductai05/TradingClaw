@@ -1,7 +1,7 @@
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan:
-specs/003-backend-foundation/plan.md
+specs/004-market-data-websocket/plan.md
 <!-- SPECKIT END -->
 
 ## Source of Truth

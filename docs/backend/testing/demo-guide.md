@@ -149,6 +149,13 @@ wscat -c ws://localhost:8000/ws/market/BTCUSDT
 
 Phase 3A demos use only in-memory simulation state. They do not require exchange credentials, credential decryption, order APIs, database migrations, LangChain, LangGraph, Groq, or any LLM provider.
 
+The automated route tests exercise the same deterministic flows with mock ticks:
+
+- `test_process_tick_triggers_alert`
+- `test_alerts_ordered_desc`
+- `test_monitor_health_includes_bot_engine_websocket_manager_market_data_service_backend`
+- `test_tutor_alert_cross_user_404`
+
 ### Demo 6 - Bot Engine Trailing Stop Simulation
 
 ```bash

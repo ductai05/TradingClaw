@@ -55,13 +55,15 @@ src/apps/tests/
 
 Phase 3A tests are limited to in-memory backend simulation behavior. They must not require exchange credentials, database migrations, real exchange calls, LangChain, LangGraph, Groq, or any LLM provider.
 
-Required Phase 3A test files:
+Implemented Phase 3A test files:
 
 - `src/apps/tests/test_bot_engine.py`
 - `src/apps/tests/test_simulation_store.py`
 - `src/apps/tests/test_bot_routes.py`
 - `src/apps/tests/test_monitor_routes.py`
 - `src/apps/tests/test_tutor_routes.py`
+
+The Phase 3A test slice covers 63 tests in this implementation. It includes pure engine tests, direct store tests, route contract tests, OpenAPI assertions, and scope-boundary audits.
 
 Required remediation checks:
 

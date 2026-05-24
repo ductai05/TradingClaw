@@ -78,6 +78,13 @@ All endpoints are registered under `/api/v1` and require Supabase JWT authentica
 
 Required checks include duplicate-alert prevention, terminal-state tick ignoring, cross-user isolation, zero/negative price rejection, trailing-distance validation, no credential requirement, and no order-execution scope creep.
 
+Implementation modules:
+
+- `src/apps/schemas/bot_engine.py`
+- `src/apps/services/bot_engine.py`
+- `src/apps/services/simulation_store.py`
+- `src/apps/api/routes/bots.py`
+
 ## Demo Procedure
 
 Use Demo 6 and Demo 7 in `docs/backend/testing/demo-guide.md` for the trailing stop and OCO curl flows.

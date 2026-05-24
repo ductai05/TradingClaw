@@ -132,10 +132,17 @@ LLM token/cost tracking is future/planned context for later phases. Phase 3A doe
 
 - `src/apps/tests/test_profiles.py`
 - `src/apps/tests/test_credentials.py`
-- `src/apps/tests/test_market_data.py`
-- `src/apps/tests/test_smart_orders.py`
-- `src/apps/tests/test_orders.py`
-- `src/apps/tests/test_llm_usage.py`
+- `src/apps/tests/test_agent_results.py`
+- `src/apps/tests/test_market_data_service.py`
+- `src/apps/tests/test_market_data_routes.py`
+- `src/apps/tests/test_websocket_manager.py`
+- `src/apps/tests/test_bot_engine.py`
+- `src/apps/tests/test_simulation_store.py`
+- `src/apps/tests/test_bot_routes.py`
+- `src/apps/tests/test_monitor_routes.py`
+- `src/apps/tests/test_tutor_routes.py`
+
+Future smart-order persistence, order execution, and provider-cost tests are not Phase 3A tests.
 
 ## Demo Procedure
 

@@ -49,7 +49,7 @@ The backend uses the **service role key** for server-side operations, always fil
 
 ## Agent Ingestion Auth
 
-LangGraph agent results are ingested via a separate auth mechanism:
+Legacy/planned agent results are ingested via a separate auth mechanism:
 
 ```
 POST /api/v1/agent-results
@@ -59,6 +59,7 @@ Header: X-Agent-Api-Key: <AGENT_INGEST_API_KEY>
 - Separate from frontend user auth
 - `AGENT_INGEST_API_KEY` is required outside development environment
 - In development, the key check is skipped for convenience
+- Phase 3A Monitor/Tutor APIs do not use LangGraph, LLM providers, or this ingestion path
 
 ## Audit Trail
 
@@ -71,7 +72,7 @@ INSERT INTO audit_logs (user_id, action, resource_type, resource_id, ip_address,
 Audited actions include:
 - Credential create/update/delete/verify
 - Admin reads of sensitive data
-- Order placement (especially live orders)
+- Future order placement (outside Phase 3A)
 - Role changes
 
 ## Related Environment Variables

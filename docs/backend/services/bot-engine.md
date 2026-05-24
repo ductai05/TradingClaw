@@ -1,81 +1,83 @@
-# Bot Engine (SmartOrderEngine) — TradingClaw Backend
+# Bot Engine Simulation - TradingClaw Backend
 
-## Purpose
+## Phase 3A Scope
 
-Automated smart order execution for trailing stops, OCO (One-Cancels-Other) orders, and price alerts. The bot engine processes real-time market ticks via WebSocket and manages order lifecycle from creation through execution.
+Phase 3A implements an in-memory simulation and alert engine only. It supports manually injected REST ticks for:
 
-## Smart Order Types and Lifecycle
+- `trailing_stop` simulations
+- `oco` simulations
+- simulation alert payloads labeled with `"mode": "simulation"`
 
-```
-PENDING → ACTIVE → FILLED / CANCELLED
-```
+The Phase 3A bot engine does not place, submit, execute, cancel, or persist real exchange orders.
 
-| Type | Description | Trigger |
-| --- | --- | --- |
-| `price_alert` | Notifies when price crosses threshold | Price crosses `trigger_price` |
-| `trailing_stop` | Dynamic stop-loss that follows price | Price drops `trailing_distance` from peak |
-| `oco` | Two linked orders; one cancels the other | Either `take_profit_price` or `stop_loss_price` hit |
+## Explicitly Out of Scope
 
-## Peak Price Tracking
+The following behavior belongs to future phases and must not be implemented as part of Phase 3A:
 
-For trailing stops, the engine maintains a **stateful peak price** per order:
+- Real order execution or exchange order API calls
+- Paper/live order placement through `POST /api/v1/orders`
+- Persisted smart-order tables such as `smart_orders` or `smart_order_events`
+- WebSocket-driven automatic tick feeding into the bot engine
+- Credential decryption or exchange permission checks
+- `LIVE_TRADING_ENABLED` checks inside Phase 3A bot engine code
+- BE-6.5 or any endpoint outside the Phase 3A contract
 
-- Peak price is persisted to the `smart_orders` table (survives restarts)
-- Updated on every tick where `current_price > peak_price`
-- Trigger fires when `current_price <= peak_price - trailing_distance`
+Older smart-order execution designs are historical/future context only. They are not the Phase 3A implementation contract.
 
-## WebSocket Tick Processing Loop
+## Simulation Lifecycle
 
-```
-WebSocket Tick → SmartOrderEngine.evaluate(tick)
-    ↓
-For each ACTIVE smart order matching tick.symbol:
-    ↓
-    Check trigger condition
-    ↓
-    If triggered:
-        - For price_alert: emit notification event
-        - For trailing_stop: place market order (paper/testnet by default)
-        - For OCO: place triggered leg, cancel other leg
-    ↓
-    Log event to smart_order_events
+```text
+CREATE -> RUNNING
+            |-- tick does not trigger -> RUNNING
+            |-- tick triggers alert   -> TRIGGERED
+            `-- stop request          -> STOPPED
+
+TRIGGERED -> later ticks ignored
+STOPPED   -> later ticks ignored
 ```
 
-## OCO Linked Order Management
+All simulation state is stored in process memory through `SimulationStore`. State is lost on server restart by design.
 
-OCO orders use `linked_order_id` (self-FK on `smart_orders`) to pair two orders:
+## Trailing Stop Simulation
 
-- When one leg triggers, the other is automatically cancelled
-- Both legs share the same `linked_order_id`
-- Cancellation is atomic (transactional)
+For long-position trailing stops:
 
-## Slippage Tracking
+- `entry_price` and `trailing_distance` are accepted as API strings and compared internally with `Decimal`.
+- `trailing_distance` must be greater than zero and no greater than `entry_price`.
+- `peak_price` starts at `entry_price`.
+- `peak_price` updates when `tick.price > current_peak_price`.
+- A `trailing_stop_triggered` alert is emitted when `tick.price <= peak_price - trailing_distance`.
+- After triggering, the simulation transitions to `TRIGGERED` and emits no duplicate alerts.
 
-For executed orders, the engine records:
+## OCO Simulation
 
-- `expected_price`: the price when the trigger fired
-- `actual_fill_price`: the fill price from the exchange
+For OCO simulations:
 
-This enables post-trade slippage analysis for SC-05 edge cases.
+- `take_profit_price` must be greater than `stop_loss_price`.
+- A `take_profit_triggered` alert is emitted when `tick.price >= take_profit_price`.
+- A `stop_loss_triggered` alert is emitted when `tick.price <= stop_loss_price`.
+- Once one side triggers, the other side is cancelled logically by the terminal `TRIGGERED` state.
+- No exchange leg is created or cancelled in Phase 3A.
 
-## Configuration
+## API Endpoints
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `SMART_ORDER_EVAL_INTERVAL` | 1s | Evaluation frequency for active orders |
-| `LIVE_TRADING_ENABLED` | `false` | Must be `true` for real order execution |
+All endpoints are registered under `/api/v1` and require Supabase JWT authentication:
 
-## Unit Test References
+| Endpoint | Purpose |
+| --- | --- |
+| `POST /api/v1/bots/simulations` | Create an in-memory simulation |
+| `GET /api/v1/bots/simulations/{simulation_id}` | Read a current user's simulation |
+| `POST /api/v1/bots/simulations/{simulation_id}/ticks` | Process one manual tick |
+| `POST /api/v1/bots/simulations/{simulation_id}/stop` | Stop a running simulation |
 
-- `src/apps/tests/test_smart_orders.py`
-- `src/apps/tests/test_trailing_stop.py`
-- `src/apps/tests/test_oco_orders.py`
+## Test References
 
-## Demo Procedure (Paper Mode)
+- `src/apps/tests/test_bot_engine.py`
+- `src/apps/tests/test_simulation_store.py`
+- `src/apps/tests/test_bot_routes.py`
 
-1. Create a trailing stop: `POST /api/v1/smart-orders` with `order_type: "trailing_stop"`
-2. Send simulated ticks via the evaluate endpoint
-3. Observe the peak price updating
-4. Send a tick that triggers the stop
-5. Verify the smart order status is FILLED
-6. Check `smart_order_events` for the trigger log
+Required checks include duplicate-alert prevention, terminal-state tick ignoring, cross-user isolation, zero/negative price rejection, trailing-distance validation, no credential requirement, and no order-execution scope creep.
+
+## Demo Procedure
+
+Use Demo 6 and Demo 7 in `docs/backend/testing/demo-guide.md` for the trailing stop and OCO curl flows.

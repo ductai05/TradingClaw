@@ -40,16 +40,39 @@ src/apps/tests/
 ├── test_market_data_service.py # Market data service routing & errors ✅ Phase 2
 ├── test_market_data_routes.py  # Market data REST route tests ✅ Phase 2
 ├── test_websocket_manager.py   # WebSocket streaming, pings & fallback tests ✅ Phase 2
-├── test_smart_orders.py        # Smart order lifecycle tests (Phase 2)
-├── test_orders.py              # Order execution guard tests (Phase 2)
-├── test_llm_providers.py       # LLM provider VCR tests (Phase 2)
-├── test_agent_orchestrator.py  # Fallback chain tests (Phase 2)
-├── test_quota_service.py       # Cost governance tests (Phase 2)
-├── test_migrations.py          # Schema migration tests (Phase 2)
-├── test_signal_explanations.py # XAI 1-1 relationship tests (Phase 2)
-├── test_balances_invariant.py  # Balance constraint tests (Phase 2)
-└── test_semantic_cache.py      # Cache TTL and hit tests (Phase 2)
+├── test_smart_orders.py        # Future/planned smart order lifecycle tests; not Phase 3A
+├── test_orders.py              # Future/planned order execution guard tests; not Phase 3A
+├── test_llm_providers.py       # Future/planned LLM provider tests; not Phase 3A
+├── test_agent_orchestrator.py  # Future/planned fallback chain tests; not Phase 3A
+├── test_quota_service.py       # Future/planned cost governance tests; not Phase 3A
+├── test_migrations.py          # Existing schema migration tests; Phase 3A adds no migrations
+├── test_signal_explanations.py # Future/planned XAI tests; not Phase 3A
+├── test_balances_invariant.py  # Future/planned balance tests; not Phase 3A
+└── test_semantic_cache.py      # Future/planned cache tests; not Phase 3A
 ```
+
+## Phase 3A Bot Engine Simulation Tests
+
+Phase 3A tests are limited to in-memory backend simulation behavior. They must not require exchange credentials, database migrations, real exchange calls, LangChain, LangGraph, Groq, or any LLM provider.
+
+Required Phase 3A test files:
+
+- `src/apps/tests/test_bot_engine.py`
+- `src/apps/tests/test_simulation_store.py`
+- `src/apps/tests/test_bot_routes.py`
+- `src/apps/tests/test_monitor_routes.py`
+- `src/apps/tests/test_tutor_routes.py`
+
+Required remediation checks:
+
+- owner-scoped tutor alert explanation with `test_tutor_alert_cross_user_404`
+- monitor component contract for `bot_engine`, `websocket_manager`, `market_data_service`, and `backend`
+- monitor alert ordering and default limit 50
+- trailing-distance greater than entry price rejected
+- zero price rejected
+- STOPPED simulations ignore later ticks
+- OpenAPI includes all 7 Phase 3A endpoints, tags, and response schemas
+- scope audits for no order execution, no credential decryption, no LLM imports/dependencies, and no `src/db` migration changes
 
 ## Fixture Patterns
 
@@ -74,6 +97,8 @@ class FakeBinanceClient:
 
 ## Migration Testing
 
+Migration testing applies to existing Phase 1-2 database schema only. Phase 3A must not add `src/db` migrations or table changes.
+
 `src/apps/tests/test_migrations.py`:
 
 1. Drop all tables in an ephemeral Postgres
@@ -84,11 +109,13 @@ class FakeBinanceClient:
 6. Assert key indexes are present
 7. Attempt illegal inserts to verify constraints
 
-## LLM Testing
+## LLM Testing - Future / Out of Scope for Phase 3A
+
+LLM provider tests are future/planned only. Phase 3A does not call Groq, OpenRouter, Gemini, OpenAI, LangChain, LangGraph, or any LLM provider.
 
 ### VCR Cassettes
 
-Record real LLM responses and replay in tests:
+Future LLM phases may record provider responses and replay them in tests:
 
 ```python
 @vcr.use_cassette("cassettes/groq_insight.yaml")
@@ -99,7 +126,7 @@ async def test_groq_insight():
 
 ### Chaos Testing
 
-Simulate provider failures:
+Future LLM phases may simulate provider failures:
 
 ```python
 async def test_fallback_on_groq_failure():

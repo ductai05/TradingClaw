@@ -59,7 +59,8 @@ wscat -c ws://localhost:8000/ws/market/BTCUSDT
 
 ```bash
 supabase start
-# Apply migrations
+# Apply existing Phase 1-2 migrations when setting up the backend database.
+# Phase 3A itself adds no migrations or tables.
 supabase db push
 ```
 

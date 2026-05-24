@@ -145,16 +145,107 @@ wscat -c ws://localhost:8000/ws/market/BTCUSDT
 # < {"type":"ping"} (sent periodically as keepalive ping)
 ```
 
-## Phase 2+ Demos (Not Yet Implemented)
+## Phase 3A Demos (Bot Engine Simulation)
 
-### 6. Signal Generation Demo — 🔜
+Phase 3A demos use only in-memory simulation state. They do not require exchange credentials, credential decryption, order APIs, database migrations, LangChain, LangGraph, Groq, or any LLM provider.
 
-### 7. Smart Order Demo (Paper Mode) — 🔜
+### Demo 6 - Bot Engine Trailing Stop Simulation
 
-### 8. Order Execution Demo (Paper Mode) — 🔜
+```bash
+# Requires a Supabase JWT from Demo 1
+export JWT="<access_token>"
 
-> **⚠️ Verify `LIVE_TRADING_ENABLED=false` before running any order demo.**
+# Create trailing stop simulation
+curl -s -X POST http://localhost:8000/api/v1/bots/simulations \
+  -H "Authorization: Bearer ${JWT}" \
+  -H "Content-Type: application/json" \
+  -d '{"simulation_type":"trailing_stop","symbol":"BTCUSDT","config":{"entry_price":"50000.00","trailing_distance":"2000.00"}}' | python -m json.tool
 
-### 9. LLM Fallback Demo — 🔜
+# Save the returned simulation_id
+export TS_SIM_ID="<simulation_id>"
 
-### 10. Cost Governance Demo — 🔜
+# Raise the peak price
+curl -s -X POST http://localhost:8000/api/v1/bots/simulations/${TS_SIM_ID}/ticks \
+  -H "Authorization: Bearer ${JWT}" \
+  -H "Content-Type: application/json" \
+  -d '{"symbol":"BTCUSDT","price":"53000.00","timestamp":"2026-05-23T15:00:01Z"}' | python -m json.tool
+
+# Trigger the trailing stop alert
+curl -s -X POST http://localhost:8000/api/v1/bots/simulations/${TS_SIM_ID}/ticks \
+  -H "Authorization: Bearer ${JWT}" \
+  -H "Content-Type: application/json" \
+  -d '{"symbol":"BTCUSDT","price":"50900.00","timestamp":"2026-05-23T15:00:02Z"}' | python -m json.tool
+
+# Save the returned alert_id
+export TS_ALERT_ID="<alert_id>"
+```
+
+Expected: the final tick returns status `TRIGGERED`, one alert with `alert_type="trailing_stop_triggered"`, and `mode="simulation"`.
+
+### Demo 7 - Bot Engine OCO Simulation
+
+```bash
+# Create OCO simulation
+curl -s -X POST http://localhost:8000/api/v1/bots/simulations \
+  -H "Authorization: Bearer ${JWT}" \
+  -H "Content-Type: application/json" \
+  -d '{"simulation_type":"oco","symbol":"BTCUSDT","config":{"entry_price":"50000.00","take_profit_price":"55000.00","stop_loss_price":"48000.00"}}' | python -m json.tool
+
+# Save the returned simulation_id
+export OCO_SIM_ID="<simulation_id>"
+
+# Trigger the take-profit side
+curl -s -X POST http://localhost:8000/api/v1/bots/simulations/${OCO_SIM_ID}/ticks \
+  -H "Authorization: Bearer ${JWT}" \
+  -H "Content-Type: application/json" \
+  -d '{"symbol":"BTCUSDT","price":"55100.00","timestamp":"2026-05-23T15:05:01Z"}' | python -m json.tool
+```
+
+Expected: the tick returns status `TRIGGERED`, one `take_profit_triggered` alert, and no later stop-loss alert can be emitted for the same simulation.
+
+### Demo 8 - Monitor Agent Simulation Status
+
+```bash
+curl -s http://localhost:8000/api/v1/monitor/status \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+
+curl -s http://localhost:8000/api/v1/monitor/alerts \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+```
+
+Expected: status includes simulation counts plus `components.bot_engine`, `components.websocket_manager`, `components.market_data_service`, and `components.backend`. Alerts are current-user scoped, newest first, and default to limit 50.
+
+### Demo 9 - Tutor Agent Rule-Based Explanations
+
+```bash
+curl -s -X POST http://localhost:8000/api/v1/tutor/explain \
+  -H "Authorization: Bearer ${JWT}" \
+  -H "Content-Type: application/json" \
+  -d '{"topic":"trailing_stop"}' | python -m json.tool
+
+curl -s -X POST http://localhost:8000/api/v1/tutor/explain \
+  -H "Authorization: Bearer ${JWT}" \
+  -H "Content-Type: application/json" \
+  -d '{"topic":"alert","alert_id":"'"${TS_ALERT_ID}"'"}' | python -m json.tool
+
+curl -s -X POST http://localhost:8000/api/v1/tutor/explain \
+  -H "Authorization: Bearer ${JWT}" \
+  -H "Content-Type: application/json" \
+  -d '{"topic":"limitations"}' | python -m json.tool
+```
+
+Expected: explanations are deterministic text. Alert explanations work only for the current user's alert IDs; another user's alert ID must return 404/not found.
+
+## Future Demos (Out of Scope for Phase 3A)
+
+### Demo 10 - Signal Generation Demo - Future
+
+### Demo 11 - Smart Order Persistence Demo - Future
+
+### Demo 12 - Order Execution Demo (Paper Mode) - Future
+
+> Verify `LIVE_TRADING_ENABLED=false` before any future order demo. Phase 3A does not execute orders.
+
+### Demo 13 - LLM Fallback Demo - Future
+
+### Demo 14 - Cost Governance Demo - Future

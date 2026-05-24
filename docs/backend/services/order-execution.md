@@ -1,82 +1,66 @@
-# Order Execution Engine — TradingClaw Backend
+# Order Execution Engine - TradingClaw Backend
 
-## Purpose
+## Status
 
-Guarded order execution with safety-first defaults. All orders default to paper/testnet mode.
+Order execution is future/planned backend scope. It is not part of Phase 3A.
 
-## ⚠️ LIVE TRADING IS DISABLED BY DEFAULT
+Phase 3A bot simulations do not:
 
-```
-LIVE_TRADING_ENABLED=false
-```
+- place orders
+- submit orders
+- execute paper, testnet, or live orders
+- call exchange order APIs
+- decrypt exchange credentials
+- write `orders`, `smart_orders`, or `smart_order_events`
+- read `LIVE_TRADING_ENABLED`
 
-**This is the default configuration.** Live trading requires explicit enablement and passes through a 7-condition guard chain before any real order is placed.
+For Phase 3A Bot Engine behavior, use [bot-engine.md](bot-engine.md).
 
-## Guard Chain for Live Execution
+## Future Scope
 
-All 7 conditions must be met for a live order to execute:
+Future order execution work may introduce guarded paper/testnet/live order handling. That future work requires a separate spec, tests, safety review, and demo before implementation.
+
+Required safety defaults for any future order execution:
+
+- `LIVE_TRADING_ENABLED=false` by default.
+- Paper/testnet mode before live mode.
+- No withdrawal support.
+- User confirmation for live requests.
+- User state checks such as `trading_locked=false`.
+- Verified trade-capable exchange credentials.
+- Sufficient balance checks.
+- Idempotency with a unique `(user_id, idempotency_key)`.
+
+## Future Guard Chain for Live Execution
+
+All conditions must be met before any future live order may execute:
 
 | # | Guard | Check |
 | --- | --- | --- |
 | 1 | Environment flag | `LIVE_TRADING_ENABLED=true` in environment variables |
 | 2 | User confirmation | Explicit confirmation in the order request payload |
 | 3 | User state | `trading_locked=false` on the user profile |
-| 4 | Credential verification | Exchange credentials verified as trade-capable (no withdrawal permission) |
+| 4 | Credential verification | Exchange credentials verified as trade-capable and no withdrawal permission |
 | 5 | Balance check | Sufficient balance for the requested order size |
-| 6 | Trigger condition | Smart order trigger condition is met (if order is signal-linked) |
-| 7 | Idempotency | Unique `(user_id, idempotency_key)` — prevents duplicate orders |
+| 6 | Trigger condition | Smart-order trigger condition is met, if order is signal-linked |
+| 7 | Idempotency | Unique `(user_id, idempotency_key)` prevents duplicate orders |
 
-If **any** guard fails, the order is rejected with a descriptive error. No partial execution occurs.
+If any guard fails, the future order request must be rejected. No partial execution may occur.
 
-## Paper/Testnet Mode Behavior
+## Future Paper/Testnet Mode
 
-When `LIVE_TRADING_ENABLED=false` (default):
-
-- Orders are recorded in the `orders` table with `mode: "paper"`
-- No exchange API calls are made
-- Simulated fill at current market price
-- Full order lifecycle is recorded for portfolio tracking
-- Identical API contract as live mode (same request/response format)
-
-## Withdrawal Rejection
-
-**Withdrawal is NEVER supported.** This is unconditional and cannot be configured:
-
-- Exchange credentials with withdrawal permission are rejected during verification
-- No withdrawal API endpoints exist
-- This is enforced at the credential verification level, not just at the order level
-
-## Idempotency Contract
-
-Every order requires a unique `(user_id, idempotency_key)`:
-
-```sql
-UNIQUE (user_id, idempotency_key)
-```
-
-- Duplicate submissions return the existing order result (not an error)
-- The client generates the idempotency key (UUID recommended)
-- Keys are never reused across different order intents
-
-## Related NFRs
-
-- **NFR-T-01**: Live trading disabled by default
-- **NFR-T-02**: 7-condition guard chain
-- **NFR-T-03**: Paper mode identical API contract
-- **NFR-T-04**: No withdrawal support
-- **NFR-T-05**: Idempotent order placement
+Future paper/testnet behavior may record simulated orders and fills without exchange order API calls. This is not implemented by Phase 3A and must not be reused for Phase 3A bot simulations.
 
 ## Unit Test References
+
+Future/planned only:
 
 - `src/apps/tests/test_orders.py`
 - `src/apps/tests/test_order_guards.py`
 - `src/apps/tests/test_idempotency.py`
 
-## Demo Procedure (Paper Mode Only)
+Phase 3A uses the bot simulation tests listed in [testing-strategy.md](../testing/testing-strategy.md).
 
-1. Verify `LIVE_TRADING_ENABLED=false` in your `.env`
-2. Create a user profile and store exchange credentials
-3. Place a paper order: `POST /api/v1/orders` with `symbol: "BTCUSDT"`, `side: "BUY"`, `quantity: 0.001`
-4. Verify the order is recorded with `mode: "paper"` in the response
-5. Attempt to place a duplicate order with the same `idempotency_key` → verify same result returned
-6. Attempt to place an order with `LIVE_TRADING_ENABLED=false` and `live: true` → verify rejection
+## Demo Procedure
+
+No order execution demo applies to Phase 3A. Use [demo-guide.md](../testing/demo-guide.md) Demo 6-9 for Phase 3A simulation, monitor, and tutor flows.

@@ -5,7 +5,9 @@
 
 ## Purpose
 
-This backend provides the PA2 foundation for TradingClaw: authenticated user profile management, encrypted exchange credential storage, market data access, WebSocket polling streams, smart-order alerts, guarded paper/testnet order execution, and LangGraph AI insight/cost persistence.
+This backend provides the PA2 foundation for TradingClaw: authenticated user profile management, encrypted exchange credential storage, market data access, WebSocket polling streams, and Phase 3A in-memory bot simulation APIs.
+
+Phase 3A `/bots`, `/monitor/status`, `/monitor/alerts`, and `/tutor/explain` endpoints are simulation-only and deterministic. They do not use real order execution, exchange order APIs, credential decryption, database migrations, LangChain, LangGraph, Groq, or any LLM provider.
 
 ## Folder Structure
 
@@ -38,7 +40,14 @@ This backend provides the PA2 foundation for TradingClaw: authenticated user pro
 | `GET /api/v1/market-data/{provider}/ticker/{symbol}` | Public | Fetch normalized polling ticker data with safe fallback. | ✅ Phase 2 |
 | `GET /api/v1/market-data/{provider}/ohlcv/{symbol}` | Public | Fetch OHLCV/kline data where available. | ✅ Phase 2 |
 | `WS /ws/market/{symbol}` | Public | Stream normalized ticker payloads via polling fallback. | ✅ Phase 2 |
-| `POST /api/v1/agent-results` | `X-Agent-Api-Key` | LangGraph agent insight ingestion. | ✅ Phase 1 |
+| `POST /api/v1/bots/simulations` | Supabase JWT | Create an in-memory trailing stop or OCO simulation; no orders, no persistence. | ✅ Phase 3A |
+| `GET /api/v1/bots/simulations/{simulation_id}` | Supabase JWT | Read a current user's in-memory simulation. | ✅ Phase 3A |
+| `POST /api/v1/bots/simulations/{simulation_id}/ticks` | Supabase JWT | Manually inject one REST tick into a simulation. | ✅ Phase 3A |
+| `POST /api/v1/bots/simulations/{simulation_id}/stop` | Supabase JWT | Stop a running simulation. | ✅ Phase 3A |
+| `GET /api/v1/monitor/status` | Supabase JWT | Return Phase 3A simulation counts and deterministic component health. | ✅ Phase 3A |
+| `GET /api/v1/monitor/alerts` | Supabase JWT | Return current-user simulation alerts, newest first. | ✅ Phase 3A |
+| `POST /api/v1/tutor/explain` | Supabase JWT | Return deterministic rule-based explanations; alert explanations are owner-scoped. | ✅ Phase 3A |
+| `POST /api/v1/agent-results` | `X-Agent-Api-Key` | Legacy/planned agent result ingestion; not used by Phase 3A Monitor/Tutor. | ✅ Phase 1 |
 | `GET /api/v1/agent-results/me` | Supabase JWT | Frontend retrieval of user-specific AI results. | ✅ Phase 1 |
 | `POST /api/v1/agent-outputs/{insight\|monitor\|tutor\|backtest\|riskguard}` | Supabase JWT | Create typed agent output for the current user. | 🔜 Phase 2 |
 | `GET /api/v1/agent-outputs/{insight\|monitor\|tutor\|backtest\|riskguard}` | Supabase JWT | List typed agent outputs for the current user. | 🔜 Phase 2 |
@@ -55,6 +64,8 @@ This backend provides the PA2 foundation for TradingClaw: authenticated user pro
 | `POST /api/v1/llm-usage` | Supabase JWT | Log provider/model token and cost usage. | 🔜 Phase 2 |
 | `GET /api/v1/llm-usage/me/summary` | Supabase JWT | Summarize current user's quota usage. | 🔜 Phase 2 |
 | `GET /api/v1/llm-usage/admin/summary` | Admin JWT | Summarize all usage. | 🔜 Phase 2 |
+
+Phase 3A `/bots`, `/monitor/status`, `/monitor/alerts`, and `/tutor/explain` endpoints are simulation-only. They must not be implemented by reusing persisted smart-order execution, order placement, LLM provider, LangGraph, or BE-6.5 behavior.
 
 ## Database Tables
 
@@ -78,15 +89,15 @@ Fields: `id`, `user_id`, `agent_name`, `asset_symbol`, `insight_type`, `summary`
 
 ### `smart_orders` / `smart_order_events`
 
-Smart orders store price alert, trailing stop, and OCO definitions. Events persist alert-only trigger notifications.
+Smart-order persistence is future/planned context for later phases. Phase 3A does not use these tables; it stores simulation state and alerts in memory only.
 
 ### `orders`
 
-Guarded execution records default to paper/testnet. Live mode requires `LIVE_TRADING_ENABLED=true`, explicit confirmation, unlocked user state, verified trade-capable credentials, sufficient balance, a met trigger condition, and a unique user idempotency key.
+Order execution records are future/planned context for later phases. Phase 3A does not create order records and does not execute paper, testnet, or live orders. Any future live mode must require `LIVE_TRADING_ENABLED=true`, explicit confirmation, unlocked user state, verified trade-capable credentials, sufficient balance, a met trigger condition, and a unique user idempotency key.
 
 ### `api_usage_logs`
 
-LLM token/cost tracking. `QuotaService` returns `allow`, `downgrade`, or `block`.
+LLM token/cost tracking is future/planned context for later phases. Phase 3A does not call LLM providers and does not write LLM usage logs.
 
 ## Environment Variables
 
@@ -98,11 +109,11 @@ LLM token/cost tracking. `QuotaService` returns `allow`, `downgrade`, or `block`
 | `ENVIRONMENT` | `development`, `test`, or production-like value. |
 | `API_PREFIX` | API router prefix, default `/api/v1`. |
 | `CORS_ORIGINS` | Comma-separated frontend origins allowed by CORS. |
-| `LIVE_TRADING_ENABLED` | Enables guarded live order execution when `true`; **default is `false`**. |
+| `LIVE_TRADING_ENABLED` | Future guarded live-order flag; **default is `false`** and Phase 3A does not read it. |
 | `SUPABASE_URL` | Supabase project URL. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-only key. Never expose to frontend. |
 | `CREDENTIAL_ENCRYPTION_KEY` | Fernet key for exchange credential encryption. |
-| `AGENT_INGEST_API_KEY` | Shared secret for LangGraph result ingestion. |
+| `AGENT_INGEST_API_KEY` | Shared secret for legacy/planned agent result ingestion; not required by Phase 3A Monitor/Tutor. |
 | `BINANCE_BASE_URL` | Binance static/polling API base URL. |
 | `VNDIRECT_BASE_URL` | VNDirect static/polling API base URL. |
 
@@ -112,9 +123,9 @@ LLM token/cost tracking. `QuotaService` returns `allow`, `downgrade`, or `block`
 - User-owned operations derive `user_id` from the verified JWT, not from request bodies.
 - Exchange API keys are accepted as Pydantic `SecretStr`, encrypted before persistence.
 - `exchange_credentials` direct Data API access is revoked for `anon` and `authenticated`.
-- LangGraph ingestion is guarded by `X-Agent-Api-Key` outside development.
+- Legacy/planned agent-result ingestion is guarded by `X-Agent-Api-Key` outside development.
 - Market WebSocket uses managed connections, emits normalized payloads, retries after 5s, falls back to HTTPS polling.
-- Order execution defaults to paper/testnet. Live mode is disabled unless explicitly configured and guarded.
+- Order execution is outside Phase 3A. Future order execution must default to paper/testnet, with live mode disabled unless explicitly configured and guarded.
 - **Withdrawal is never supported.**
 
 ## Unit Test References
@@ -134,5 +145,4 @@ LLM token/cost tracking. `QuotaService` returns `allow`, `downgrade`, or `block`
 4. Create a profile via `POST /api/v1/profiles/me`
 5. Store exchange credentials via `PUT /api/v1/credentials/binance`
 6. Fetch market data via `GET /api/v1/market-data/binance/ticker/BTCUSDT`
-7. Create a smart order via `POST /api/v1/smart-orders`
-8. Place a paper order via `POST /api/v1/orders`
+7. For Phase 3A, follow Demo 6-9 in `docs/backend/testing/demo-guide.md`

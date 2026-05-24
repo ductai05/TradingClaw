@@ -12,24 +12,34 @@
 5. **[Data Contracts](api/data-contracts.md)** — Pydantic DTOs and enums
 6. **[Environment Variables](deployment/environment-variables.md)** — Full config reference
 
+## Current Phase 3A Scope
+
+Phase 3A adds only in-memory bot simulation and deterministic agent-facing APIs:
+
+- Bot Engine: trailing stop and OCO simulation alerts only.
+- Monitor Agent API: deterministic simulation status, recent alerts, and component health only.
+- Tutor Agent API: rule-based explanations only.
+
+Phase 3A does not add real LLM provider integration, LangChain, LangGraph, Groq, real order execution, credential decryption, or database migrations.
+
 ## Feature Documentation Map
 
 | Backend Feature | Documentation | Status |
 | --- | --- | --- |
 | FastAPI Core | [Architecture Overview](architecture/overview.md), [API Endpoints](api/endpoints.md) | Migrated |
 | Supabase Auth / IAM | [Auth & IAM](services/auth-iam.md) | New |
-| Database / Supabase | [Database Design](architecture/database-design.md) | Migrated |
-| ML Models | [ML Models](architecture/ml-models.md) | Migrated |
-| Data Contracts / DTOs | [Data Contracts](api/data-contracts.md) | Migrated |
-| LLM Provider Chain | [LLM Providers](api/llm-providers.md) | Migrated |
+| Database / Supabase | [Database Design](architecture/database-design.md) | Current Phase 1-2 schema plus Phase 3A no-migration boundary |
+| ML Models | [ML Models](architecture/ml-models.md) | Future/planned models; Phase 3A deterministic only |
+| Data Contracts / DTOs | [Data Contracts](api/data-contracts.md) | Current Phase 3A DTOs plus future contracts quarantined |
+| LLM Provider Chain | [LLM Providers](api/llm-providers.md) | Future/planned; out of scope for Phase 3A |
 | WebSocket Streaming | [WebSocket](api/websocket.md) | New |
-| Bot Engine | [Bot Engine](services/bot-engine.md) | New |
-| Order Execution | [Order Execution](services/order-execution.md) | New |
+| Bot Engine | [Bot Engine](services/bot-engine.md) | Phase 3A simulation-only |
+| Order Execution | [Order Execution](services/order-execution.md) | Future/planned; out of scope for Phase 3A |
 | Exchange Connectors | [Connectors](services/connectors.md) | New |
-| LangGraph Agents | [Agents Overview](services/agents/overview.md) | New |
-| Insight Agent (XAI) | [Insight Agent](services/agents/insight-agent.md) | New |
-| Monitor Agent | [Monitor Agent](services/agents/monitor-agent.md) | New |
-| Tutor Agent | [Tutor Agent](services/agents/tutor-agent.md) | New |
+| Agent APIs | [Agents Overview](services/agents/overview.md) | Phase 3A deterministic only; LangGraph is future/planned |
+| Insight Agent (XAI) | [Insight Agent](services/agents/insight-agent.md) | Future/planned; out of scope for Phase 3A |
+| Monitor Agent | [Monitor Agent](services/agents/monitor-agent.md) | Phase 3A deterministic status/alerts only |
+| Tutor Agent | [Tutor Agent](services/agents/tutor-agent.md) | Phase 3A rule-based explanations only |
 | Deployment | [Deployment Guide](deployment/deployment-guide.md) | New |
 | Environment Config | [Environment Variables](deployment/environment-variables.md) | Consolidated |
 | Testing Strategy | [Testing Strategy](testing/testing-strategy.md) | New |
@@ -45,3 +55,4 @@
 
 > **⚠️ Live trading is DISABLED by default** (`LIVE_TRADING_ENABLED=false`).
 > See [Order Execution](services/order-execution.md) for the full guard chain required to enable live trading.
+> Phase 3A does not execute orders and does not decrypt exchange credentials.

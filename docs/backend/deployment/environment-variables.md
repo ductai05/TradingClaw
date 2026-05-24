@@ -17,7 +17,7 @@
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `LIVE_TRADING_ENABLED` | **`false`** | ⚠️ Enables guarded live order execution when `true`. **Default is `false` — paper/testnet only.** See [Order Execution](../services/order-execution.md) for the full 7-condition guard chain. |
+| `LIVE_TRADING_ENABLED` | **`false`** | Future guarded live-order flag. Phase 3A does not read this setting and does not execute paper, testnet, or live orders. |
 
 ## 3. Supabase
 
@@ -34,7 +34,7 @@
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `CREDENTIAL_ENCRYPTION_KEY` | — | Fernet key (AES-256-GCM) for exchange credential encryption |
-| `AGENT_INGEST_API_KEY` | — | Shared secret for LangGraph agent result ingestion (required outside development) |
+| `AGENT_INGEST_API_KEY` | — | Shared secret for legacy/planned agent result ingestion. Not required by Phase 3A Monitor/Tutor APIs. |
 
 ## 5. Exchange Connectors
 
@@ -54,21 +54,25 @@
 
 ## 7. LLM Providers
 
+> Future/planned scope only. Phase 3A does not require these variables and does not call Groq, OpenRouter, Gemini, OpenAI, LangChain, LangGraph, or any LLM provider.
+
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `GROQ_API_KEY` | — | Groq API key (primary LLM provider) |
-| `OPENROUTER_API_KEY` | — | OpenRouter API key (first fallback) |
-| `GEMINI_API_KEY` | — | Google Gemini API key (second fallback) |
-| `OPENAI_API_KEY` | — | OpenAI API key (third fallback) |
+| `GROQ_API_KEY` | — | Future Groq API key; unused by Phase 3A. |
+| `OPENROUTER_API_KEY` | — | Future OpenRouter API key; unused by Phase 3A. |
+| `GEMINI_API_KEY` | — | Future Google Gemini API key; unused by Phase 3A. |
+| `OPENAI_API_KEY` | — | Future OpenAI API key; unused by Phase 3A. |
 
 ## 8. LLM Configuration
 
+> Future/planned scope only. Phase 3A Tutor explanations are rule-based templates and do not use these settings.
+
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `LLM_DEFAULT_PROVIDER` | `groq` | Primary LLM provider name |
-| `LLM_TOTAL_TIMEOUT_S` | `6.0` | Total wall-clock timeout for the LLM chain |
-| `LLM_MONTHLY_BUDGET_USD` | `200` | Monthly LLM budget threshold |
-| `MONTHLY_LLM_BUDGET_USD` | `200` | Per-summary monthly budget for warnings/blocks |
+| `LLM_DEFAULT_PROVIDER` | `groq` | Future primary LLM provider name; unused by Phase 3A. |
+| `LLM_TOTAL_TIMEOUT_S` | `6.0` | Future total wall-clock timeout for an LLM chain; unused by Phase 3A. |
+| `LLM_MONTHLY_BUDGET_USD` | `200` | Future monthly LLM budget threshold; unused by Phase 3A. |
+| `MONTHLY_LLM_BUDGET_USD` | `200` | Future per-summary monthly budget; unused by Phase 3A. |
 
 ## `.env.example` Template
 
@@ -103,13 +107,13 @@ WS_PING_INTERVAL=30
 WS_RECONNECT_DELAY=5
 WS_POLLING_FALLBACK_TIMEOUT=30
 
-# LLM Providers
+# Future LLM Providers (not required by Phase 3A)
 GROQ_API_KEY=<your-groq-key>
 OPENROUTER_API_KEY=<your-openrouter-key>
 GEMINI_API_KEY=<your-gemini-key>
 OPENAI_API_KEY=<your-openai-key>
 
-# LLM Configuration
+# Future LLM Configuration (not required by Phase 3A)
 LLM_DEFAULT_PROVIDER=groq
 LLM_TOTAL_TIMEOUT_S=6.0
 LLM_MONTHLY_BUDGET_USD=200

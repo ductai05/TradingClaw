@@ -1,67 +1,69 @@
-# Monitor Agent — TradingClaw Backend
+# Monitor Agent - TradingClaw Backend
 
-## Purpose
+## Phase 3A Scope
 
-News aggregation, sentiment monitoring, and anomaly detection (SC-02). Crawls financial news, scores sentiment, detects market anomalies, and triggers alerts.
+Phase 3A monitor behavior is deterministic and simulation-focused. It exposes runtime observability for the in-memory bot engine:
 
-## Crawl Pipeline
+- current user's simulation counts
+- current user's recent simulation alerts
+- component health for `bot_engine`, `websocket_manager`, `market_data_service`, and `backend`
 
-```
-News sources → Crawl (100 articles/24h) → Dedup → Fact scoring → Sentiment scoring
-    ↓
-Stored in news_articles table with sentiment + fact_score
-    ↓
-Aggregate sentiment per asset → market_sentiment table
-```
+No news crawling, FinBERT scoring, anomaly model, Groq call, LangChain flow, LangGraph orchestration, or LLM fallback is part of Phase 3A monitor behavior.
 
-- **Volume**: Up to 100 articles per 24-hour cycle
-- **Dedup**: By URL hash + title similarity
-- **Fact scoring**: Confidence score for factual reliability
-- **Sentiment scoring**: FinBERT-based (-1.0 to +1.0)
+## Explicitly Out of Scope
 
-## Alert Triggers
+The following monitor-agent capabilities are future-phase context only:
 
-| Trigger | Threshold | Action |
-| --- | --- | --- |
-| Sentiment spike | Score > +0.8 or < -0.8 | Push notification to subscribed users |
-| Anomaly detection | Isolation Forest flags | Alert + log to `system_logs` |
-| News volume spike | >3x average hourly volume | Monitor dashboard highlight |
+- financial news aggregation
+- fact scoring or sentiment scoring
+- Isolation Forest anomaly detection
+- LLM or Groq-based summarization
+- LangGraph agent orchestration
+- persistent `news_articles`, `market_sentiment`, or `system_logs` writes
+- WebSocket-driven automatic bot evaluation
 
-## Rule-Based-First Approach
+If these topics appear in older architecture notes, treat them as future design, not the Phase 3A implementation contract.
 
-The monitor agent uses a **cost-critical** strategy:
+## API Endpoints
 
-1. **Rule-based filter first**: Pattern matching, keyword detection, threshold checks
-2. **LLM only when needed**: Only if the rule-based filter emits `"needs_llm"` (e.g., ambiguous sentiment, complex article)
-3. This prevents unnecessary LLM costs for routine monitoring
+All endpoints are registered under `/api/v1` and require Supabase JWT authentication:
 
-LLM config when triggered: Groq primary, max 128 tokens.
-
-## Isolation Forest Integration
-
-- **Input**: Real-time tick stream from WebSocket
-- **Detection**: Anomalous price movements, volume spikes, spread widening
-- **Latency**: Sub-millisecond (lightweight tree-based model)
-- **Output**: Anomaly flag + severity score → `system_logs`
-
-## Data Flow
-
-| Table | Purpose |
+| Endpoint | Purpose |
 | --- | --- |
-| `news_articles` | Crawled articles with `sentiment_score`, `fact_score`, `symbols[]` |
-| `market_sentiment` | Aggregated per-asset sentiment timeseries |
+| `GET /api/v1/monitor/status` | Return simulation counts and component health |
+| `GET /api/v1/monitor/alerts` | Return recent current-user simulation alerts |
 
-## Unit Test References
+## Status Response Contract
 
-- `src/apps/tests/test_monitor_agent.py`
-- `src/apps/tests/test_news_crawler.py`
-- `src/apps/tests/test_sentiment_scoring.py`
-- `src/apps/tests/test_isolation_forest.py`
+`GET /api/v1/monitor/status` returns:
+
+- `total_simulations`
+- `by_status.running`
+- `by_status.triggered`
+- `by_status.stopped`
+- `components.bot_engine`
+- `components.websocket_manager`
+- `components.market_data_service`
+- `components.backend`
+- `timestamp`
+
+Component values are simple deterministic strings such as `"healthy"` or `"unavailable"`.
+
+## Alert Response Contract
+
+`GET /api/v1/monitor/alerts` returns current-user simulation alerts only:
+
+- ordered by `created_at` or timestamp descending
+- `limit` query parameter supported
+- default `limit` is 50
+- alert payloads keep `"mode": "simulation"`
+
+## Test References
+
+- `src/apps/tests/test_monitor_routes.py`
+
+Required checks include all component keys, empty status, populated status, alert ordering, default limit 50, explicit limit handling, no-auth rejection, and OpenAPI coverage for the Phase 3A monitor endpoints.
 
 ## Demo Procedure
 
-1. Inject 3 sample news articles via the crawl pipeline
-2. Verify articles stored in `news_articles` with sentiment scores
-3. Verify aggregated sentiment in `market_sentiment`
-4. Inject an article with extreme sentiment (>0.8) → verify alert triggered
-5. Inject anomalous tick data → verify Isolation Forest detection
+Use Demo 8 in `docs/backend/testing/demo-guide.md` to query monitor status and recent alerts after creating Phase 3A simulations.

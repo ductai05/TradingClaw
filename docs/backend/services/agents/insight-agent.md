@@ -1,68 +1,60 @@
-# Insight Agent (XAI Signal Flow) — TradingClaw Backend
+# Insight Agent (XAI Signal Flow) - Future Scope
 
-## Purpose
+## Status
 
-Transparent AI trading signals with explainability (SC-01). Combines Kronos price forecasting, SHAP/LIME feature analysis, and LLM synthesis to produce actionable signals with human-readable explanations.
+Insight signal generation is future/planned backend scope. It is not part of Phase 3A.
 
-## Pipeline
+Phase 3A does not implement:
 
-```
-Market OHLCV data → Kronos forecast → SHAP/LIME feature importance
-    ↓
-Feature importance + forecast → LLM synthesis (Groq primary)
-    ↓
-Signal (BUY/SELL/HOLD) + Explanation → signals + signal_explanations tables
-```
+- Insight Agent endpoints
+- Kronos forecasting
+- SHAP/LIME feature analysis
+- LLM synthesis
+- Groq or other LLM provider calls
+- `signals` or `signal_explanations` writes
+- prompt routing
+- LLM degradation behavior
 
-## Data Flow
+For current Phase 3A agent-facing behavior, use:
 
-| Step | Input | Output | Storage |
-| --- | --- | --- | --- |
-| 1. Forecast | OHLCV history | `PredictionResult` | In-memory |
-| 2. XAI | `PredictionResult` | `FeatureImportance[]` | In-memory |
-| 3. LLM synthesis | Features + forecast | Signal + explanation text | `signals` + `signal_explanations` |
+- [Monitor Agent](monitor-agent.md)
+- [Tutor Agent](tutor-agent.md)
+- [Agents Overview](overview.md)
 
-## LLM Prompt Routing
+## Future / Planned Pipeline
 
-- **Primary**: Groq (`llama-3.1-70b-versatile`)
-- **Max output tokens**: 384
-- **Output format**: Structured JSON
+A future Insight Agent may combine forecasting, explainability, and synthesis:
 
-```json
-{
-  "summary": "BTC shows bullish momentum...",
-  "drivers": ["RSI oversold recovery", "Positive sentiment shift"],
-  "risk_warnings": ["Volume declining", "Resistance at $68,000"]
-}
+```text
+Market OHLCV data
+  -> Kronos forecast
+  -> SHAP/LIME feature importance
+  -> future LLM or rule-based synthesis
+  -> signal and explanation output
 ```
 
-## Degradation Behavior
+Future signal generation requires a separate spec, dependency audit, tests, persistence design, and demo before implementation.
 
-When all LLM providers fail:
+## Future LLM Prompt Routing
 
-- **SHAP-only mode**: Feature importance is returned without LLM synthesis
-- `degraded: true` is set in the response metadata
-- Frontend shows "AI maintenance in progress" banner (SC-09)
+Future Insight work may use:
 
-## Conflict Handling
+- Groq or another configured provider
+- structured JSON output
+- degradation to SHAP-only or rule-based output if providers fail
 
-When bullish and bearish signals coexist (e.g., Kronos says BUY but sentiment is negative):
-
-- Both signals are presented transparently to the user
-- No automatic resolution — the user makes the final decision
-- Conflict is noted in the explanation text
+This is not current Phase 3A behavior.
 
 ## Unit Test References
+
+Future/planned only:
 
 - `src/apps/tests/test_insight_agent.py`
 - `src/apps/tests/test_signal_generation.py`
 - `src/apps/tests/test_xai_explanations.py`
 
+Phase 3A tests are listed in [testing-strategy.md](../../testing/testing-strategy.md).
+
 ## Demo Procedure
 
-1. Load sample BTC/USDT OHLCV data
-2. Trigger insight analysis: `POST /api/v1/agent-outputs/insight`
-3. Verify signal generated in `signals` table
-4. Verify explanation generated in `signal_explanations` table
-5. Check the response contains `summary`, `drivers`, and `risk_warnings`
-6. Simulate LLM failure → verify SHAP-only degradation
+No Insight Agent demo applies to Phase 3A. Use [demo-guide.md](../../testing/demo-guide.md) Demo 6-9 for Phase 3A simulation, monitor, and tutor flows.

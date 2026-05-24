@@ -1,78 +1,114 @@
-# LangGraph Agent Architecture — TradingClaw Backend
+# Agent APIs - TradingClaw Backend
 
-## Purpose
+## Current Phase 3A Scope
 
-AI agent orchestration via LangGraph for the Insight, Monitor, and Tutor agents. The `AgentOrchestrator` manages state, fault handling, and fallback across the LLM provider chain.
+Phase 3A does not implement a LangGraph or LLM agent runtime.
 
-## Agent Types
+Current Phase 3A agent-facing APIs are deterministic backend services:
 
-| Agent | Scenario | Purpose |
-| --- | --- | --- |
-| **Insight** | SC-01 | XAI signals with explainability (Kronos forecast + SHAP/LIME + LLM synthesis) |
-| **Monitor** | SC-02 | News aggregation, sentiment monitoring, anomaly detection |
-| **Tutor** | SC-07 | Behavioral coaching, FOMO/revenge detection, periodic reports |
-
-## Agent ↔ Backend Communication Flow
-
-```
-Frontend request → FastAPI route → AgentOrchestrator
-    ↓
-AgentOrchestrator selects agent → LangGraph state machine
-    ↓
-Agent prepares prompt + context → ILLMProvider chain
-    ↓
-LLM response → Agent processes output → Typed output table
-    ↓
-Response returned to frontend with llm metadata
-```
-
-## `AgentOrchestrator` Role
-
-- **State management**: LangGraph manages agent execution state, enabling multi-step workflows
-- **Fault handling**: Automatic fallback through the LLM provider chain (Groq → OpenRouter → Gemini → OpenAI → rule-based)
-- **Cost governance**: Every agent call logs to `api_usage_logs` with provider, tokens, and cost
-
-## Agent Output Persistence
-
-> **⚠️ Do NOT use the legacy `agent_results` table for new code.**
-
-New agent outputs are persisted to typed tables via the typed agent-outputs endpoints:
-
-```
-POST /api/v1/agent-outputs/{insight|monitor|tutor|backtest|riskguard}
-GET  /api/v1/agent-outputs/{insight|monitor|tutor|backtest|riskguard}
-```
-
-Each agent type has its own output schema, enabling structured queries and type-safe frontend consumption.
-
-## Cost Governance Integration
-
-Every LLM call (including cached calls with `cost=0`) writes to `api_usage_logs`:
-
-- `provider`, `model`, `prompt_tokens`, `completion_tokens`, `estimated_cost_usd`
-- `QuotaService` enforces per-agent monthly budgets via `quota_config`
-- At 80% budget: `downgrade` (switch to cheaper model)
-- At 100% budget: `block` (use rule-based only)
-
-## Configuration
-
-| Variable | Purpose |
+| API | Current Phase 3A behavior |
 | --- | --- |
-| `LLM_DEFAULT_PROVIDER` | Primary LLM provider (default: `groq`) |
-| `LLM_TOTAL_TIMEOUT_S` | Total chain wall-clock cap (default: `6.0`) |
-| `LLM_MONTHLY_BUDGET_USD` | Monthly LLM budget threshold |
+| Monitor Agent API | Reports current-user simulation counts, recent simulation alerts, and component health. |
+| Tutor Agent API | Returns local rule-based explanations for `trailing_stop`, `oco`, `alert`, and `limitations`. |
+
+The current Phase 3A implementation must not use:
+
+- LangGraph
+- LangChain
+- Groq
+- OpenRouter
+- Gemini
+- OpenAI
+- any other real LLM provider
+- prompt construction from trading history
+- database migrations
+- credential decryption
+- real order execution
+
+Detailed current contracts:
+
+- [Monitor Agent](monitor-agent.md)
+- [Tutor Agent](tutor-agent.md)
+
+## Phase 3A Request Flow
+
+```text
+Frontend request
+  -> FastAPI route with Supabase JWT auth
+  -> deterministic service method
+  -> in-memory SimulationStore when simulation state is needed
+  -> typed response
+```
+
+There is no `AgentOrchestrator`, LangGraph state machine, LLM provider chain, or LLM metadata in Phase 3A Monitor/Tutor responses.
+
+## Current API Types
+
+### Monitor Agent API
+
+Routes:
+
+- `GET /api/v1/monitor/status`
+- `GET /api/v1/monitor/alerts`
+
+Behavior:
+
+- Reads only the authenticated user's simulations and alerts.
+- Returns counts for `RUNNING`, `TRIGGERED`, and `STOPPED` simulations.
+- Returns component health for `bot_engine`, `websocket_manager`, `market_data_service`, and `backend`.
+- Returns recent alerts ordered newest first with default limit 50.
+
+### Tutor Agent API
+
+Route:
+
+- `POST /api/v1/tutor/explain`
+
+Behavior:
+
+- Renders deterministic text templates.
+- Supports `trailing_stop`, `oco`, `alert`, and `limitations`.
+- Uses owner-scoped alert lookup for alert explanations.
+- Returns 404/not found for another user's valid alert ID to avoid existence leaks.
+
+## Legacy / Planned Architecture, Not Current Implementation
+
+The following architecture is future/planned context only and must not be used for Phase 3A implementation:
+
+```text
+Frontend request
+  -> FastAPI route
+  -> AgentOrchestrator
+  -> LangGraph state machine
+  -> ILLMProvider chain
+  -> LLM response
+  -> typed output table
+```
+
+Future/planned capabilities may include:
+
+- Insight signal generation with model explanations.
+- News aggregation and sentiment monitoring.
+- Behavioral coaching and periodic tutor reports.
+- LangGraph state management.
+- LLM provider fallback such as Groq -> OpenRouter -> Gemini -> OpenAI -> rule-based.
+- LLM cost governance through `api_usage_logs`.
+- Typed persisted agent output tables.
+
+These capabilities require separate specs, tasks, tests, dependency audits, and safety review before implementation.
 
 ## Unit Test References
 
-- `src/apps/tests/test_agent_orchestrator.py`
-- `src/apps/tests/test_agent_outputs.py`
-- `src/apps/tests/test_fallback_chain.py`
+Current Phase 3A planned tests:
+
+- `src/apps/tests/test_monitor_routes.py`
+- `src/apps/tests/test_tutor_routes.py`
+
+Future/planned tests such as `test_agent_orchestrator.py`, `test_fallback_chain.py`, and LLM provider tests do not apply to Phase 3A.
 
 ## Demo Procedure
 
-1. Start the backend with valid LLM API keys
-2. Call an insight agent endpoint → verify signal + explanation generated
-3. Check `api_usage_logs` → verify cost tracking entry
-4. Simulate Groq failure → verify transparent fallback to OpenRouter
-5. Check `system_logs` → verify fallback audit entry
-6. Check agent output via `GET /api/v1/agent-outputs/insight`
+Use [demo-guide.md](../../testing/demo-guide.md):
+
+- Demo 8: Monitor Agent simulation status and alerts.
+- Demo 9: Tutor Agent rule-based topic and alert explanations.

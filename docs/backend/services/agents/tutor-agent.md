@@ -1,66 +1,69 @@
-# Tutor Agent — TradingClaw Backend
+# Tutor Agent - TradingClaw Backend
 
-## Purpose
+## Phase 3A Scope
 
-Behavioral coaching and trading psychology analysis (SC-07). Detects FOMO, revenge trading, and overtrading patterns, then generates personalized coaching reports.
+Phase 3A tutor behavior is deterministic and rule-based. It explains the Phase 3A bot simulation features without calling any LLM provider.
 
-## Periodic Analysis
+Supported topics:
 
-- **Scan period**: 7-day rolling window
-- **Frequency**: On-demand or scheduled (configurable)
-- **Input**: User's trading history, order patterns, portfolio changes
-- **Output**: `TutorReport` with detected behavior patterns and coaching summary
+- `trailing_stop`
+- `oco`
+- `alert`
+- `limitations`
 
-## Real-Time Intervention
+The tutor service uses local string templates and current in-memory simulation/alert data only.
 
-| Trigger | Condition | Action |
-| --- | --- | --- |
-| Consecutive losses | 3+ consecutive losing trades | Warning notification |
-| FOMO detection | Rapid buy after price spike | Psychology flag |
-| Revenge trading | Large position after loss | Psychology flag |
-| Overtrading | >N trades in short window | Psychology flag |
+## Explicitly Out of Scope
 
-## LLM Prompt Routing
+The following tutor-agent capabilities are future-phase context only:
 
-- **Primary**: Groq (`llama-3.1-70b-versatile`)
-- **Max output tokens**: 512
-- **Privacy**: Prompts include **only the user's own data** — no cross-user leakage
+- Groq, OpenRouter, Gemini, OpenAI, or any other LLM provider call
+- LangChain or LangGraph orchestration
+- prompt construction from trading history
+- behavioral coaching, FOMO detection, revenge-trading detection, or overtrading analysis
+- persistent tutor reports, psychology logs, or trade-journal tables
+- cross-user comparison or cross-user aggregation
 
-The prompt template includes:
-- User's recent trade summary (wins/losses/sizes)
-- Detected behavior patterns
-- Historical coaching context (if available)
+If these topics appear in older architecture notes, treat them as future design, not the Phase 3A implementation contract.
 
-## Privacy Guarantees
+## API Endpoint
 
-> **⚠️ Critical**: The tutor agent MUST never include data from other users in prompts.
+`POST /api/v1/tutor/explain` requires Supabase JWT authentication and accepts:
 
-- All queries are scoped by `user_id`
-- LLM prompts are constructed from the authenticated user's data only
-- No cross-user aggregation or comparison in prompt context
+```json
+{
+  "topic": "trailing_stop",
+  "alert_id": null
+}
+```
 
-## Data Flow (v2 tables — deferred)
+## Owner-Scoped Alert Explanations
 
-| Table | Purpose | Status |
-| --- | --- | --- |
-| `trade_journals` | User's trade diary entries | Deferred to v2 (`004_tutor.sql`) |
-| `user_psychology_logs` | Detected behavioral flags | Deferred to v2 (`004_tutor.sql`) |
-| `tutor_reports` | Generated coaching reports | Deferred to v2 (`004_tutor.sql`) |
+When `topic` is `alert`, the tutor must resolve the alert through the current authenticated user's ownership scope:
 
-Until v2 tables are created, tutor outputs are stored via the generic typed agent-outputs endpoint:
-`POST /api/v1/agent-outputs/tutor`
+- use the JWT-derived `user_id`
+- find the alert only through simulations owned by that user
+- never fetch an alert globally by `alert_id` alone
+- return 404/not found when the alert does not exist for the current user
+- return the same 404/not found for another user's valid alert ID, avoiding an existence leak
 
-## Unit Test References
+The response must not use 403 for cross-user alert IDs because that would reveal the alert exists.
 
-- `src/apps/tests/test_tutor_agent.py`
-- `src/apps/tests/test_behavior_detection.py`
-- `src/apps/tests/test_psychology_flags.py`
+## Explanation Content
+
+Topic explanations should be plain-language but deterministic:
+
+- `trailing_stop`: entry price, peak price, trailing distance, trigger condition, alert behavior
+- `oco`: take-profit threshold, stop-loss threshold, one-cancels-other behavior
+- `alert`: current user's specific alert parameters and trigger reason
+- `limitations`: simulation-only mode, no real orders, in-memory state lost on restart
+
+## Test References
+
+- `src/apps/tests/test_tutor_routes.py`
+
+Required checks include supported topics, unknown-topic 400, missing alert ID 422, alert-not-found 404, cross-user alert 404, no-auth rejection, and a lightweight response-time smoke check.
 
 ## Demo Procedure
 
-1. Create a user with 5+ historical trades (mix of wins and losses)
-2. Include 3 consecutive losses in the trade history
-3. Trigger tutor analysis: `POST /api/v1/agent-outputs/tutor`
-4. Verify the report detects the consecutive loss pattern
-5. Verify the coaching summary mentions risk management
-6. Verify no other user's data appears in the response
+Use Demo 9 in `docs/backend/testing/demo-guide.md` to request topic explanations and an alert-specific explanation.

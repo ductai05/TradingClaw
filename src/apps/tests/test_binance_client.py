@@ -116,6 +116,26 @@ async def test_get_ohlcv():
 
 
 @pytest.mark.asyncio
+async def test_get_ohlcv_passes_interval_and_limit():
+    seen = {}
+
+    def handler(request: httpx.Request):
+        seen["params"] = dict(request.url.params)
+        return httpx.Response(200, json=KLINES_RESPONSE)
+
+    transport = _make_transport(handler)
+    async with httpx.AsyncClient(transport=transport) as http:
+        client = BinanceClient(http, "https://fake")
+        await client.get_ohlcv("BTCUSDT", interval="15m", limit=12)
+
+    assert seen["params"] == {
+        "symbol": "BTCUSDT",
+        "interval": "15m",
+        "limit": "12",
+    }
+
+
+@pytest.mark.asyncio
 async def test_retry_on_server_error(monkeypatch):
     """500 on first attempt → retry → success on second attempt."""
     import src.apps.external.binance_client as mod
@@ -138,6 +158,30 @@ async def test_retry_on_server_error(monkeypatch):
 
     assert call_count == 2
     assert ticker.price == "67890.12"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status_code", [429, 500, 502, 503])
+async def test_retry_on_temporary_statuses(status_code, monkeypatch):
+    import src.apps.external.binance_client as mod
+
+    monkeypatch.setattr(mod, "_BACKOFF_BASE", 0)
+    call_count = 0
+
+    def handler(request: httpx.Request):
+        nonlocal call_count
+        call_count += 1
+        if call_count == 1:
+            return httpx.Response(status_code, text="temporary")
+        return httpx.Response(200, json=TICKER_24HR_RESPONSE)
+
+    transport = _make_transport(handler)
+    async with httpx.AsyncClient(transport=transport) as http:
+        client = BinanceClient(http, "https://fake")
+        ticker = await client.get_ticker("BTCUSDT")
+
+    assert call_count == 2
+    assert ticker.symbol == "BTCUSDT"
 
 
 @pytest.mark.asyncio

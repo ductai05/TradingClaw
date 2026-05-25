@@ -1,30 +1,25 @@
-"""Unit tests for market data REST routes — 7 tests via ASGI TestClient."""
+"""Unit tests for market data REST routes via ASGI TestClient."""
 
 from __future__ import annotations
 
 import pytest
-import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
 from src.apps.api.routes.market_data import _get_service
-from src.apps.external.errors import NotSupported, ProviderNotFound, ProviderUnavailable, SymbolNotFound
+from src.apps.external.errors import SymbolNotFound
 from src.apps.services.market_data_service import MarketDataService
 from src.apps.external.registry import ConnectorRegistry
 from src.apps.tests.conftest import (
     FakeExchangeClient,
     FakeNotSupportedClient,
     FakeUnavailableClient,
-    _build_test_settings,
 )
 
 
 # ── Helpers ──────────────────────────────────────────────────────────
 
-def _build_app_with_fake(client_cls=FakeExchangeClient):
+def _build_app_with_fake(app, client_cls=FakeExchangeClient):
     """Create a test app with a fake service override."""
-    from src.apps.main import create_app
-
-    app = create_app()
     client = client_cls()
     reg = ConnectorRegistry()
     reg.register(client.PROVIDER, client)
@@ -37,8 +32,8 @@ def _build_app_with_fake(client_cls=FakeExchangeClient):
 # ── Tests ────────────────────────────────────────────────────────────
 
 @pytest.mark.asyncio
-async def test_get_assets_200():
-    app = _build_app_with_fake()
+async def test_get_assets_200(test_app):
+    app = _build_app_with_fake(test_app)
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as c:
         resp = await c.get("/api/v1/market-data/fake/assets")
@@ -49,8 +44,8 @@ async def test_get_assets_200():
 
 
 @pytest.mark.asyncio
-async def test_get_ticker_200():
-    app = _build_app_with_fake()
+async def test_get_ticker_200(test_app):
+    app = _build_app_with_fake(test_app)
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as c:
         resp = await c.get("/api/v1/market-data/fake/ticker/BTCUSDT")
@@ -61,8 +56,8 @@ async def test_get_ticker_200():
 
 
 @pytest.mark.asyncio
-async def test_get_ohlcv_200():
-    app = _build_app_with_fake()
+async def test_get_ohlcv_200(test_app):
+    app = _build_app_with_fake(test_app)
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as c:
         resp = await c.get("/api/v1/market-data/fake/ohlcv/BTCUSDT?interval=1h&limit=10")
@@ -73,8 +68,46 @@ async def test_get_ohlcv_200():
 
 
 @pytest.mark.asyncio
-async def test_unknown_provider_404():
-    app = _build_app_with_fake()
+async def test_market_data_public_without_jwt(test_app):
+    app = _build_app_with_fake(test_app)
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as c:
+        resp = await c.get("/api/v1/market-data/fake/ticker/BTCUSDT")
+    assert resp.status_code == 200
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("limit", [0, 1001])
+async def test_ohlcv_limit_validation(test_app, limit):
+    app = _build_app_with_fake(test_app)
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as c:
+        resp = await c.get(f"/api/v1/market-data/fake/ohlcv/BTCUSDT?limit={limit}")
+    assert resp.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_ohlcv_allows_connector_to_handle_interval(test_app):
+    seen = {}
+
+    class RecordingClient(FakeExchangeClient):
+        PROVIDER = "recording"
+
+        async def get_ohlcv(self, symbol, interval="1h", limit=24):
+            seen["interval"] = interval
+            return await super().get_ohlcv(symbol, interval=interval, limit=limit)
+
+    app = _build_app_with_fake(test_app, RecordingClient)
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as c:
+        resp = await c.get("/api/v1/market-data/recording/ohlcv/BTCUSDT?interval=bad")
+    assert resp.status_code == 200
+    assert seen["interval"] == "bad"
+
+
+@pytest.mark.asyncio
+async def test_unknown_provider_404(test_app):
+    app = _build_app_with_fake(test_app)
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as c:
         resp = await c.get("/api/v1/market-data/nonexistent/ticker/BTC")
@@ -83,8 +116,8 @@ async def test_unknown_provider_404():
 
 
 @pytest.mark.asyncio
-async def test_not_supported_501():
-    app = _build_app_with_fake(FakeNotSupportedClient)
+async def test_not_supported_501(test_app):
+    app = _build_app_with_fake(test_app, FakeNotSupportedClient)
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as c:
         resp = await c.get("/api/v1/market-data/fake-partial/ohlcv/VNM")
@@ -92,10 +125,8 @@ async def test_not_supported_501():
 
 
 @pytest.mark.asyncio
-async def test_symbol_not_found_404():
+async def test_symbol_not_found_404(test_app):
     """Simulate SymbolNotFound from connector."""
-    from src.apps.schemas.market_data import Asset, Ticker, OHLCV
-
     class SymbolNotFoundClient:
         PROVIDER = "sym-fail"
         async def get_assets(self): return []
@@ -103,7 +134,7 @@ async def test_symbol_not_found_404():
             raise SymbolNotFound(symbol=symbol, provider=self.PROVIDER)
         async def get_ohlcv(self, symbol, interval="1h", limit=24): return []
 
-    app = _build_app_with_fake(SymbolNotFoundClient)
+    app = _build_app_with_fake(test_app, SymbolNotFoundClient)
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as c:
         resp = await c.get("/api/v1/market-data/sym-fail/ticker/NOSYMBOL")
@@ -112,9 +143,36 @@ async def test_symbol_not_found_404():
 
 
 @pytest.mark.asyncio
-async def test_provider_unavailable_503():
-    app = _build_app_with_fake(FakeUnavailableClient)
+async def test_provider_unavailable_503(test_app):
+    app = _build_app_with_fake(test_app, FakeUnavailableClient)
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as c:
         resp = await c.get("/api/v1/market-data/fake-unavailable/ticker/BTC")
     assert resp.status_code == 503
+
+
+@pytest.mark.asyncio
+async def test_assets_provider_unavailable_503(test_app):
+    app = _build_app_with_fake(test_app, FakeUnavailableClient)
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as c:
+        resp = await c.get("/api/v1/market-data/fake-unavailable/assets")
+    assert resp.status_code == 503
+
+
+@pytest.mark.asyncio
+async def test_ohlcv_symbol_not_found_404(test_app):
+    """Simulate SymbolNotFound from connector for ohlcv."""
+    class SymbolNotFoundClient:
+        PROVIDER = "sym-fail"
+        async def get_assets(self): return []
+        async def get_ticker(self, symbol):
+            raise SymbolNotFound(symbol=symbol, provider=self.PROVIDER)
+        async def get_ohlcv(self, symbol, interval="1h", limit=24):
+            raise SymbolNotFound(symbol=symbol, provider=self.PROVIDER)
+
+    app = _build_app_with_fake(test_app, SymbolNotFoundClient)
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as c:
+        resp = await c.get("/api/v1/market-data/sym-fail/ohlcv/NOSYMBOL")
+    assert resp.status_code == 404

@@ -2,3 +2,6 @@
 asyncio_mode = "auto"
 testpaths = ["src/apps/tests"]
 pythonpath = ["."]
+markers = [
+    "integration: marks tests as integration tests",
+]

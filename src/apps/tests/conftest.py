@@ -1,4 +1,4 @@
-"""Shared test fixtures — fake repositories, test JWT, async client."""
+"""Shared test fixtures for fake repositories, test JWT, and async client."""
 
 from __future__ import annotations
 
@@ -74,11 +74,14 @@ class FakeAgentResultRepository:
 
     def __init__(self) -> None:
         self._data: list[dict] = []
+        self._seq = 0
 
     async def create(self, data: dict) -> dict:
+        self._seq += 1
         row = {
             "id": str(uuid4()),
             "created_at": _dt.datetime.now(_dt.timezone.utc).isoformat(),
+            "_seq": self._seq,
             **data,
         }
         self._data.append(row)
@@ -87,9 +90,9 @@ class FakeAgentResultRepository:
     async def list_by_user_id(
         self, user_id: UUID, *, limit: int = 50, offset: int = 0
     ) -> list[dict]:
-        return [
-            r for r in self._data if r["user_id"] == str(user_id)
-        ][offset : offset + limit]
+        rows = [r for r in self._data if r["user_id"] == str(user_id)]
+        rows.sort(key=lambda r: (r["created_at"], r["_seq"]), reverse=True)
+        return rows[offset : offset + limit]
 
 
 class FakeCredentialRepository:
@@ -202,6 +205,7 @@ def test_app(
     fake_profile_repo,
     fake_agent_result_repo,
     fake_credential_repo,
+    monkeypatch,
 ):
     """Create a FastAPI app with all deps overridden for testing."""
     from src.apps.api.routes.profiles import _get_service as _get_profile_service
@@ -212,10 +216,10 @@ def test_app(
         _get_service as _get_credential_service,
     )
     from src.apps.core.config import get_settings
-    from src.apps.main import create_app
+    import src.apps.main as main_module
 
-    # Build a fresh app
-    app = create_app()
+    monkeypatch.setattr(main_module, "get_settings", lambda: test_settings)
+    app = main_module.create_app()
 
     # Override deps
     app.dependency_overrides[get_settings] = lambda: test_settings
@@ -255,7 +259,7 @@ def auth_headers_b():
 
 
 # ══════════════════════════════════════════════════════════════════════
-# Phase 2 fixtures — exchange connectors & market data service
+# Phase 2 fixtures for exchange connectors and market data service
 # ══════════════════════════════════════════════════════════════════════
 
 from datetime import datetime, timezone

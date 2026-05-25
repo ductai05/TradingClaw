@@ -1,14 +1,15 @@
-"""Unit tests for WebSocketManager — 9 tests, all with fake upstream."""
+"""Unit tests for WebSocketManager with fake upstreams."""
 
 from __future__ import annotations
 
 import asyncio
-import json
-from datetime import datetime, timezone
-from unittest.mock import AsyncMock, MagicMock, patch
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
 
 import pytest
+from fastapi import WebSocketDisconnect
 
+from src.apps.api.routes.ws_market import market_websocket
 from src.apps.core.config import Settings
 from src.apps.services.websocket_manager import WebSocketManager
 from src.apps.tests.conftest import _build_test_settings
@@ -47,14 +48,14 @@ class FakeWebSocket:
         self.closed = True
 
 
-class FakeUpstreamWS:
-    """Fake upstream WebSocket connection to verify close() is called."""
+class FakeRouteWebSocket(FakeWebSocket):
+    def __init__(self, manager, receive_exc=None) -> None:
+        super().__init__()
+        self.app = SimpleNamespace(state=SimpleNamespace(ws_manager=manager))
+        self._receive_exc = receive_exc or WebSocketDisconnect()
 
-    def __init__(self) -> None:
-        self.closed = False
-
-    async def close(self) -> None:
-        self.closed = True
+    async def receive_text(self) -> str:
+        raise self._receive_exc
 
 
 # ── Tests ────────────────────────────────────────────────────────────
@@ -67,14 +68,14 @@ async def test_subscribe_and_broadcast():
 
     ws = FakeWebSocket()
 
-    # Patch out the upstream to prevent real connections
     with patch.object(manager, "_start_upstream"):
         with patch.object(manager, "_start_ping"):
-            await manager.subscribe("BTCUSDT", ws)
+            await manager.subscribe("btcusdt", ws)
 
     tick = {"symbol": "BTCUSDT", "price": "50000"}
     await manager.broadcast("BTCUSDT", tick)
 
+    assert "BTCUSDT" in manager._subscriptions
     assert len(ws.sent) == 1
     assert ws.sent[0]["price"] == "50000"
 
@@ -99,6 +100,36 @@ async def test_multiple_subscribers():
     assert len(ws1.sent) == 1
     assert len(ws2.sent) == 1
     assert ws1.sent[0] == ws2.sent[0]
+
+
+@pytest.mark.asyncio
+async def test_symbol_isolation():
+    """Client subscribed to symbol A must NOT receive ticks for symbol B."""
+    settings = _make_settings()
+    manager = WebSocketManager(settings)
+
+    ws_a = FakeWebSocket()
+    ws_b = FakeWebSocket()
+
+    with patch.object(manager, "_start_upstream"):
+        with patch.object(manager, "_start_ping"):
+            await manager.subscribe("BTCUSDT", ws_a)
+            await manager.subscribe("ETHUSDT", ws_b)
+
+    await manager.broadcast("BTCUSDT", {"symbol": "BTCUSDT", "price": "50000"})
+
+    assert len(ws_a.sent) == 1
+    assert len(ws_b.sent) == 0
+
+
+@pytest.mark.asyncio
+async def test_unsubscribe_nonexistent_client():
+    """Unsubscribing a client that was never subscribed must not crash."""
+    settings = _make_settings()
+    manager = WebSocketManager(settings)
+
+    ws = FakeWebSocket()
+    await manager.unsubscribe("BTCUSDT", ws)
 
 
 @pytest.mark.asyncio
@@ -159,12 +190,10 @@ async def test_reconnect_on_disconnect():
     ws = FakeWebSocket()
 
     start_calls = 0
-    original_start = manager._start_upstream
 
     def counting_start(symbol):
         nonlocal start_calls
         start_calls += 1
-        # Don't actually start upstream — just count
 
     with patch.object(manager, "_start_upstream", side_effect=counting_start):
         with patch.object(manager, "_start_ping"):
@@ -175,48 +204,42 @@ async def test_reconnect_on_disconnect():
 
 
 @pytest.mark.asyncio
-async def test_polling_fallback():
-    """Polling fallback starts when configured."""
+async def test_upstream_error_starts_polling_fallback():
     settings = _make_settings()
     manager = WebSocketManager(settings)
 
-    # Verify the fallback_active flag controls polling
-    manager._fallback_active["BTCUSDT"] = True
-    assert manager._fallback_active.get("BTCUSDT") is True
+    with patch(
+        "src.apps.external.binance_ws.binance_ws_stream",
+        new_callable=AsyncMock,
+    ) as stream:
+        stream.side_effect = RuntimeError("upstream down")
+        with patch.object(
+            manager,
+            "_polling_fallback",
+            new_callable=AsyncMock,
+        ) as fallback:
+            await manager._upstream_loop("BTCUSDT")
 
-    # Stop the fallback
-    manager._fallback_active["BTCUSDT"] = False
-    assert manager._fallback_active.get("BTCUSDT") is False
+    stream.assert_awaited_once()
+    fallback.assert_awaited_once_with("BTCUSDT")
+    assert manager._fallback_active["BTCUSDT"] is True
 
 
 @pytest.mark.asyncio
-async def test_recovery_from_polling_to_websocket():
-    """When upstream WS recovers during polling, manager stops polling."""
+async def test_polling_fallback_stops_when_flag_false():
     settings = _make_settings()
     manager = WebSocketManager(settings)
 
-    # Simulate fallback active
-    manager._fallback_active["BTCUSDT"] = True
+    manager._fallback_active["BTCUSDT"] = False
+    fake_client = SimpleNamespace(get_ticker=AsyncMock())
 
-    # Simulate recovery: stop fallback by removing the flag
-    manager._fallback_active.pop("BTCUSDT", None)
+    with patch(
+        "src.apps.external.binance_client.BinanceClient",
+        return_value=fake_client,
+    ):
+        await manager._polling_fallback("BTCUSDT")
 
-    # Verify fallback is no longer active
-    assert manager._fallback_active.get("BTCUSDT") is None
-
-    # Verify upstream can be restarted
-    start_called = False
-
-    def mock_start(symbol):
-        nonlocal start_called
-        start_called = True
-
-    with patch.object(manager, "_start_upstream", side_effect=mock_start):
-        with patch.object(manager, "_start_ping"):
-            ws = FakeWebSocket()
-            await manager.subscribe("BTCUSDT", ws)
-
-    assert start_called is True
+    fake_client.get_ticker.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -271,3 +294,32 @@ async def test_invalid_symbol_error_frame():
 
     # Bad socket should have been removed from subscriptions
     assert ws_bad not in manager._subscriptions.get("INVALID", set())
+
+
+@pytest.mark.asyncio
+async def test_route_accepts_subscribes_and_unsubscribes():
+    manager = SimpleNamespace(
+        subscribe=AsyncMock(),
+        unsubscribe=AsyncMock(),
+    )
+    ws = FakeRouteWebSocket(manager)
+
+    await market_websocket(ws, "btcusdt")
+
+    assert ws._accept_called is True
+    manager.subscribe.assert_awaited_once_with("btcusdt", ws)
+    manager.unsubscribe.assert_awaited_once_with("btcusdt", ws)
+
+
+@pytest.mark.asyncio
+async def test_route_sends_error_frame_when_possible():
+    manager = SimpleNamespace(
+        subscribe=AsyncMock(),
+        unsubscribe=AsyncMock(),
+    )
+    ws = FakeRouteWebSocket(manager, RuntimeError("boom"))
+
+    await market_websocket(ws, "btcusdt")
+
+    assert ws.sent == [{"type": "error", "message": "boom"}]
+    manager.unsubscribe.assert_awaited_once_with("btcusdt", ws)

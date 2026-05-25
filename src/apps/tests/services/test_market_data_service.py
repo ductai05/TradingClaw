@@ -35,6 +35,13 @@ async def test_dispatch_to_fake():
 
 
 @pytest.mark.asyncio
+async def test_provider_lookup_is_case_insensitive():
+    svc = _build_service(FakeExchangeClient())
+    ticker = await svc.get_ticker("FAKE", "BTCUSDT")
+    assert ticker.provider == "fake"
+
+
+@pytest.mark.asyncio
 async def test_dispatch_to_second_provider():
     """Service dispatches to the correct provider when multiple are registered."""
     client_a = FakeExchangeClient()
@@ -104,10 +111,21 @@ async def test_new_provider_extensibility():
 
 @pytest.mark.asyncio
 async def test_ohlcv_with_custom_interval_and_limit():
-    """interval and limit params pass through to the connector."""
-    svc = _build_service(FakeExchangeClient())
-    candles = await svc.get_ohlcv("fake", "BTC", interval="4h", limit=10)
+    seen = {}
+
+    class RecordingClient(FakeExchangeClient):
+        PROVIDER = "recording"
+
+        async def get_ohlcv(self, symbol, interval="1h", limit=24):
+            seen["symbol"] = symbol
+            seen["interval"] = interval
+            seen["limit"] = limit
+            return await super().get_ohlcv(symbol, interval=interval, limit=limit)
+
+    svc = _build_service(RecordingClient())
+    candles = await svc.get_ohlcv("recording", "BTC", interval="4h", limit=10)
     assert len(candles) >= 1  # fake returns 1 candle regardless
+    assert seen == {"symbol": "BTC", "interval": "4h", "limit": 10}
 
 
 @pytest.mark.asyncio

@@ -64,6 +64,11 @@ Topic explanations should be plain-language but deterministic:
 
 Required checks include supported topics, unknown-topic 400, missing alert ID 422, alert-not-found 404, cross-user alert 404, no-auth rejection, and a lightweight response-time smoke check.
 
+Implementation modules:
+
+- `src/apps/services/tutor_service.py`
+- `src/apps/api/routes/tutor.py`
+
 ## Demo Procedure
 
 Use Demo 9 in `docs/backend/testing/demo-guide.md` to request topic explanations and an alert-specific explanation.

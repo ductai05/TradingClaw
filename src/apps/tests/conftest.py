@@ -14,6 +14,7 @@ from src.apps.core.config import Settings
 from src.apps.services.profile_service import ProfileService
 from src.apps.services.agent_result_service import AgentResultService
 from src.apps.services.credential_service import CredentialService
+from src.apps.services.simulation_store import SimulationStore
 
 # ── Test constants ───────────────────────────────────────────────────
 TEST_JWT_SECRET = "test-jwt-secret-for-unit-tests-32b"
@@ -195,6 +196,11 @@ def fake_credential_repo():
 
 
 @pytest.fixture()
+def simulation_store():
+    return SimulationStore()
+
+
+@pytest.fixture()
 def test_settings():
     return _build_test_settings()
 
@@ -205,6 +211,7 @@ def test_app(
     fake_profile_repo,
     fake_agent_result_repo,
     fake_credential_repo,
+    simulation_store,
     monkeypatch,
 ):
     """Create a FastAPI app with all deps overridden for testing."""
@@ -220,6 +227,9 @@ def test_app(
 
     monkeypatch.setattr(main_module, "get_settings", lambda: test_settings)
     app = main_module.create_app()
+    app.state.simulation_store = simulation_store
+    app.state.ws_manager = object()
+    app.state.market_data_service = object()
 
     # Override deps
     app.dependency_overrides[get_settings] = lambda: test_settings

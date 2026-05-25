@@ -64,6 +64,11 @@ Component values are simple deterministic strings such as `"healthy"` or `"unava
 
 Required checks include all component keys, empty status, populated status, alert ordering, default limit 50, explicit limit handling, no-auth rejection, and OpenAPI coverage for the Phase 3A monitor endpoints.
 
+Implementation modules:
+
+- `src/apps/services/monitor_service.py`
+- `src/apps/api/routes/monitor.py`
+
 ## Demo Procedure
 
 Use Demo 8 in `docs/backend/testing/demo-guide.md` to query monitor status and recent alerts after creating Phase 3A simulations.

@@ -7,19 +7,20 @@ from uuid import UUID
 
 import jwt
 from fastapi import Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
 from src.apps.core.config import Settings, get_settings
 
 logger = logging.getLogger(__name__)
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token", auto_error=True)
+security_scheme = HTTPBearer(auto_error=True)
 
 
 async def get_current_user(
-    token: str = Depends(oauth2_scheme),
+    token_credentials: HTTPAuthorizationCredentials = Depends(security_scheme),
     settings: Settings = Depends(get_settings),
 ) -> UUID:
+    token = token_credentials.credentials
     """Verify a Supabase JWT and return the user_id from the sub claim.
 
     Supports:

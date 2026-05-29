@@ -1,13 +1,25 @@
 <!--
 SYNC IMPACT REPORT
-- Version change: N/A -> 1.0.0
-- Modified principles: Replaced all template placeholders with concrete TradingClaw Backend principles.
-- Added sections: Core Principles (I to VI), Technical Constraints & Security, Development Workflow & Quality Gates, Governance.
+- Version change: 1.0.0 -> 1.1.0
+- Modified principles:
+  - I. Backend Code Isolation -> I. Backend and Database Path Discipline
+  - III. Rigorous Test and Demo Discipline -> III. Tests, Demos, and FastAPI Contracts
+  - IV. Credential and Secret Security -> IV. Secret Handling and Response Hygiene
+  - V. Trading Safety and Dry Runs -> V. Trading Safety and Sandbox Defaults
+- Added sections:
+  - Explicit automated FastAPI/OpenAPI documentation gate.
+  - Explicit database script location gate for `src/db`.
+  - Explicit ban on raw secrets in source code, responses, logs, docs, and test collections.
 - Removed sections: None.
 - Templates requiring updates:
-  - .specify/templates/plan-template.md (✅ aligned)
-  - .specify/templates/spec-template.md (✅ aligned)
-  - .specify/templates/tasks-template.md (✅ aligned)
+  - .specify/templates/plan-template.md (updated)
+  - .specify/templates/spec-template.md (updated)
+  - .specify/templates/tasks-template.md (updated)
+  - .specify/templates/checklist-template.md (updated)
+  - .specify/templates/constitution-template.md (updated)
+- Runtime guidance requiring updates:
+  - README.md (updated)
+  - docs/backend/README.md (updated)
 - Follow-up TODOs: None.
 -->
 
@@ -15,46 +27,117 @@ SYNC IMPACT REPORT
 
 ## Core Principles
 
-### I. Backend Code Isolation
-All backend code MUST be implemented under the `src/apps` directory. Developers MUST NOT recreate the old `backend/app` directory layout or use `backend/migrations` under any circumstances.
+### I. Backend and Database Path Discipline
+All backend application code MUST live under `src/apps`. Database migrations,
+schema files, seed files, or SQL scripts MUST live under `src/db`. Developers
+MUST NOT recreate the old `backend/app` structure, use `backend/migrations`, or
+place new backend code outside the approved backend roots.
+
+Rationale: TradingClaw has already migrated its backend architecture. Keeping
+code and database artifacts in stable locations prevents legacy drift and keeps
+Spec Kit plans, tests, documentation, and reviews traceable.
 
 ### II. Documentation Source of Truth
-The folder `docs/backend/` is the single source of truth for backend design, endpoints, configurations, and procedures. Legacy backend documentation (archived under `docs/backend-legacy/`) is for historical reference only. Technical specifications and documentation MUST be updated immediately following implementation.
+The `docs/backend/` directory is the single source of truth for backend design,
+endpoints, configuration, deployment, testing, and demo procedures. Legacy
+backend documentation under `docs/backend-legacy/` is historical reference only
+and MUST NOT be used as an implementation source unless a task explicitly says
+so. Every backend feature MUST update the relevant `docs/backend/` files.
 
-### III. Rigorous Test and Demo Discipline
-Every backend implementation phase or feature MUST include comprehensive unit tests and a demo or minimal runnable example. Demo procedures and commands must be kept up-to-date in `docs/backend/testing/demo-guide.md`.
+Rationale: Backend behavior changes quickly. A single documentation source
+reduces contradictory implementation guidance.
 
-### IV. Credential and Secret Security
-Never hardcode API keys, secret keys, JWT secrets, Fernet keys, or exchange credentials. Direct database access to `exchange_credentials` via Supabase client role keys is restricted, and raw credentials or API secrets MUST never be exposed in HTTP/WebSocket responses.
+### III. Tests, Demos, and FastAPI Contracts
+Every backend feature MUST include comprehensive unit tests for service logic,
+validation, error handling, and security boundaries. Features that expose HTTP
+behavior MUST include route or contract tests proving the FastAPI OpenAPI schema
+documents request models, response models, error responses, and authentication
+requirements. Every backend feature MUST also include a demo or minimal runnable
+example under `docs/backend/testing/demo-guide.md` or a feature quickstart.
 
-### V. Trading Safety and Dry Runs
-Real trading must be disabled by default. The configuration variable `LIVE_TRADING_ENABLED` MUST default to `false`. Use dry-run or paper-trading mode before executing any live logic, and block real order execution unless explicitly enabled and configured.
+Rationale: Trading features are high risk. Tests prove behavior, OpenAPI proves
+the public contract, and demos prove a developer can run the workflow.
+
+### IV. Secret Handling and Response Hygiene
+API keys, secret keys, JWT secrets, Fernet keys, exchange credentials, and raw
+tokens MUST NOT be hardcoded in source code, committed in examples, exposed in
+HTTP or WebSocket responses, written to application logs, or stored in Bruno,
+curl, demo, or test collection files. Secret-bearing values MUST be accepted
+only through approved environment variables or encrypted credential storage and
+MUST be masked before any user-visible output.
+
+Rationale: Secret leakage is a direct account and platform compromise risk.
+
+### V. Trading Safety and Sandbox Defaults
+Real trading MUST be disabled by default. `LIVE_TRADING_ENABLED` MUST default to
+`false` in configuration, examples, tests, and documentation. Any live execution
+feature MUST require a separate specification, explicit guard chain, dry-run or
+paper-trading validation first, and tests proving live trading remains blocked
+when the flag is false. Features scoped to sandbox or simulation MUST NOT treat
+`LIVE_TRADING_ENABLED=true` as permission to execute live trades.
+
+Rationale: TradingClaw must fail closed. A configuration mistake must not become
+a live exchange order.
 
 ### VI. Isolated Unit Testing
-External exchange APIs (e.g., Binance, VNDirect) MUST be mocked in unit tests using adapter interfaces or transport mocks (`httpx.MockTransport`). No real external network calls are allowed in unit tests to ensure offline reliability and deterministic execution.
+External exchange APIs, Supabase dependencies, and other network providers MUST
+be mocked or replaced with local fakes in unit tests. Unit tests MUST run
+offline, deterministically, and without real Binance, VN Direct, Supabase, LLM,
+or other external network calls. Integration tests that use external services
+MUST be clearly labeled and excluded from the default unit-test path.
+
+Rationale: Deterministic tests keep safety gates reliable and prevent accidental
+network or credential use during routine development.
 
 ## Technical Constraints & Security
 
-- **Language & Runtime**: Python 3.12+; FastAPI as the web application framework.
-- **Credential Storage**: Exchange credentials must be encrypted using Fernet (AES-256-GCM) prior to database persistence.
-- **Observability**: Structured logs and tracing metrics must be emitted for errors, WebSocket lifecycles, and backend service operations.
+- **Runtime**: Backend services use Python 3.12+ and FastAPI.
+- **Approved backend roots**: Application code under `src/apps`; database scripts
+  under `src/db`.
+- **Forbidden legacy roots**: New code MUST NOT use `backend/app` or
+  `backend/migrations`.
+- **Credential storage**: Exchange credentials MUST be encrypted before database
+  persistence and MUST be masked in all output.
+- **OpenAPI**: HTTP features MUST define explicit request and response models so
+  FastAPI can generate accurate automated API documentation.
+- **Observability**: Logs MUST support debugging without exposing raw secrets,
+  tokens, credentials, or exchange request signatures.
 
 ## Development Workflow & Quality Gates
 
-The `speckit` feature lifecycle consists of:
-1. **Specify**: Generate or update feature specification.
-2. **Plan**: Formulate the implementation plan, ensuring a "Constitution Check" is performed.
-3. **Tasks**: Generate a checklist of tasks organized by user stories.
-4. **Implement**: Implement sequentially, writing tests first and ensuring they pass.
-5. **Verify**: Run full test suites, measure coverage (target: >= 80%), and update documents.
+The Spec Kit backend lifecycle consists of:
+
+1. **Specify**: Define user value, scope, safety boundaries, secret-handling
+   expectations, tests, docs, and demo requirements.
+2. **Plan**: Perform a Constitution Check before research and again after
+   design. Plans MUST list backend paths, database paths if applicable,
+   live-trading controls, secret controls, test strategy, OpenAPI contract
+   checks, docs updates, and demo updates.
+3. **Tasks**: Generate tasks that include unit tests, route or contract tests
+   for HTTP features, docs updates, demo or quickstart updates, and safety
+   audits before implementation is complete.
+4. **Implement**: Implement under approved paths only. Write tests before or
+   alongside the code they validate. Do not add live trading, network, or secret
+   behavior outside the feature scope.
+5. **Verify**: Run the relevant tests, inspect OpenAPI for HTTP features, audit
+   for forbidden paths and secret exposure, and summarize files changed, docs
+   updated, tests added, demo added, and validation commands.
 
 ## Governance
 
-- **Amendment Procedure**: Amendments to this constitution must be documented, versioned, and agreed upon by the engineering team.
-- **Versioning Policy**: The constitution version follows semantic versioning:
-  - *MAJOR*: Incompatible principle changes or removals.
-  - *MINOR*: Additions of new principles or sections.
-  - *PATCH*: Clarifications, wording changes, and refinements.
-- **Compliance Review**: All proposed code changes must be audited against this constitution during code review gates.
+- **Authority**: This constitution supersedes conflicting templates, plans,
+  tasks, and legacy documentation for backend work.
+- **Amendment Procedure**: Amendments MUST update this file, record a Sync Impact
+  Report, update dependent templates, and state the version bump rationale.
+- **Versioning Policy**:
+  - **MAJOR**: Backward-incompatible governance changes, principle removals, or
+    weakened safety requirements.
+  - **MINOR**: New principles, new required gates, or materially expanded
+    guidance.
+  - **PATCH**: Wording changes, clarifications, typo fixes, or non-semantic
+    refinements.
+- **Compliance Review**: Every backend spec, plan, task list, implementation,
+  and review MUST verify path discipline, trading safety, secret hygiene,
+  comprehensive tests, FastAPI/OpenAPI documentation, docs updates, and demos.
 
-**Version**: 1.0.0 | **Ratified**: 2026-05-23 | **Last Amended**: 2026-05-23
+**Version**: 1.1.0 | **Ratified**: 2026-05-23 | **Last Amended**: 2026-05-29

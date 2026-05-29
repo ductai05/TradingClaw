@@ -49,22 +49,29 @@ npm run dev
 
 ## Backend
 
-FastAPI backend lives in `backend/` and includes Supabase JWT auth, profile CRUD, encrypted exchange credentials with audit metadata, Binance/VNDirect market data, portfolio sync snapshots, WebSocket ticker polling, smart-order alerts, guarded paper/testnet order records, monitor/tutor agent outputs, and LLM usage cost tracking.
+FastAPI backend code lives under `src/apps`. Database scripts and migrations live under `src/db`. Do not add new backend code under `backend/app`, and do not add database scripts under `backend/migrations`.
+
+Backend source-of-truth documentation lives under `docs/backend`. Legacy backend docs under `docs/backend-legacy` are historical reference only.
+
+Trading safety and secret handling rules:
+
+- `LIVE_TRADING_ENABLED=false` is the default.
+- Real trading is disabled unless a dedicated future feature adds and verifies the required guard chain.
+- Raw API keys, secret keys, JWT secrets, Fernet keys, exchange credentials, and tokens must not appear in responses, logs, source code, docs, demos, or collections.
+- Every backend feature needs unit tests, FastAPI/OpenAPI documentation for HTTP endpoints, backend docs updates, and a demo or minimal runnable example.
 
 Smoke test commands:
 
 ```bash
-cd backend
-cp .env.example .env
-pytest
-python -c "from app.main import app; print(len(app.routes))"
-uvicorn app.main:app --reload
+python -m pytest src/apps/tests/ -v
+python -c "from src.apps.main import app; print(len(app.routes))"
+uvicorn src.apps.main:app --reload
 ```
 
-Apply `backend/migrations/001_backend_tables.sql` to Supabase before using persistence-backed APIs.
+Apply SQL files from `src/db` to Supabase before using persistence-backed APIs.
 
-*Take note:* Hiện tại chỉ mới chạy được với binance, chưa tích hợp được VNDirect
-Lệnh để test:
+Current market-data smoke checks:
+
 ```bash
 curl http://127.0.0.1:8000/api/v1/market-data/binance/assets
 curl http://127.0.0.1:8000/api/v1/market-data/binance/ticker/BTCUSDT

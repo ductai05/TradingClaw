@@ -1,50 +1,72 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# TradingClaw Backend Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Backend and Database Path Discipline
+All backend application code MUST live under `src/apps`. Database migrations,
+schema files, seed files, or SQL scripts MUST live under `src/db`. Developers
+MUST NOT recreate the old `backend/app` structure, use `backend/migrations`, or
+place new backend code outside the approved backend roots.
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+### II. Documentation Source of Truth
+The `docs/backend/` directory is the single source of truth for backend design,
+endpoints, configuration, deployment, testing, and demo procedures. Legacy
+backend documentation under `docs/backend-legacy/` is historical reference only
+and MUST NOT be used as an implementation source unless a task explicitly says
+so. Every backend feature MUST update the relevant `docs/backend/` files.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### III. Tests, Demos, and FastAPI Contracts
+Every backend feature MUST include comprehensive unit tests for service logic,
+validation, error handling, and security boundaries. Features that expose HTTP
+behavior MUST include route or contract tests proving the FastAPI OpenAPI schema
+documents request models, response models, error responses, and authentication
+requirements. Every backend feature MUST also include a demo or minimal runnable
+example under `docs/backend/testing/demo-guide.md` or a feature quickstart.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### IV. Secret Handling and Response Hygiene
+API keys, secret keys, JWT secrets, Fernet keys, exchange credentials, and raw
+tokens MUST NOT be hardcoded in source code, committed in examples, exposed in
+HTTP or WebSocket responses, written to application logs, or stored in Bruno,
+curl, demo, or test collection files. Secret-bearing values MUST be accepted
+only through approved environment variables or encrypted credential storage and
+MUST be masked before any user-visible output.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### V. Trading Safety and Sandbox Defaults
+Real trading MUST be disabled by default. `LIVE_TRADING_ENABLED` MUST default to
+`false` in configuration, examples, tests, and documentation. Any live execution
+feature MUST require a separate specification, explicit guard chain, dry-run or
+paper-trading validation first, and tests proving live trading remains blocked
+when the flag is false. Features scoped to sandbox or simulation MUST NOT treat
+`LIVE_TRADING_ENABLED=true` as permission to execute live trades.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+### VI. Isolated Unit Testing
+External exchange APIs, Supabase dependencies, and other network providers MUST
+be mocked or replaced with local fakes in unit tests. Unit tests MUST run
+offline, deterministically, and without real Binance, VN Direct, Supabase, LLM,
+or other external network calls.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+## Technical Constraints & Security
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+- Backend services use Python 3.12+ and FastAPI.
+- Application code lives under `src/apps`.
+- Database scripts live under `src/db`.
+- New backend code MUST NOT use `backend/app` or `backend/migrations`.
+- HTTP features MUST define explicit request and response models for FastAPI OpenAPI generation.
+- Logs MUST support debugging without exposing raw secrets, tokens, credentials, or exchange request signatures.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+## Development Workflow & Quality Gates
+
+1. **Specify**: Define value, scope, safety boundaries, secret-handling expectations, tests, docs, and demo requirements.
+2. **Plan**: Perform a Constitution Check before research and after design.
+3. **Tasks**: Include unit tests, OpenAPI contract checks, docs, demo, and safety audits.
+4. **Implement**: Implement under approved paths only.
+5. **Verify**: Run tests, inspect OpenAPI, audit for forbidden paths and secret exposure, and summarize validation.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+- This constitution supersedes conflicting templates, plans, tasks, and legacy documentation for backend work.
+- Amendments MUST update this file, record a Sync Impact Report, update dependent templates, and state the version bump rationale.
+- Versioning follows semantic versioning: MAJOR for incompatible governance changes, MINOR for new principles or required gates, PATCH for clarifications.
+- Every backend review MUST verify path discipline, trading safety, secret hygiene, comprehensive tests, FastAPI/OpenAPI documentation, docs updates, and demos.
 
 **Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->

@@ -56,3 +56,11 @@ Phase 3A does not add real LLM provider integration, LangChain, LangGraph, Groq,
 > **⚠️ Live trading is DISABLED by default** (`LIVE_TRADING_ENABLED=false`).
 > See [Order Execution](services/order-execution.md) for the full guard chain required to enable live trading.
 > Phase 3A does not execute orders and does not decrypt exchange credentials.
+
+## Constitution Gates
+
+- Backend code MUST live under `src/apps`.
+- Database scripts MUST live under `src/db`.
+- New code MUST NOT recreate `backend/app` or `backend/migrations`.
+- Raw API keys, secret keys, JWT secrets, Fernet keys, exchange credentials, and tokens MUST NOT appear in responses, logs, source code, docs, demos, or collections.
+- Every backend feature MUST include comprehensive unit tests, FastAPI/OpenAPI documentation for HTTP endpoints, backend documentation updates, and a demo or minimal runnable example.

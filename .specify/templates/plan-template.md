@@ -4,43 +4,60 @@
 
 **Input**: Feature specification from `/specs/[###-feature-name]/spec.md`
 
-**Note**: This template is filled in by the `/speckit-plan` command. See `.specify/templates/plan-template.md` for the execution workflow.
+**Note**: This template is filled in by the `/speckit-plan` command. See
+`.specify/templates/plan-template.md` for the execution workflow.
 
 ## Summary
 
-[Extract from feature spec: primary requirement + technical approach from research]
+[Extract from feature spec: primary requirement plus technical approach from research]
 
 ## Technical Context
 
 <!--
   ACTION REQUIRED: Replace the content in this section with the technical details
-  for the project. The structure here is presented in advisory capacity to guide
-  the iteration process.
+  for the project. The structure here guides the planning process.
 -->
 
-**Language/Version**: [e.g., Python 3.11, Swift 5.9, Rust 1.75 or NEEDS CLARIFICATION]
+**Language/Version**: [Python 3.12+ or NEEDS CLARIFICATION]
 
-**Primary Dependencies**: [e.g., FastAPI, UIKit, LLVM or NEEDS CLARIFICATION]
+**Primary Dependencies**: [FastAPI, Pydantic, pytest, provider libraries, or NEEDS CLARIFICATION]
 
-**Storage**: [if applicable, e.g., PostgreSQL, CoreData, files or N/A]
+**Storage**: [PostgreSQL/Supabase, in-memory, files, or N/A]
 
-**Testing**: [e.g., pytest, XCTest, cargo test or NEEDS CLARIFICATION]
+**Testing**: [pytest unit tests, route or contract tests, OpenAPI assertions, or NEEDS CLARIFICATION]
 
-**Target Platform**: [e.g., Linux server, iOS 15+, WASM or NEEDS CLARIFICATION]
+**Target Platform**: [backend service, local dev, deployment target, or NEEDS CLARIFICATION]
 
-**Project Type**: [e.g., library/cli/web-service/mobile-app/compiler/desktop-app or NEEDS CLARIFICATION]
+**Project Type**: Backend service
 
-**Performance Goals**: [domain-specific, e.g., 1000 req/s, 10k lines/sec, 60 fps or NEEDS CLARIFICATION]
+**Performance Goals**: [domain-specific target or NEEDS CLARIFICATION]
 
-**Constraints**: [domain-specific, e.g., <200ms p95, <100MB memory, offline-capable or NEEDS CLARIFICATION]
+**Constraints**: [security, offline unit tests, sandbox-only behavior, latency, or NEEDS CLARIFICATION]
 
-**Scale/Scope**: [domain-specific, e.g., 10k users, 1M LOC, 50 screens or NEEDS CLARIFICATION]
+**Scale/Scope**: [feature scope and expected volume or NEEDS CLARIFICATION]
+
+**Trading Safety**: `LIVE_TRADING_ENABLED=false` by default. State whether the feature is simulation, sandbox, paper-trading, or live-trading scope. Live trading requires a separate guard chain.
+
+**Secret Handling**: Confirm no raw API keys, secret keys, JWT secrets, Fernet keys, exchange credentials, or tokens are exposed in responses, logs, source code, docs, demos, or collections.
+
+**FastAPI/OpenAPI Contract**: For HTTP features, list request models, response models, error models, auth requirements, and OpenAPI examples to add or update.
 
 ## Constitution Check
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+| Gate | Status | Notes |
+| --- | --- | --- |
+| Backend code under `src/apps` | [PASS/FAIL] | No new `backend/app` structure |
+| Database scripts under `src/db` | [PASS/FAIL/N/A] | No `backend/migrations` usage |
+| `LIVE_TRADING_ENABLED=false` default preserved | [PASS/FAIL] | Live trading remains disabled by default |
+| No raw secrets exposed | [PASS/FAIL] | Covers source, responses, logs, docs, demos, Bruno/test collections |
+| Unit tests planned | [PASS/FAIL] | Comprehensive service, validation, error, and safety-boundary tests |
+| FastAPI OpenAPI docs planned | [PASS/FAIL/N/A] | Required for all HTTP endpoints |
+| Backend docs update planned | [PASS/FAIL] | Updates under `docs/backend` |
+| Demo or minimal runnable example planned | [PASS/FAIL] | Demo guide or feature quickstart |
+
+Any FAIL requires a Complexity Tracking entry and must be resolved before implementation.
 
 ## Project Structure
 
@@ -48,66 +65,41 @@
 
 ```text
 specs/[###-feature]/
-├── plan.md              # This file (/speckit-plan command output)
-├── research.md          # Phase 0 output (/speckit-plan command)
-├── data-model.md        # Phase 1 output (/speckit-plan command)
-├── quickstart.md        # Phase 1 output (/speckit-plan command)
-├── contracts/           # Phase 1 output (/speckit-plan command)
-└── tasks.md             # Phase 2 output (/speckit-tasks command - NOT created by /speckit-plan)
+|-- plan.md              # This file (/speckit-plan command output)
+|-- research.md          # Phase 0 output (/speckit-plan command)
+|-- data-model.md        # Phase 1 output (/speckit-plan command)
+|-- quickstart.md        # Phase 1 output (/speckit-plan command)
+|-- contracts/           # Phase 1 output (/speckit-plan command)
+`-- tasks.md             # Phase 2 output (/speckit-tasks command)
 ```
 
 ### Source Code (repository root)
+
 <!--
-  ACTION REQUIRED: Replace the placeholder tree below with the concrete layout
-  for this feature. Delete unused options and expand the chosen structure with
-  real paths (e.g., apps/admin, packages/something). The delivered plan must
-  not include Option labels.
+  ACTION REQUIRED: Replace or expand this tree with the concrete layout for
+  the feature. New backend code must stay under src/apps. New database scripts
+  must stay under src/db.
 -->
 
 ```text
-# [REMOVE IF UNUSED] Option 1: Single project (DEFAULT)
-src/
-├── models/
-├── services/
-├── cli/
-└── lib/
+src/apps/
+|-- api/routes/          # FastAPI route handlers
+|-- schemas/             # Request and response models
+|-- services/            # Business logic and integrations
+|-- external/            # Provider adapters, if needed
+`-- tests/               # Unit, route, and contract tests
 
-tests/
-├── contract/
-├── integration/
-└── unit/
-
-# [REMOVE IF UNUSED] Option 2: Web application (when "frontend" + "backend" detected)
-backend/
-├── src/
-│   ├── models/
-│   ├── services/
-│   └── api/
-└── tests/
-
-frontend/
-├── src/
-│   ├── components/
-│   ├── pages/
-│   └── services/
-└── tests/
-
-# [REMOVE IF UNUSED] Option 3: Mobile + API (when "iOS/Android" detected)
-api/
-└── [same as backend above]
-
-ios/ or android/
-└── [platform-specific structure: feature modules, UI flows, platform tests]
+src/db/                  # Database scripts, migrations, seed SQL, if needed
+docs/backend/            # Backend documentation updates
 ```
 
-**Structure Decision**: [Document the selected structure and reference the real
-directories captured above]
+**Structure Decision**: [Document the selected structure and reference the real directories captured above.]
 
 ## Complexity Tracking
 
-> **Fill ONLY if Constitution Check has violations that must be justified**
+> Fill ONLY if Constitution Check has violations that must be justified.
 
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |-----------|------------|-------------------------------------|
-| [e.g., 4th project] | [current need] | [why 3 projects insufficient] |
-| [e.g., Repository pattern] | [specific problem] | [why direct DB access insufficient] |
+| [e.g., live trading scope] | [current need] | [why sandbox or paper mode is insufficient] |
+| [e.g., database migration] | [specific need] | [why in-memory or existing table is insufficient] |

@@ -11,16 +11,12 @@
 ## User Scenarios & Testing *(mandatory)*
 
 <!--
-  IMPORTANT: User stories should be PRIORITIZED as user journeys ordered by importance.
-  Each user story/journey must be INDEPENDENTLY TESTABLE - meaning if you implement just ONE of them,
-  you should still have a viable MVP (Minimum Viable Product) that delivers value.
+  IMPORTANT: User stories must be prioritized by user value and independently
+  testable. A single implemented story should deliver a demonstrable slice.
 
-  Assign priorities (P1, P2, P3, etc.) to each story, where P1 is the most critical.
-  Think of each story as a standalone slice of functionality that can be:
-  - Developed independently
-  - Tested independently
-  - Deployed independently
-  - Demonstrated to users independently
+  For backend features, every story must identify the independent test path.
+  HTTP stories must include how request and response models are verified through
+  FastAPI OpenAPI documentation.
 -->
 
 ### User Story 1 - [Brief Title] (Priority: P1)
@@ -29,7 +25,7 @@
 
 **Why this priority**: [Explain the value and why it has this priority level]
 
-**Independent Test**: [Describe how this can be tested independently - e.g., "Can be fully tested by [specific action] and delivers [specific value]"]
+**Independent Test**: [Describe how this can be tested independently, including unit tests and OpenAPI checks for HTTP behavior]
 
 **Acceptance Scenarios**:
 
@@ -71,8 +67,12 @@
 ### Edge Cases
 
 <!--
-  ACTION REQUIRED: The content in this section represents placeholders.
-  Fill them out with the right edge cases.
+  ACTION REQUIRED: Include safety, security, validation, and failure cases.
+  Backend trading features must explicitly address:
+  - LIVE_TRADING_ENABLED=false default behavior
+  - sandbox, dry-run, or paper-trading boundaries before any live behavior
+  - no raw secrets in responses, logs, source code, demos, or collections
+  - provider outage and no unsafe fallback behavior
 -->
 
 - What happens when [boundary condition]?
@@ -81,8 +81,17 @@
 ## Requirements *(mandatory)*
 
 <!--
-  ACTION REQUIRED: The content in this section represents placeholders.
-  Fill them out with the right functional requirements.
+  ACTION REQUIRED: Requirements must be testable and unambiguous.
+
+  Backend features must include requirements for:
+  - application code under src/apps
+  - database scripts under src/db, or an explicit "no database changes" statement
+  - LIVE_TRADING_ENABLED=false preserved by default
+  - no raw secret exposure in source, responses, logs, docs, demos, or collections
+  - comprehensive unit tests
+  - FastAPI OpenAPI request and response documentation for HTTP endpoints
+  - docs/backend updates
+  - demo or minimal runnable example
 -->
 
 ### Functional Requirements
@@ -91,7 +100,7 @@
 - **FR-002**: System MUST [specific capability, e.g., "validate email addresses"]
 - **FR-003**: Users MUST be able to [key interaction, e.g., "reset their password"]
 - **FR-004**: System MUST [data requirement, e.g., "persist user preferences"]
-- **FR-005**: System MUST [behavior, e.g., "log all security events"]
+- **FR-005**: System MUST [behavior, e.g., "log security-relevant events without raw secrets"]
 
 *Example of marking unclear requirements:*
 
@@ -106,8 +115,9 @@
 ## Success Criteria *(mandatory)*
 
 <!--
-  ACTION REQUIRED: Define measurable success criteria.
-  These must be technology-agnostic and measurable.
+  ACTION REQUIRED: Define measurable, user-focused outcomes.
+  Include criteria proving tests, OpenAPI docs, backend docs, and demos are
+  complete for backend features.
 -->
 
 ### Measurable Outcomes
@@ -120,9 +130,9 @@
 ## Assumptions
 
 <!--
-  ACTION REQUIRED: The content in this section represents placeholders.
-  Fill them out with the right assumptions based on reasonable defaults
-  chosen when the feature description did not specify certain details.
+  ACTION REQUIRED: Document reasonable defaults and dependencies.
+  For backend work, state whether database changes are required, whether live
+  trading is out of scope, and what external services are mocked in unit tests.
 -->
 
 - [Assumption about target users, e.g., "Users have stable internet connectivity"]

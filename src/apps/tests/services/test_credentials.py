@@ -44,6 +44,44 @@ async def test_store_vndirect_credential(async_client, auth_headers):
 
 
 @pytest.mark.asyncio
+async def test_store_binance_testnet_credential(async_client, auth_headers):
+    resp = await async_client.put(
+        "/api/v1/credentials/binance_testnet",
+        json=_cred_body(),
+        headers=auth_headers,
+    )
+    assert resp.status_code == 200
+    assert resp.json()["exchange_name"] == "binance_testnet"
+
+
+@pytest.mark.asyncio
+async def test_internal_decrypt_helper_returns_raw_values_only_to_service(
+    fake_credential_repo,
+    test_settings,
+):
+    from src.apps.services.credential_service import CredentialService
+
+    service = CredentialService(fake_credential_repo, test_settings)
+    await service.store_credential(
+        USER_A_ID,
+        "binance_testnet",
+        "test-api-key",
+        "test-secret-key",
+        "binance-testnet",
+    )
+    credential = await service.get_decrypted_credential_for_service(
+        USER_A_ID,
+        "binance_testnet",
+    )
+    assert credential.api_key == "test-api-key"
+    assert credential.secret_key == "test-secret-key"
+    assert "test-api-key" not in repr(credential)
+    masked = await service.get_credential(USER_A_ID, "binance_testnet")
+    assert not hasattr(masked, "api_key")
+    assert not hasattr(masked, "secret_key")
+
+
+@pytest.mark.asyncio
 async def test_read_credential_masked(async_client, auth_headers):
     await async_client.put(
         "/api/v1/credentials/binance",

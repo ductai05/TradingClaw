@@ -3,15 +3,23 @@
 
 from __future__ import annotations
 
+import os
+
 import httpx
 import pytest
-import pytest_asyncio
 
 from src.apps.external.binance_client import BinanceClient
 from src.apps.external.vndirect_client import VNDirectClient
 
-# Mark these tests as integration tests so they can be filtered if needed.
-pytestmark = pytest.mark.integration
+# Real provider checks are opt-in so the default suite is deterministic and
+# cannot reach live exchanges during sandbox feature validation.
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.skipif(
+        os.getenv("RUN_EXTERNAL_INTEGRATION_TESTS") != "1",
+        reason="set RUN_EXTERNAL_INTEGRATION_TESTS=1 to call real providers",
+    ),
+]
 
 
 @pytest.mark.asyncio

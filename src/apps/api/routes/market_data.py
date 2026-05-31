@@ -10,6 +10,7 @@ import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from starlette.responses import JSONResponse
 
 from src.apps.external.errors import (
     NotSupported,
@@ -32,6 +33,22 @@ def _get_service(request: Request) -> MarketDataService:
     return request.app.state.market_data_service
 
 
+def _retired_provider_response(provider: str, operation: str) -> JSONResponse:
+    return JSONResponse(
+        status_code=410,
+        content={
+            "code": "provider_retired",
+            "message": (
+                f"{provider} {operation} is retired for the Binance Testnet "
+                "sandbox migration"
+            ),
+            "provider": provider,
+            "replacement": "/api/v1/candles",
+            "source": "binance_testnet",
+        },
+    )
+
+
 # ── Endpoints ────────────────────────────────────────────────────────
 
 @router.get("/{provider}/assets", response_model=list[Asset])
@@ -40,6 +57,8 @@ async def get_assets(
     service: MarketDataService = Depends(_get_service),
 ):
     """Return a list of tradable assets from *provider*."""
+    if provider.lower() in {"binance", "vndirect"}:
+        return _retired_provider_response(provider.lower(), "assets")
     try:
         return await service.get_assets(provider)
     except ProviderNotFound as exc:
@@ -55,6 +74,8 @@ async def get_ticker(
     service: MarketDataService = Depends(_get_service),
 ):
     """Return a real-time ticker snapshot for *symbol* on *provider*."""
+    if provider.lower() in {"binance", "vndirect"}:
+        return _retired_provider_response(provider.lower(), "ticker")
     try:
         return await service.get_ticker(provider, symbol)
     except ProviderNotFound as exc:
@@ -76,6 +97,8 @@ async def get_ohlcv(
     service: MarketDataService = Depends(_get_service),
 ):
     """Return OHLCV candlestick data for *symbol* on *provider*."""
+    if provider.lower() == "vndirect":
+        return _retired_provider_response("vndirect", "ohlcv")
     try:
         return await service.get_ohlcv(provider, symbol, interval=interval, limit=limit)
     except ProviderNotFound as exc:

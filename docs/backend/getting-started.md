@@ -30,6 +30,16 @@ See [`deployment/environment-variables.md`](deployment/environment-variables.md)
 
 **Critical**: `LIVE_TRADING_ENABLED` defaults to `false`. Do not set it to `true` unless you understand the full guard chain documented in [`services/order-execution.md`](services/order-execution.md).
 
+For Binance sandbox development, keep:
+
+```env
+LIVE_TRADING_ENABLED=false
+BINANCE_USE_TESTNET=true
+BINANCE_TESTNET_BASE_URL=https://testnet.binance.vision
+```
+
+Store Binance Spot Testnet credentials as `binance_testnet`, not `binance`.
+
 ## Running the Backend Locally
 
 ```bash
@@ -37,6 +47,12 @@ uvicorn src.apps.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 The API will be available at `http://localhost:8000`. Swagger docs at `http://localhost:8000/docs`.
+
+Sandbox checks:
+
+- `GET /api/v1/candles?symbol=BTCUSDT&interval=1h&limit=20`
+- `GET /api/v1/balances` with a Supabase JWT
+- `POST /api/v1/orders` with a Market or Limit sandbox body
 
 ## Running Tests
 

@@ -27,6 +27,21 @@ class CredentialCreate(BaseModel):
 class CredentialResponse(BaseModel):
     """Outbound schema — NO ``api_key`` / ``secret_key`` fields."""
 
+    model_config = {
+        "json_schema_extra": {
+            "examples": [
+                {
+                    "id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                    "exchange_name": "binance_testnet",
+                    "key_label": "binance-testnet",
+                    "metadata": {},
+                    "created_at": "2026-05-29T00:00:00Z",
+                    "updated_at": "2026-05-29T00:00:00Z",
+                }
+            ]
+        }
+    }
+
     id: UUID
     exchange_name: str
     key_label: Optional[str] = None

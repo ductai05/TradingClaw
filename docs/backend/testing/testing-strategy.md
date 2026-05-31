@@ -143,6 +143,18 @@ async def test_fallback_on_groq_failure():
 - All test files under `src/apps/tests/`
 - Run: `pytest src/apps/tests/ -v --cov=src/apps --cov-report=term-missing`
 
+## Binance Sandbox Tests
+
+The Binance sandbox feature adds offline tests for:
+
+- Testnet URL enforcement and `LIVE_TRADING_ENABLED=false` defaults.
+- Mocked `python-binance` wrapper behavior.
+- Candle validation, `BTCUSDT` allow-list acceptance, and `VNM` rejection.
+- Virtual balances, Market orders, Limit orders, idempotency, and insufficient funds.
+- FastAPI route behavior and OpenAPI schema coverage.
+- Lightweight ASGI route timing for `/api/v1/candles` and `/api/v1/balances` with mocked exchange calls.
+- Bruno collection secret scans and variable checks.
+
 ## Demo Procedure
 
 1. Run full test suite: `pytest src/apps/tests/ -v`

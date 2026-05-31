@@ -36,6 +36,9 @@ Phase 3A `/bots`, `/monitor/status`, `/monitor/alerts`, and `/tutor/explain` end
 | `PUT /api/v1/credentials/{exchange_name}` | Supabase JWT | Save or rotate Binance/VNDirect API keys. | ✅ Phase 1 |
 | `POST /api/v1/credentials/{exchange_name}/verify` | Supabase JWT | Verify provider permissions and reject withdrawal-capable usage. | 🔜 Phase 2 |
 | `DELETE /api/v1/credentials/{exchange_name}` | Supabase JWT | Delete exchange credentials. | ✅ Phase 1 |
+| `GET /api/v1/candles` | Public | Fetch normalized Binance Testnet candles only. | Binance sandbox |
+| `GET /api/v1/balances` | Supabase JWT | Fetch virtual Binance Testnet balances for `binance_testnet` credentials. | Binance sandbox |
+| `POST /api/v1/orders` | Supabase JWT | Place Binance Testnet Spot Market or Limit sandbox orders only. | Binance sandbox |
 | `GET /api/v1/market-data/{provider}/assets` | Public | List normalized static assets. | ✅ Phase 2 |
 | `GET /api/v1/market-data/{provider}/ticker/{symbol}` | Public | Fetch normalized polling ticker data with safe fallback. | ✅ Phase 2 |
 | `GET /api/v1/market-data/{provider}/ohlcv/{symbol}` | Public | Fetch OHLCV/kline data where available. | ✅ Phase 2 |
@@ -64,6 +67,8 @@ Phase 3A `/bots`, `/monitor/status`, `/monitor/alerts`, and `/tutor/explain` end
 | `POST /api/v1/llm-usage` | Supabase JWT | Log provider/model token and cost usage. | 🔜 Phase 2 |
 | `GET /api/v1/llm-usage/me/summary` | Supabase JWT | Summarize current user's quota usage. | 🔜 Phase 2 |
 | `GET /api/v1/llm-usage/admin/summary` | Admin JWT | Summarize all usage. | 🔜 Phase 2 |
+
+Binance sandbox routes are Testnet-only. `LIVE_TRADING_ENABLED=true` does not unlock live trading for these routes. Legacy VNDirect market-data paths return a retired-provider response for this feature, and legacy Binance OHLCV delegates to the sandbox candle service.
 
 Phase 3A `/bots`, `/monitor/status`, `/monitor/alerts`, and `/tutor/explain` endpoints are simulation-only. They must not be implemented by reusing persisted smart-order execution, order placement, LLM provider, LangGraph, or BE-6.5 behavior.
 

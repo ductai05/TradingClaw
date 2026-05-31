@@ -1,0 +1,270 @@
+openapi: 3.1.0
+info:
+  title: TradingClaw Binance Sandbox API
+  version: 0.1.0
+  description: Binance Testnet-only candle, balance, and virtual order endpoints.
+servers:
+  - url: http://localhost:8000/api/v1
+paths:
+  /candles:
+    get:
+      tags: [Binance Sandbox]
+      summary: Get Binance Testnet candles
+      description: Returns normalized historical candles from Binance Testnet only.
+      parameters:
+        - name: symbol
+          in: query
+          required: true
+          schema:
+            type: string
+            example: BTCUSDT
+        - name: interval
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [1s, 1m, 3m, 5m, 15m, 30m, 1h, 2h, 4h, 6h, 8h, 12h, 1d, 3d, 1w, 1M]
+            example: 1h
+        - name: start_time
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: end_time
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 20
+      responses:
+        "200":
+          description: Candle response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CandleResponse"
+        "422":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Binance Testnet unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /balances:
+    get:
+      tags: [Binance Sandbox]
+      summary: Get virtual sandbox balances
+      description: Returns authenticated user's Binance Testnet virtual balances. Never returns raw credentials.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Balance response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BalanceResponse"
+        "401":
+          description: Missing or invalid JWT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Binance Testnet credential not configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Binance Testnet unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /orders:
+    post:
+      tags: [Binance Sandbox]
+      summary: Place virtual sandbox order
+      description: Places a Binance Testnet Spot Market or Limit order using virtual funds only.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SandboxOrderRequest"
+            examples:
+              market_buy:
+                value:
+                  symbol: BTCUSDT
+                  side: BUY
+                  type: MARKET
+                  quote_order_qty: "25.00"
+                  client_order_id: demo-market-001
+              limit_buy:
+                value:
+                  symbol: BTCUSDT
+                  side: BUY
+                  type: LIMIT
+                  quantity: "0.001"
+                  price: "50000.00"
+                  time_in_force: GTC
+                  client_order_id: demo-limit-001
+      responses:
+        "201":
+          description: Sandbox order response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SandboxOrder"
+        "400":
+          description: Unsupported or unsafe order request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Missing or invalid JWT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Duplicate idempotency key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "422":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Binance Testnet unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    CandleResponse:
+      type: object
+      required: [symbol, interval, source, retrieved_at, limit, candles]
+      properties:
+        symbol: { type: string }
+        interval: { type: string }
+        source: { type: string, const: binance_testnet }
+        retrieved_at: { type: string, format: date-time }
+        limit: { type: integer }
+        candles:
+          type: array
+          items: { $ref: "#/components/schemas/Candle" }
+    Candle:
+      type: object
+      required: [symbol, interval, open_time, close_time, open, high, low, close, volume, trade_count, source]
+      properties:
+        symbol: { type: string }
+        interval: { type: string }
+        open_time: { type: string, format: date-time }
+        close_time: { type: string, format: date-time }
+        open: { type: string }
+        high: { type: string }
+        low: { type: string }
+        close: { type: string }
+        volume: { type: string }
+        trade_count: { type: integer }
+        source: { type: string, const: binance_testnet }
+    BalanceResponse:
+      type: object
+      required: [source, account_mode, updated_at, balances]
+      properties:
+        source: { type: string, const: binance_testnet }
+        account_mode: { type: string, const: sandbox }
+        updated_at: { type: string, format: date-time }
+        balances:
+          type: array
+          items: { $ref: "#/components/schemas/BalanceItem" }
+    BalanceItem:
+      type: object
+      required: [asset, free, locked, total, source, updated_at]
+      properties:
+        asset: { type: string }
+        free: { type: string }
+        locked: { type: string }
+        total: { type: string }
+        source: { type: string, const: binance_testnet }
+        updated_at: { type: string, format: date-time }
+    SandboxOrderRequest:
+      type: object
+      required: [symbol, side, type]
+      properties:
+        symbol: { type: string, example: BTCUSDT }
+        side: { type: string, enum: [BUY, SELL] }
+        type: { type: string, enum: [MARKET, LIMIT] }
+        quantity: { type: string }
+        quote_order_qty: { type: string }
+        price: { type: string }
+        time_in_force: { type: string, enum: [GTC, IOC, FOK] }
+        client_order_id: { type: string }
+    SandboxOrder:
+      type: object
+      required: [order_id, client_order_id, symbol, side, type, status, price, orig_qty, executed_qty, cumulative_quote_qty, fills, virtual_balance_impact, source, created_at]
+      properties:
+        order_id: { type: string }
+        client_order_id: { type: string }
+        symbol: { type: string }
+        side: { type: string }
+        type: { type: string }
+        status: { type: string }
+        price: { type: string }
+        orig_qty: { type: string }
+        executed_qty: { type: string }
+        cumulative_quote_qty: { type: string }
+        fills:
+          type: array
+          items: { $ref: "#/components/schemas/OrderFill" }
+        virtual_balance_impact:
+          type: object
+          additionalProperties: true
+        source: { type: string, const: binance_testnet }
+        created_at: { type: string, format: date-time }
+    OrderFill:
+      type: object
+      required: [price, qty, commission, commission_asset]
+      properties:
+        price: { type: string }
+        qty: { type: string }
+        commission: { type: string }
+        commission_asset: { type: string }
+    ApiError:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        details:
+          type: object
+          additionalProperties: true

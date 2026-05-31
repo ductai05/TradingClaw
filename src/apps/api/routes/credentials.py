@@ -14,7 +14,8 @@ from src.apps.services.credential_service import CredentialService
 
 router = APIRouter(prefix="/credentials", tags=["credentials"])
 
-ExchangeName = Literal["binance", "vndirect"]
+ExchangeName = Literal["binance", "vndirect", "binance_testnet"]
+ALLOWED_EXCHANGES = ("binance", "vndirect", "binance_testnet")
 
 
 def _get_service() -> CredentialService:
@@ -26,10 +27,13 @@ def _get_service() -> CredentialService:
 
 HTTP_422 = getattr(status, "HTTP_422_UNPROCESSABLE_CONTENT", 422)
 def _validate_exchange(exchange_name: str) -> str:
-    if exchange_name not in ("binance", "vndirect"):
+    if exchange_name not in ALLOWED_EXCHANGES:
         raise HTTPException(
             status_code=HTTP_422,
-            detail=f"Invalid exchange_name: {exchange_name}. Must be 'binance' or 'vndirect'.",
+            detail=(
+                f"Invalid exchange_name: {exchange_name}. Must be one of: "
+                f"{', '.join(ALLOWED_EXCHANGES)}."
+            ),
         )
     return exchange_name
 

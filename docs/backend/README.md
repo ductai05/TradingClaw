@@ -36,6 +36,7 @@ Phase 3A does not add real LLM provider integration, LangChain, LangGraph, Groq,
 | Bot Engine | [Bot Engine](services/bot-engine.md) | Phase 3A simulation-only |
 | Order Execution | [Order Execution](services/order-execution.md) | Future/planned; out of scope for Phase 3A |
 | Exchange Connectors | [Connectors](services/connectors.md) | New |
+| Binance Sandbox | [Binance Sandbox](services/binance-sandbox.md) | Testnet-only sandbox |
 | Agent APIs | [Agents Overview](services/agents/overview.md) | Phase 3A deterministic only; LangGraph is future/planned |
 | Insight Agent (XAI) | [Insight Agent](services/agents/insight-agent.md) | Future/planned; out of scope for Phase 3A |
 | Monitor Agent | [Monitor Agent](services/agents/monitor-agent.md) | Phase 3A deterministic status/alerts only |

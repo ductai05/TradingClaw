@@ -18,6 +18,7 @@
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `LIVE_TRADING_ENABLED` | **`false`** | Future guarded live-order flag. Phase 3A does not read this setting and does not execute paper, testnet, or live orders. |
+| `BINANCE_USE_TESTNET` | **`true`** | Binance sandbox guard flag. This feature remains Testnet-only even if live trading is enabled elsewhere. |
 
 ## 3. Supabase
 
@@ -40,9 +41,10 @@
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `BINANCE_BASE_URL` | `https://api.binance.com` | Binance API base URL |
+| `BINANCE_BASE_URL` | `https://testnet.binance.vision` | Legacy Binance REST base URL, kept Testnet-safe for this feature |
+| `BINANCE_TESTNET_BASE_URL` | `https://testnet.binance.vision` | Exact Binance Spot Testnet HTTP origin |
 | `VNDIRECT_BASE_URL` | `https://finfo-api.vndirect.com.vn` | VNDirect API base URL |
-| `BINANCE_WS_URL` | `wss://stream.binance.com:9443` | Binance WebSocket base URL |
+| `BINANCE_WS_URL` | `wss://stream.testnet.binance.vision:9443` | Binance Testnet WebSocket base URL |
 
 ## 6. WebSocket Streaming
 
@@ -85,6 +87,7 @@ CORS_ORIGINS=http://localhost:5173
 
 # Trading Safety
 LIVE_TRADING_ENABLED=false
+BINANCE_USE_TESTNET=true
 
 # Supabase
 SUPABASE_URL=<your-supabase-url>
@@ -98,9 +101,10 @@ CREDENTIAL_ENCRYPTION_KEY=<fernet-key>
 AGENT_INGEST_API_KEY=<agent-api-key>
 
 # Exchange Connectors
-BINANCE_BASE_URL=https://api.binance.com
+BINANCE_BASE_URL=https://testnet.binance.vision
+BINANCE_TESTNET_BASE_URL=https://testnet.binance.vision
 VNDIRECT_BASE_URL=https://finfo-api.vndirect.com.vn
-BINANCE_WS_URL=wss://stream.binance.com:9443
+BINANCE_WS_URL=wss://stream.testnet.binance.vision:9443
 
 # WebSocket Streaming
 WS_PING_INTERVAL=30

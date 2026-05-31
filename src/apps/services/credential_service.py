@@ -8,7 +8,8 @@ from uuid import UUID
 from fastapi import HTTPException, status
 
 from src.apps.core.config import get_settings
-from src.apps.core.encryption import encrypt
+from src.apps.core.encryption import decrypt, encrypt
+from src.apps.schemas.binance_sandbox import SandboxCredential
 from src.apps.schemas.credentials import CredentialResponse
 
 logger = logging.getLogger(__name__)
@@ -64,6 +65,31 @@ class CredentialService:
                 detail="Credential not found",
             )
         return CredentialResponse(**row)
+
+    async def get_decrypted_credential_for_service(
+        self,
+        user_id: UUID,
+        exchange_name: str,
+    ) -> SandboxCredential:
+        """Return raw credentials only to internal service code."""
+        if exchange_name != "binance_testnet":
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Only binance_testnet credentials can be decrypted here",
+            )
+        row = await self._repo.get_by_user_and_exchange(user_id, exchange_name)
+        if row is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Credential not found",
+            )
+        enc_key = self._encryption_key()
+        return SandboxCredential(
+            user_id=user_id,
+            exchange_name=exchange_name,
+            api_key=decrypt(row["encrypted_api_key"], enc_key),
+            secret_key=decrypt(row["encrypted_secret_key"], enc_key),
+        )
 
     async def list_credentials(self, user_id: UUID) -> list[CredentialResponse]:
         rows = await self._repo.list_by_user(user_id)

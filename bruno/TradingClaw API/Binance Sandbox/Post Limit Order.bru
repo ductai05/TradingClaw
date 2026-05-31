@@ -1,0 +1,44 @@
+meta {
+  name: Post Limit Order
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{base_url}}{{api_prefix}}/orders
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jwt}}
+}
+
+body:json {
+  {
+    "symbol": "{{symbol}}",
+    "side": "{{order_side}}",
+    "type": "LIMIT",
+    "quantity": "{{order_quantity}}",
+    "price": "{{order_price}}",
+    "time_in_force": "GTC",
+    "client_order_id": "demo-limit-001"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.symbol: eq {{symbol}}
+  res.body.type: eq LIMIT
+}
+
+docs {
+  # Place Limit Order (Sandbox)
+  
+  Places a Spot Limit order on Binance Testnet using **virtual funds only**.
+  
+  - Requires `quantity`, `price`, and `time_in_force` (GTC / IOC / FOK).
+  - `client_order_id` is optional but recommended for idempotency.
+  
+  Requires a valid Supabase JWT and stored `binance_testnet` credential.
+}

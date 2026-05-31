@@ -243,6 +243,73 @@ curl -s -X POST http://localhost:8000/api/v1/tutor/explain \
 
 Expected: explanations are deterministic text. Alert explanations work only for the current user's alert IDs; another user's alert ID must return 404/not found.
 
+## Binance Sandbox Demo
+
+The Binance sandbox demo uses only Binance Spot Testnet and virtual funds.
+
+Prerequisites:
+
+```env
+LIVE_TRADING_ENABLED=false
+BINANCE_USE_TESTNET=true
+BINANCE_TESTNET_BASE_URL=https://testnet.binance.vision
+```
+
+Store a Testnet credential:
+
+```bash
+curl -s -X PUT http://localhost:8000/api/v1/credentials/binance_testnet \
+  -H "Authorization: Bearer ${JWT}" \
+  -H "Content-Type: application/json" \
+  -d '{"api_key":"<binance-testnet-api-key>","secret_key":"<binance-testnet-secret-key>","key_label":"binance-testnet"}' | python -m json.tool
+```
+
+Fetch candles:
+
+```bash
+curl -s "http://localhost:8000/api/v1/candles?symbol=BTCUSDT&interval=1h&limit=20" | python -m json.tool
+```
+
+View balances:
+
+```bash
+curl -s http://localhost:8000/api/v1/balances \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+```
+
+Place a Market order:
+
+```bash
+curl -s -X POST http://localhost:8000/api/v1/orders \
+  -H "Authorization: Bearer ${JWT}" \
+  -H "Content-Type: application/json" \
+  -d '{"symbol":"BTCUSDT","side":"BUY","type":"MARKET","quote_order_qty":"25.00","client_order_id":"demo-market-001"}' | python -m json.tool
+```
+
+Place a Limit order:
+
+```bash
+curl -s -X POST http://localhost:8000/api/v1/orders \
+  -H "Authorization: Bearer ${JWT}" \
+  -H "Content-Type: application/json" \
+  -d '{"symbol":"BTCUSDT","side":"BUY","type":"LIMIT","quantity":"0.001","price":"50000.00","time_in_force":"GTC","client_order_id":"demo-limit-001"}' | python -m json.tool
+```
+
+Manual timing check:
+
+```bash
+curl -w "elapsed=%{time_total}\n" -o /dev/null -s "http://localhost:8000/api/v1/candles?symbol=BTCUSDT&interval=1h&limit=20"
+```
+
+This timing is environment-dependent. Automated ASGI tests use mocked Binance calls for deterministic route-overhead assertions.
+
+Bruno:
+
+1. Open `bruno/TradingClaw API`.
+2. Select the `local` environment.
+3. Set `jwt` locally in Bruno.
+4. Run the `Binance Sandbox` folder requests.
+
 ## Future Demos (Out of Scope for Phase 3A)
 
 ### Demo 10 - Signal Generation Demo - Future

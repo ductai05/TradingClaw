@@ -1,0 +1,30 @@
+meta {
+  name: Get Balances
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{base_url}}{{api_prefix}}/balances
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jwt}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.balances: isDefined
+}
+
+docs {
+  # Get Virtual Balances
+  
+  Returns the authenticated user's Binance Testnet virtual balances.
+  Requires a valid Supabase JWT.
+  
+  **Prerequisite**: Store a `binance_testnet` credential first via the Credentials API.
+  Raw API credentials are never returned in the response.
+}

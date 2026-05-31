@@ -13,6 +13,7 @@ from src.apps.tests.conftest import (
     FakeNotSupportedClient,
     FakeUnavailableClient,
 )
+from src.apps.schemas.binance_sandbox import Candle, CandleResponse
 
 
 def _build_service(*clients) -> MarketDataService:
@@ -21,6 +22,31 @@ def _build_service(*clients) -> MarketDataService:
     for c in clients:
         reg.register(c.PROVIDER, c)
     return MarketDataService(reg)
+
+
+class FakeSandboxCandleService:
+    async def get_candles(self, symbol: str, interval: str = "1h", limit: int = 24, **kwargs):
+        from datetime import datetime, timezone
+
+        candle = Candle(
+            symbol=symbol,
+            interval=interval,
+            open_time=datetime(2026, 1, 1, tzinfo=timezone.utc),
+            close_time=datetime(2026, 1, 1, 0, 59, 59, tzinfo=timezone.utc),
+            open="49000.00",
+            high="51000.00",
+            low="48500.00",
+            close="50000.00",
+            volume="800.00",
+            trade_count=10,
+        )
+        return CandleResponse(
+            symbol=symbol,
+            interval=interval,
+            retrieved_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+            limit=limit,
+            candles=[candle],
+        )
 
 
 # ── Core dispatch tests ──────────────────────────────────────────────
@@ -139,3 +165,21 @@ async def test_empty_assets_returns_empty_list():
     svc = _build_service(EmptyClient())
     assets = await svc.get_assets("empty")
     assert assets == []
+
+
+@pytest.mark.asyncio
+async def test_legacy_binance_ohlcv_delegates_to_sandbox_service():
+    svc = MarketDataService(
+        ConnectorRegistry(),
+        binance_sandbox_service=FakeSandboxCandleService(),
+    )
+    candles = await svc.get_ohlcv("binance", "BTCUSDT", interval="1h", limit=5)
+    assert len(candles) == 1
+    assert candles[0].provider == "binance_testnet"
+
+
+@pytest.mark.asyncio
+async def test_legacy_vndirect_ohlcv_is_retired_before_connector_dispatch():
+    svc = MarketDataService(ConnectorRegistry())
+    with pytest.raises(NotSupported):
+        await svc.get_ohlcv("vndirect", "VNM", interval="1h", limit=5)

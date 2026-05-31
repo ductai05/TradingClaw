@@ -15,6 +15,7 @@ from src.apps.services.profile_service import ProfileService
 from src.apps.services.agent_result_service import AgentResultService
 from src.apps.services.credential_service import CredentialService
 from src.apps.services.simulation_store import SimulationStore
+from src.apps.services.binance_sandbox_service import BinanceSandboxService
 
 # ── Test constants ───────────────────────────────────────────────────
 TEST_JWT_SECRET = "test-jwt-secret-for-unit-tests-32b"
@@ -140,6 +141,77 @@ class FakeCredentialRepository:
         return self._data.pop((str(user_id), exchange_name), None) is not None
 
 
+class FakeBinanceSandboxClient:
+    """Offline Binance Testnet fake for sandbox route tests."""
+
+    API_URL = "https://testnet.binance.vision/api"
+
+    def __init__(self) -> None:
+        self.created_orders: list[dict] = []
+        self.kline_calls = 0
+
+    async def get_exchange_symbols(self) -> set[str]:
+        return {"BTCUSDT", "ETHUSDT"}
+
+    async def get_klines(
+        self,
+        *,
+        symbol: str,
+        interval: str,
+        limit: int,
+        start_time=None,
+        end_time=None,
+    ) -> list[list]:
+        self.kline_calls += 1
+        return [
+            [
+                1760000000000,
+                "50000.00",
+                "51000.00",
+                "49000.00",
+                "50500.00",
+                "12.5",
+                1760003599999,
+                "0",
+                42,
+                "0",
+                "0",
+                "0",
+            ]
+        ][:limit]
+
+    async def get_account_balances(self) -> list[dict[str, str]]:
+        return [
+            {"asset": "USDT", "free": "1000.00", "locked": "0"},
+            {"asset": "BTC", "free": "1.0", "locked": "0.1"},
+            {"asset": "ZERO", "free": "0", "locked": "0"},
+        ]
+
+    async def create_order(self, **payload) -> dict:
+        self.created_orders.append(payload)
+        return {
+            "orderId": 12345,
+            "clientOrderId": payload["newClientOrderId"],
+            "symbol": payload["symbol"],
+            "side": payload["side"],
+            "type": payload["type"],
+            "status": "FILLED" if payload["type"] == "MARKET" else "NEW",
+            "price": payload.get("price", "0"),
+            "origQty": payload.get("quantity", "0"),
+            "executedQty": payload.get("quantity", "0"),
+            "cummulativeQuoteQty": payload.get("quoteOrderQty", "0"),
+            "transactTime": 1760000000000,
+            "fills": [
+                {
+                    "price": payload.get("price", "50000.00"),
+                    "qty": payload.get("quantity", "0.001"),
+                    "commission": "0",
+                    "commissionAsset": "BNB",
+                }
+            ],
+        }
+
+
 # ── JWT Helper ───────────────────────────────────────────────────────
 def create_test_jwt(
     user_id: UUID | str = USER_A_ID,
@@ -175,6 +247,10 @@ def _build_test_settings(**overrides) -> Settings:
         "AGENT_INGEST_API_KEY": TEST_AGENT_API_KEY,
         "CORS_ORIGINS": "*",
         "LIVE_TRADING_ENABLED": False,
+        "BINANCE_USE_TESTNET": True,
+        "BINANCE_TESTNET_BASE_URL": "https://testnet.binance.vision",
+        "BINANCE_BASE_URL": "https://testnet.binance.vision",
+        "BINANCE_WS_URL": "wss://stream.testnet.binance.vision:9443",
     }
     defaults.update(overrides)
     return Settings(**defaults)
@@ -229,7 +305,15 @@ def test_app(
     app = main_module.create_app()
     app.state.simulation_store = simulation_store
     app.state.ws_manager = object()
-    app.state.market_data_service = object()
+    app.state.binance_sandbox_service = BinanceSandboxService(
+        settings=test_settings,
+        credential_service=CredentialService(fake_credential_repo, test_settings),
+        client_factory=lambda api_key="", secret_key="": FakeBinanceSandboxClient(),
+    )
+    app.state.market_data_service = MarketDataService(
+        ConnectorRegistry(),
+        binance_sandbox_service=app.state.binance_sandbox_service,
+    )
 
     # Override deps
     app.dependency_overrides[get_settings] = lambda: test_settings
@@ -363,4 +447,3 @@ def fake_registry(fake_exchange_client):
 def fake_market_data_service(fake_registry):
     """MarketDataService backed by fake registry."""
     return MarketDataService(fake_registry)
-

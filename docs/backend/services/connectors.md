@@ -18,10 +18,13 @@ class IExchangeClient(Protocol):
 
 ## Binance Connector
 
-- **Supported operations**: Static assets, ticker, OHLCV, account balance, permission verification
-- **Base URL**: `${BINANCE_BASE_URL}` (default: `https://api.binance.com`)
-- **Auth**: API key + HMAC signature for authenticated endpoints
-- **Rate limiting**: Respects Binance weight limits
+- **Sandbox operations**: Candles, virtual balances, and Spot Market or Limit orders
+- **Base URL**: `${BINANCE_TESTNET_BASE_URL}` (default: `https://testnet.binance.vision`)
+- **Auth**: Binance Spot Testnet API key + secret stored as `binance_testnet`
+- **Safety**: `LIVE_TRADING_ENABLED=false` and `BINANCE_USE_TESTNET=true` are defaults. The sandbox service rejects non-Testnet hosts before outbound calls.
+- **Implementation boundary**: `src/apps/external/binance_sandbox_client.py` is the only module that touches `python-binance`.
+
+Legacy Binance market-data OHLCV calls route to the sandbox candle service. Legacy Binance asset and ticker paths do not create a mainnet fallback in this feature.
 
 ## VNDirect Connector
 
@@ -29,6 +32,7 @@ class IExchangeClient(Protocol):
 - **Base URL**: `${VNDIRECT_BASE_URL}` (default: `https://finfo-api.vndirect.com.vn`)
 - **Auth**: Public endpoints only (no credential-based operations)
 - **Note**: VNDirect does not support OHLCV or account balance; these return `NotSupported`
+- **Sandbox migration**: VNDirect external calls are retired for migrated sandbox paths. The files remain for compatibility, but active sandbox request handling returns a retired-provider response before dispatch.
 
 ## Normalization Layer
 
@@ -57,7 +61,9 @@ Related NFR: NFR-A-04 (exchange connector availability).
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `BINANCE_BASE_URL` | `https://api.binance.com` | Binance API base URL |
+| `BINANCE_BASE_URL` | `https://testnet.binance.vision` | Legacy Binance REST base URL, kept Testnet-safe |
+| `BINANCE_TESTNET_BASE_URL` | `https://testnet.binance.vision` | Exact Binance Spot Testnet API origin |
+| `BINANCE_USE_TESTNET` | `true` | Guard flag documenting Testnet-only behavior |
 | `VNDIRECT_BASE_URL` | `https://finfo-api.vndirect.com.vn` | VNDirect API base URL |
 
 ## Unit Test References

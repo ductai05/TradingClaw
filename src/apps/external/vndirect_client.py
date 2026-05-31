@@ -128,9 +128,14 @@ class VNDirectClient:
                         response=resp,
                     )
 
+                if 400 <= resp.status_code < 500:
+                    raise ProviderUnavailable(self.PROVIDER)
+
                 resp.raise_for_status()
                 return resp.json()
 
+            except ProviderUnavailable:
+                raise
             except Exception as exc:
                 last_exc = exc
                 if attempt < _MAX_RETRIES:

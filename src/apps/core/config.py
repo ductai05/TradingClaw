@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+from urllib.parse import urlparse
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+DEFAULT_BINANCE_TESTNET_BASE_URL = "https://testnet.binance.vision"
 
 
 class Settings(BaseSettings):
@@ -27,6 +32,7 @@ class Settings(BaseSettings):
 
     # ── Trading Safety ───────────────────────────────────────────────
     LIVE_TRADING_ENABLED: bool = False
+    BINANCE_USE_TESTNET: bool = True
 
     # ── Supabase ─────────────────────────────────────────────────────
     SUPABASE_URL: str = ""
@@ -40,9 +46,10 @@ class Settings(BaseSettings):
     AGENT_INGEST_API_KEY: str = ""
 
     # ── Exchange Connectors ──────────────────────────────────────────
-    BINANCE_BASE_URL: str = "https://api.binance.com"
+    BINANCE_BASE_URL: str = DEFAULT_BINANCE_TESTNET_BASE_URL
+    BINANCE_TESTNET_BASE_URL: str = DEFAULT_BINANCE_TESTNET_BASE_URL
     VNDIRECT_BASE_URL: str = "https://finfo-api.vndirect.com.vn"
-    BINANCE_WS_URL: str = "wss://stream.binance.com:9443"
+    BINANCE_WS_URL: str = "wss://stream.testnet.binance.vision:9443"
 
     # ── WebSocket Manager ────────────────────────────────────────────
     WS_PING_INTERVAL: int = 30      # seconds between keepalive pings
@@ -58,6 +65,28 @@ class Settings(BaseSettings):
     @property
     def is_development(self) -> bool:
         return self.ENVIRONMENT == "development"
+
+    def validate_binance_testnet_url(self) -> str:
+        """Return the exact Binance Testnet base URL or raise ValueError."""
+        return validate_binance_testnet_url(self.BINANCE_TESTNET_BASE_URL)
+
+
+def validate_binance_testnet_url(base_url: str) -> str:
+    """Validate that *base_url* is exactly the Binance Spot Testnet origin."""
+    value = (base_url or "").rstrip("/")
+    parsed = urlparse(value)
+    if (
+        parsed.scheme != "https"
+        or parsed.netloc != "testnet.binance.vision"
+        or parsed.path not in ("", "/")
+        or parsed.params
+        or parsed.query
+        or parsed.fragment
+    ):
+        raise ValueError(
+            "BINANCE_TESTNET_BASE_URL must be https://testnet.binance.vision"
+        )
+    return DEFAULT_BINANCE_TESTNET_BASE_URL
 
 
 def get_settings() -> Settings:

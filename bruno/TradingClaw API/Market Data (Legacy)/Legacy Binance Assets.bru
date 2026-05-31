@@ -1,0 +1,25 @@
+meta {
+  name: Legacy Binance Assets (Retired)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{base_url}}{{api_prefix}}/market-data/binance/assets
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 410
+  res.body.code: eq provider_retired
+}
+
+docs {
+  # Legacy Binance Assets (Retired)
+  
+  This legacy endpoint now returns HTTP 410 Gone because it has been
+  migrated to the Binance Sandbox service.
+  
+  Use `GET /api/v1/candles` instead.
+}

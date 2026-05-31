@@ -100,6 +100,18 @@ These contracts belong to the existing backend foundation and are not expanded b
 - WebSocket market payload DTOs
 - legacy `agent_results` ingestion/retrieval DTOs
 
+## Binance Sandbox DTOs
+
+Active for the Binance Testnet sandbox feature:
+
+- `CandleResponse`: `symbol`, `interval`, `source`, `retrieved_at`, `limit`, and `candles`.
+- `Candle`: `open_time`, `close_time`, OHLC values, `volume`, `trade_count`, and `source=binance_testnet`.
+- `BalanceResponse`: `source=binance_testnet`, `account_mode=sandbox`, `updated_at`, and `balances`.
+- `BalanceItem`: `asset`, `free`, `locked`, `total`, `source`, and `updated_at`.
+- `SandboxOrderRequest`: Spot `MARKET` or `LIMIT` orders only. Extra live, margin, futures, leverage, stop, OCO, trailing-stop, and withdrawal fields are rejected.
+- `SandboxOrder`: normalized Testnet order response with `order_id`, `client_order_id`, status, quantities, fills, virtual balance impact, and `source=binance_testnet`.
+- `ApiError`: stable `code`, `message`, and optional `details`.
+
 Phase 3A must keep Phase 1-2 APIs compatible but does not add new persistence or LLM contracts to them.
 
 ## Future / Out of Scope For Phase 3A DTOs

@@ -176,3 +176,41 @@ async def test_ohlcv_symbol_not_found_404(test_app):
     async with AsyncClient(transport=transport, base_url="http://test") as c:
         resp = await c.get("/api/v1/market-data/sym-fail/ohlcv/NOSYMBOL")
     assert resp.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_legacy_vndirect_paths_return_retired_provider_response(test_app):
+    app = _build_app_with_fake(test_app)
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as c:
+        resp = await c.get("/api/v1/market-data/vndirect/ticker/VNM")
+    assert resp.status_code == 410
+    data = resp.json()
+    assert data["code"] == "provider_retired"
+    assert data["source"] == "binance_testnet"
+
+
+@pytest.mark.asyncio
+async def test_legacy_binance_ohlcv_uses_sandbox_service(test_app):
+    app = test_app
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as c:
+        resp = await c.get("/api/v1/market-data/binance/ohlcv/BTCUSDT?interval=1h&limit=5")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data[0]["provider"] == "binance_testnet"
+
+
+@pytest.mark.asyncio
+async def test_migrated_legacy_paths_do_not_call_vndirect_client(test_app):
+    class ExplodingVNDirectClient(FakeExchangeClient):
+        PROVIDER = "vndirect"
+
+        async def get_ticker(self, symbol):
+            raise AssertionError("VNDirect client must not be called")
+
+    app = _build_app_with_fake(test_app, ExplodingVNDirectClient)
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as c:
+        resp = await c.get("/api/v1/market-data/vndirect/ticker/VNM")
+    assert resp.status_code == 410

@@ -50,12 +50,13 @@ def test_openapi_documents_supported_intervals(test_app):
 def test_bruno_collection_files_use_local_variables_and_no_secrets():
     base = Path("bruno/TradingClaw API")
     files = [
-        base / "environments/local.yml",
-        base / "Binance Sandbox/Get Candles.bru",
-        base / "Binance Sandbox/Get Balances.bru",
-        base / "Binance Sandbox/Post Market Order.bru",
-        base / "Binance Sandbox/Post Limit Order.bru",
-        base / "Binance Sandbox/Unsupported Symbol Rejected.bru",
+        base / "environments/local.bru",
+        base / "02_Auth/Supabase Login.bru",
+        base / "05_Binance_Sandbox/Get Candles.bru",
+        base / "05_Binance_Sandbox/Get Balances.bru",
+        base / "05_Binance_Sandbox/Post Market Order.bru",
+        base / "05_Binance_Sandbox/Post Limit Order.bru",
+        base / "05_Binance_Sandbox/Unsupported Symbol Rejected.bru",
     ]
     for path in files:
         assert path.exists(), path
@@ -65,7 +66,7 @@ def test_bruno_collection_files_use_local_variables_and_no_secrets():
     assert "/candles" in text
     assert "/balances" in text
     assert "/orders" in text
-    assert "VNM" in (base / "Binance Sandbox/Unsupported Symbol Rejected.bru").read_text(
+    assert "VNM" in (base / "05_Binance_Sandbox/Unsupported Symbol Rejected.bru").read_text(
         encoding="utf-8"
     )
     deprecated_safety_request = " ".join(["Safety", "Non", "Testnet", "Rejected"])

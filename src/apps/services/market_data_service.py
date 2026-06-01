@@ -20,14 +20,10 @@ class MarketDataService:
         self._binance_sandbox_service = binance_sandbox_service
 
     async def get_assets(self, provider: str) -> list[Asset]:
-        if provider.lower() == "binance":
-            raise NotSupported(provider=provider.lower(), operation="legacy assets")
         client = self._registry.get(provider)
         return await client.get_assets()
 
     async def get_ticker(self, provider: str, symbol: str) -> Ticker:
-        if provider.lower() == "binance":
-            raise NotSupported(provider=provider.lower(), operation="legacy ticker")
         client = self._registry.get(provider)
         return await client.get_ticker(symbol)
 

@@ -20,6 +20,7 @@ from src.apps.api.routes.profiles import router as profiles_router
 from src.apps.api.routes.tutor import router as tutor_router
 from src.apps.api.routes.ws_market import router as ws_market_router
 from src.apps.core.config import get_settings
+from src.apps.external.binance_client import BinanceClient
 from src.apps.external.registry import ConnectorRegistry
 from src.apps.middleware.llm_usage_logging import LLMUsageLoggingMiddleware
 from src.apps.services.binance_sandbox_service import BinanceSandboxService
@@ -38,6 +39,10 @@ async def lifespan(application: FastAPI):
     http_client = httpx.AsyncClient(timeout=httpx.Timeout(30.0))
 
     registry = ConnectorRegistry()
+    registry.register(
+        "binance",
+        BinanceClient(http_client=http_client, base_url=settings.BINANCE_BASE_URL),
+    )
 
     application.state.registry = registry
     application.state.binance_sandbox_service = BinanceSandboxService(

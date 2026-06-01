@@ -6,7 +6,7 @@ import { PortfolioSummary } from './components/portfolio-summary'
 export default function Dashboard() {
   return (
     <div>
-      <PageHeader title="Dashboard" subtitle="AI-powered overview of your trading activity" />
+      <PageHeader title="Dashboard" subtitle="Backend monitor status and simulation alerts" />
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2">
           <AiForecastCard />

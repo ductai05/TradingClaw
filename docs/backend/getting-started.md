@@ -48,6 +48,19 @@ uvicorn src.apps.main:app --reload --host 0.0.0.0 --port 8000
 
 The API will be available at `http://localhost:8000`. Swagger docs at `http://localhost:8000/docs`.
 
+For the full-stack integration branch, start the backend before the frontend.
+The local frontend runs at `http://localhost:5173` and is allowed by the default
+`CORS_ORIGINS=http://localhost:5173` setting. Frontend normal runtime should use:
+
+```env
+VITE_ENABLE_MOCKS=false
+VITE_API_URL=http://localhost:8000/api/v1
+VITE_WS_URL=ws://localhost:8000/ws/market
+```
+
+The integration work is prepared on `009-fullstack-api-integration`; `develop`
+is the final unified merge target after verification.
+
 Sandbox checks:
 
 - `GET /api/v1/candles?symbol=BTCUSDT&interval=1h&limit=20`

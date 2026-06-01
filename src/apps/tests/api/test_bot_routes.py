@@ -88,6 +88,45 @@ async def test_get_simulation_200(async_client, auth_headers):
 
 
 @pytest.mark.asyncio
+async def test_list_simulations_200(async_client, auth_headers):
+    created = await _create_trailing(async_client, auth_headers)
+
+    response = await async_client.get(
+        "/api/v1/bots/simulations", headers=auth_headers
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert [simulation["simulation_id"] for simulation in data] == [
+        created["simulation_id"]
+    ]
+    assert data[0]["status"] == "RUNNING"
+
+
+@pytest.mark.asyncio
+async def test_list_simulations_cross_user_scoped(
+    async_client,
+    auth_headers,
+    auth_headers_b,
+):
+    await _create_trailing(async_client, auth_headers)
+
+    response = await async_client.get(
+        "/api/v1/bots/simulations", headers=auth_headers_b
+    )
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+@pytest.mark.asyncio
+async def test_list_simulations_no_auth_401(async_client):
+    response = await async_client.get("/api/v1/bots/simulations")
+
+    assert response.status_code == 401
+
+
+@pytest.mark.asyncio
 async def test_get_simulation_404(async_client, auth_headers):
     response = await async_client.get(
         "/api/v1/bots/simulations/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
@@ -235,6 +274,19 @@ async def test_no_auth_401(async_client):
     response = await async_client.post("/api/v1/bots/simulations", json=TRAILING_BODY)
 
     assert response.status_code == 401
+
+
+def test_openapi_includes_list_simulations_contract(test_app):
+    schema = test_app.openapi()
+    operation = schema["paths"]["/api/v1/bots/simulations"]["get"]
+
+    assert operation["tags"] == ["Bot Engine"]
+    assert operation["responses"]["200"]["content"]["application/json"]["schema"][
+        "items"
+    ]["$ref"].endswith("/SimulationResponse")
+    assert operation["responses"]["401"]["description"] == (
+        "Missing or invalid Supabase JWT"
+    )
 
 
 @pytest.mark.asyncio

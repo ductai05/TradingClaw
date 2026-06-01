@@ -85,6 +85,21 @@ def test_cross_user_isolation():
     assert store.list_by_user(USER_B_ID) == []
 
 
+def test_list_by_user_returns_only_owned_simulations():
+    store = SimulationStore()
+    first = store.create(USER_A_ID, _trailing_create("BTCUSDT"))
+    second = store.create(USER_A_ID, _oco_create("ETHUSDT"))
+    store.create(USER_B_ID, _trailing_create("SOLUSDT"))
+
+    simulations = store.list_by_user(USER_A_ID)
+
+    assert [simulation.simulation_id for simulation in simulations] == [
+        first.simulation_id,
+        second.simulation_id,
+    ]
+    assert all(simulation.user_id == USER_A_ID for simulation in simulations)
+
+
 def test_process_tick_terminal_state_ignored():
     store = SimulationStore()
     sim = store.create(USER_A_ID, _trailing_create())

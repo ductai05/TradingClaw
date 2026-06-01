@@ -14,6 +14,7 @@ from src.apps.external.errors import (
     SymbolNotFound,
 )
 from src.apps.schemas.market_data import Asset, OHLCV, Ticker
+from src.apps.services.binance_sandbox_service import SandboxServiceError
 from src.apps.services.market_data_service import MarketDataService
 
 logger = logging.getLogger(__name__)
@@ -66,6 +67,15 @@ async def get_assets(
         raise HTTPException(status_code=501, detail=str(exc))
     except ProviderUnavailable as exc:
         raise HTTPException(status_code=503, detail=str(exc))
+    except SandboxServiceError as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail={
+                "code": exc.code,
+                "message": exc.message,
+                "details": exc.details,
+            },
+        )
 
 
 @router.get(
@@ -116,3 +126,12 @@ async def get_ohlcv(
         raise HTTPException(status_code=501, detail=str(exc))
     except ProviderUnavailable as exc:
         raise HTTPException(status_code=503, detail=str(exc))
+    except SandboxServiceError as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail={
+                "code": exc.code,
+                "message": exc.message,
+                "details": exc.details,
+            },
+        )

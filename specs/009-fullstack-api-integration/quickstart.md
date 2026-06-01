@@ -4,6 +4,14 @@ This quickstart defines the expected local verification flow for the unified bac
 
 ## 1. Create the Unified Branch
 
+Implementation status:
+
+- Working branch: `009-fullstack-api-integration`.
+- Final unified merge target: `develop`.
+- `origin/feat/backend` is already an ancestor of the integration branch.
+- `origin/feat/frontend` was merged into `009-fullstack-api-integration` after backend work.
+- Shared-file resolution preserved `src/apps`, `src/db`, `src/web`, backend docs, and safety defaults.
+
 ```powershell
 git fetch origin
 git switch main
@@ -89,7 +97,7 @@ Expected behavior:
 | --- | --- |
 | Dashboard | `GET http://localhost:8000/api/v1/monitor/status`, `GET http://localhost:8000/api/v1/monitor/alerts` |
 | Market | `GET http://localhost:8000/api/v1/market-data/binance/ticker/BTCUSDT`, `ws://localhost:8000/ws/market/BTCUSDT` |
-| Bots | `POST /api/v1/bots/simulations`, `GET /api/v1/bots/simulations/{id}`, `POST /api/v1/bots/simulations/{id}/ticks`, `POST /api/v1/bots/simulations/{id}/stop` |
+| Bots | `GET /api/v1/bots/simulations`, `POST /api/v1/bots/simulations`, `GET /api/v1/bots/simulations/{id}`, `POST /api/v1/bots/simulations/{id}/ticks`, `POST /api/v1/bots/simulations/{id}/stop` |
 | Alerts | `GET http://localhost:8000/api/v1/monitor/alerts?limit=...` |
 
 No normal local request should be intercepted by MSW.
@@ -133,13 +141,14 @@ python -m pytest src/apps/tests/api/ -v
 
 ## 9. Evidence Summary
 
-Before implementation is complete, record:
+Implementation evidence recorded on 2026-06-01:
 
-- Branch base and merge order.
-- Conflict resolutions for shared files.
-- Files changed.
-- Backend tests run.
-- Frontend build result.
-- Real API and WebSocket verification result.
-- Mock activation mode result.
-- Confirmation that no secrets were committed and live trading remains disabled.
+- Branch and merge: `009-fullstack-api-integration`; final target `develop`; backend incorporated before frontend; frontend merge commit `c115527`.
+- Backend tests: `python -m pytest src/apps/tests/ -v` passed, 266 passed, 1 skipped, 2 warnings.
+- Security tests: `python -m pytest src/apps/tests/security/test_secret_hygiene.py -v` passed, 2 passed.
+- Frontend dependencies: `npm install` in `src/web` completed from `package-lock.json`.
+- Frontend build: `cd src/web; npm run build` passed.
+- Static scans: `git diff --check` passed; conflict-marker scan found no markers; forbidden `backend/app` and `backend/migrations` directories were absent.
+- Safety scan: `LIVE_TRADING_ENABLED=false` remains in `.env.example` and `src/apps/core/config.py`.
+- Mock mode: normal `.env.development`, `.env.production`, and root `.env.example` set `VITE_ENABLE_MOCKS=false`; `.env.mock` is the explicit opt-in mock mode.
+- Browser smoke: backend `http://localhost:8000` and frontend `http://localhost:5173` started; topbar showed `Real backend mode`; dashboard requested `/api/v1/monitor/status` and `/api/v1/monitor/alerts?limit=5` and rendered unauthorized states without mocks; market requested `/api/v1/market-data/binance/ticker/BTCUSDT` and `/api/v1/market-data/binance/ohlcv/BTCUSDT`, both 200, and showed `stream open`; bots requested `GET /api/v1/bots/simulations` and `POST /api/v1/bots/simulations` and rendered unauthorized states without mocks; alerts requested `/api/v1/monitor/alerts?limit=50` and `/api/v1/monitor/alerts?limit=10` and rendered unauthorized states without mocks.

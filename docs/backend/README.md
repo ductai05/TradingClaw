@@ -58,6 +58,7 @@ The consolidated audit of completed specs, Spec 004 verification, and future bac
 - **Non-Functional Requirements**: [`docs/nfr.md`](../nfr.md) (shared, not duplicated here)
 - **Acceptance Scenarios**: [`docs/design/scenarios.md`](../design/scenarios.md) (shared)
 - **Migration Log**: [migration-log.md](migration-log.md)
+- **Full-Stack API Integration Verification**: [`specs/009-fullstack-api-integration/quickstart.md`](../../specs/009-fullstack-api-integration/quickstart.md)
 
 ## Safety Notice
 

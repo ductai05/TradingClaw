@@ -1,12 +1,13 @@
 import { Search } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 
 export function Topbar() {
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
+  const mocksEnabled = import.meta.env.VITE_ENABLE_MOCKS === 'true'
 
-  function handleSearch(e: React.FormEvent) {
+  function handleSearch(e: FormEvent) {
     e.preventDefault()
     const symbol = query.trim().toUpperCase()
     if (symbol) navigate(`/market/${symbol}USDT`)
@@ -32,8 +33,8 @@ export function Topbar() {
       {/* Right side */}
       <div className="flex items-center gap-4">
         <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <span className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
-          Mock data active
+          <span className={`h-2 w-2 rounded-full ${mocksEnabled ? 'bg-yellow-500' : 'bg-green-500 animate-pulse'}`} />
+          {mocksEnabled ? 'Mock data active' : 'Real backend mode'}
         </span>
         <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center text-xs font-medium text-primary">
           TC

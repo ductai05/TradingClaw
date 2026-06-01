@@ -56,6 +56,20 @@ async def test_get_ticker_200(test_app):
 
 
 @pytest.mark.asyncio
+async def test_binance_ticker_uses_registered_client(test_app):
+    client = FakeExchangeClient()
+    reg = ConnectorRegistry()
+    reg.register("binance", client)
+    svc = MarketDataService(reg)
+    test_app.dependency_overrides[_get_service] = lambda: svc
+    transport = ASGITransport(app=test_app)
+    async with AsyncClient(transport=transport, base_url="http://test") as c:
+        resp = await c.get("/api/v1/market-data/binance/ticker/BTCUSDT")
+    assert resp.status_code == 200
+    assert resp.json()["symbol"] == "BTCUSDT"
+
+
+@pytest.mark.asyncio
 async def test_get_ohlcv_200(test_app):
     app = _build_app_with_fake(test_app)
     transport = ASGITransport(app=app)

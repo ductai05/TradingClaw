@@ -166,6 +166,10 @@ curl -s -X POST http://localhost:8000/api/v1/bots/simulations \
 # Save the returned simulation_id
 export TS_SIM_ID="<simulation_id>"
 
+# List current-user simulations for the frontend bot list
+curl -s http://localhost:8000/api/v1/bots/simulations \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+
 # Raise the peak price
 curl -s -X POST http://localhost:8000/api/v1/bots/simulations/${TS_SIM_ID}/ticks \
   -H "Authorization: Bearer ${JWT}" \
@@ -183,6 +187,12 @@ export TS_ALERT_ID="<alert_id>"
 ```
 
 Expected: the final tick returns status `TRIGGERED`, one alert with `alert_type="trailing_stop_triggered"`, and `mode="simulation"`.
+
+Frontend integration note: the Bots screen uses `GET /api/v1/bots/simulations`,
+`POST /api/v1/bots/simulations`, `GET /api/v1/bots/simulations/{simulation_id}`,
+`POST /api/v1/bots/simulations/{simulation_id}/ticks`, and
+`POST /api/v1/bots/simulations/{simulation_id}/stop`. Unsupported update and
+delete controls are not part of the real-runtime UI.
 
 ### Demo 7 - Bot Engine OCO Simulation
 

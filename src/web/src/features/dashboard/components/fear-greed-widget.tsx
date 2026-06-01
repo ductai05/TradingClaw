@@ -1,53 +1,44 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { useFearGreed } from '../hooks/use-forecast'
+import { ErrorState } from '@/components/shared/error-state'
 import { LoadingSpinner } from '@/components/shared/loading-spinner'
-import { Activity } from 'lucide-react'
-import { cn } from '@/lib/utils'
-
-function getColor(value: number) {
-  if (value <= 25) return 'text-red-400'
-  if (value <= 45) return 'text-orange-400'
-  if (value <= 55) return 'text-yellow-400'
-  if (value <= 75) return 'text-lime-400'
-  return 'text-green-400'
-}
+import { Bell } from 'lucide-react'
+import { useRecentMonitorAlerts } from '../hooks/use-forecast'
 
 export function FearGreedWidget() {
-  const { data, isLoading } = useFearGreed()
+  const { data, error, isError, isLoading, refetch } = useRecentMonitorAlerts(5)
 
-  if (isLoading) return <Card className="p-6 flex justify-center"><LoadingSpinner /></Card>
+  if (isLoading) {
+    return <Card className="p-6 flex justify-center"><LoadingSpinner /></Card>
+  }
+  if (isError) {
+    return <ErrorState error={error} title="Recent alerts unavailable" onRetry={() => void refetch()} />
+  }
   if (!data) return null
 
   return (
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-sm font-medium">
-          <Activity className="h-4 w-4 text-primary" />
-          Fear &amp; Greed Index
+          <Bell className="h-4 w-4 text-primary" />
+          Recent Alerts
         </CardTitle>
       </CardHeader>
-      <CardContent>
-        <div className="flex items-end gap-4">
-          <span className={cn('text-5xl font-bold tabular-nums', getColor(data.value))}>
-            {data.value}
-          </span>
-          <div className="mb-1">
-            <p className={cn('text-sm font-medium', getColor(data.value))}>{data.label}</p>
-            <p className="text-xs text-muted-foreground">Market sentiment</p>
-          </div>
-        </div>
-        <div className="mt-4 h-2 rounded-full overflow-hidden" style={{
-          background: 'linear-gradient(to right, #ef4444, #f97316, #eab308, #84cc16, #22c55e)'
-        }}>
-          <div
-            className="h-full w-0.5 bg-white rounded-full shadow"
-            style={{ marginLeft: `calc(${data.value}% - 1px)` }}
-          />
-        </div>
-        <div className="flex justify-between text-xs text-muted-foreground mt-1">
-          <span>Fear</span>
-          <span>Greed</span>
-        </div>
+      <CardContent className="space-y-3">
+        {data.alerts.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No simulation alerts have been emitted yet.</p>
+        ) : (
+          data.alerts.map((alert) => (
+            <div key={alert.alert_id} className="rounded-lg border border-border bg-muted/30 p-3">
+              <p className="text-sm font-medium">{alert.tick.symbol}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {alert.alert_type.replaceAll('_', ' ')} at {alert.trigger_price}
+              </p>
+              <p className="mt-2 text-xs text-muted-foreground">
+                {new Date(alert.created_at).toLocaleString()}
+              </p>
+            </div>
+          ))
+        )}
       </CardContent>
     </Card>
   )

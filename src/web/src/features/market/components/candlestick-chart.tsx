@@ -1,13 +1,16 @@
 import { useEffect, useRef } from 'react'
 import {
-  createChart,
-  ColorType,
   CandlestickSeries,
+  ColorType,
+  createChart,
   HistogramSeries,
   type IChartApi,
+  type ISeriesApi,
+  type Time,
 } from 'lightweight-charts'
-import { useCandles } from '../hooks/use-candles'
+import { ErrorState } from '@/components/shared/error-state'
 import { LoadingSpinner } from '@/components/shared/loading-spinner'
+import { useCandles } from '../hooks/use-candles'
 
 interface CandlestickChartProps {
   symbol: string
@@ -16,9 +19,10 @@ interface CandlestickChartProps {
 export function CandlestickChart({ symbol }: CandlestickChartProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
-  const { data: candles, isLoading } = useCandles(symbol)
+  const candleSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
+  const volumeSeriesRef = useRef<ISeriesApi<'Histogram'> | null>(null)
+  const { data: candles, error, isError, isLoading, refetch } = useCandles(symbol)
 
-  // Create chart once on mount
   useEffect(() => {
     if (!containerRef.current) return
 
@@ -38,6 +42,21 @@ export function CandlestickChart({ symbol }: CandlestickChartProps) {
       height: 340,
     })
 
+    candleSeriesRef.current = chart.addSeries(CandlestickSeries, {
+      upColor: '#22c55e',
+      downColor: '#ef4444',
+      borderVisible: false,
+      wickUpColor: '#22c55e',
+      wickDownColor: '#ef4444',
+    })
+    volumeSeriesRef.current = chart.addSeries(HistogramSeries, {
+      color: '#374151',
+      priceFormat: { type: 'volume' },
+      priceScaleId: 'volume',
+    })
+    chart.priceScale('volume').applyOptions({
+      scaleMargins: { top: 0.8, bottom: 0 },
+    })
     chartRef.current = chart
 
     const resizeObserver = new ResizeObserver(() => {
@@ -51,60 +70,48 @@ export function CandlestickChart({ symbol }: CandlestickChartProps) {
       resizeObserver.disconnect()
       chart.remove()
       chartRef.current = null
+      candleSeriesRef.current = null
+      volumeSeriesRef.current = null
     }
   }, [])
 
-  // Set data when candles arrive
   useEffect(() => {
-    if (!chartRef.current || !candles) return
+    if (!candles || !candleSeriesRef.current || !volumeSeriesRef.current || !chartRef.current) return
 
-    const candleSeries = chartRef.current.addSeries(CandlestickSeries, {
-      upColor: '#22c55e',
-      downColor: '#ef4444',
-      borderVisible: false,
-      wickUpColor: '#22c55e',
-      wickDownColor: '#ef4444',
-    })
-
-    const volumeSeries = chartRef.current.addSeries(HistogramSeries, {
-      color: '#374151',
-      priceFormat: { type: 'volume' },
-      priceScaleId: 'volume',
-    })
-
-    chartRef.current.priceScale('volume').applyOptions({
-      scaleMargins: { top: 0.8, bottom: 0 },
-    })
-
-    candleSeries.setData(
-      candles.map((c) => ({
-        time: c.time as Parameters<typeof candleSeries.setData>[0][0]['time'],
-        open: c.open,
-        high: c.high,
-        low: c.low,
-        close: c.close,
-      }))
+    candleSeriesRef.current.setData(
+      candles.map((candle) => ({
+        time: candle.time as Time,
+        open: candle.open,
+        high: candle.high,
+        low: candle.low,
+        close: candle.close,
+      })),
     )
 
-    volumeSeries.setData(
-      candles.map((c) => ({
-        time: c.time as Parameters<typeof volumeSeries.setData>[0][0]['time'],
-        value: c.volume,
-        color: c.close >= c.open ? '#22c55e33' : '#ef444433',
-      }))
+    volumeSeriesRef.current.setData(
+      candles.map((candle) => ({
+        time: candle.time as Time,
+        value: candle.volume,
+        color: candle.close >= candle.open ? '#22c55e33' : '#ef444433',
+      })),
     )
 
     chartRef.current.timeScale().fitContent()
   }, [candles])
 
   return (
-    <div className="relative w-full">
+    <div className="relative w-full rounded-lg border border-border bg-card">
       {isLoading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-background/60 rounded-lg z-10">
+        <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-background/60">
           <LoadingSpinner />
         </div>
       )}
-      <div ref={containerRef} className="w-full rounded-lg overflow-hidden" />
+      {isError && (
+        <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-background/90 p-4">
+          <ErrorState error={error} title="Chart data unavailable" onRetry={() => void refetch()} />
+        </div>
+      )}
+      <div ref={containerRef} className="h-[340px] w-full overflow-hidden rounded-lg" />
     </div>
   )
 }

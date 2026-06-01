@@ -1,18 +1,12 @@
-import { apiAdapter } from '@/lib/api/adapter'
-import { AiForecastSchema, FearGreedSchema } from '@/types/forecast'
-import { PortfolioSummarySchema } from '@/types/portfolio'
+import { api } from '@/lib/api-client'
+import { MonitorAlertListSchema, MonitorStatusSchema } from '@/types/monitor'
 
-export async function fetchForecast() {
-  const raw = await apiAdapter.get('/api/forecast/latest')
-  return AiForecastSchema.parse(raw)
+export async function fetchMonitorStatus() {
+  const raw = await api.get('/monitor/status')
+  return MonitorStatusSchema.parse(raw)
 }
 
-export async function fetchFearGreed() {
-  const raw = await apiAdapter.get('/api/forecast/fear-greed')
-  return FearGreedSchema.parse(raw)
-}
-
-export async function fetchPortfolio() {
-  const raw = await apiAdapter.get('/api/portfolio')
-  return PortfolioSummarySchema.parse(raw)
+export async function fetchMonitorAlerts(limit = 5) {
+  const raw = await api.get('/monitor/alerts', { params: { limit } })
+  return MonitorAlertListSchema.parse(raw)
 }

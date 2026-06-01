@@ -45,6 +45,18 @@ async def create_simulation(
     return simulation
 
 
+@router.get(
+    "/simulations",
+    response_model=list[SimulationResponse],
+    responses={401: {"description": "Missing or invalid Supabase JWT"}},
+)
+async def list_simulations(
+    user_id: UUID = Depends(get_current_user),
+    store: SimulationStore = Depends(_get_store),
+) -> list[SimulationResponse]:
+    return store.list_by_user(user_id)
+
+
 @router.get("/simulations/{simulation_id}", response_model=SimulationResponse)
 async def get_simulation(
     simulation_id: UUID,

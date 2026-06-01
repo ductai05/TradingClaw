@@ -44,6 +44,7 @@ Phase 3A `/bots`, `/monitor/status`, `/monitor/alerts`, and `/tutor/explain` end
 | `GET /api/v1/market-data/{provider}/ohlcv/{symbol}` | Public | Fetch OHLCV/kline data where available. | ✅ Phase 2 |
 | `WS /ws/market/{symbol}` | Public | Stream normalized ticker payloads via polling fallback. | ✅ Phase 2 |
 | `POST /api/v1/bots/simulations` | Supabase JWT | Create an in-memory trailing stop or OCO simulation; no orders, no persistence. | ✅ Phase 3A |
+| `GET /api/v1/bots/simulations` | Supabase JWT | List the current user's in-memory bot simulations. | ✅ Phase 3A |
 | `GET /api/v1/bots/simulations/{simulation_id}` | Supabase JWT | Read a current user's in-memory simulation. | ✅ Phase 3A |
 | `POST /api/v1/bots/simulations/{simulation_id}/ticks` | Supabase JWT | Manually inject one REST tick into a simulation. | ✅ Phase 3A |
 | `POST /api/v1/bots/simulations/{simulation_id}/stop` | Supabase JWT | Stop a running simulation. | ✅ Phase 3A |

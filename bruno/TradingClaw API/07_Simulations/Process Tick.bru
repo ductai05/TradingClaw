@@ -14,11 +14,15 @@ auth:bearer {
   token: {{jwt}}
 }
 
+script:pre-request {
+  bru.setEnvVar("tick_timestamp", new Date().toISOString());
+}
+
 body:json {
   {
     "symbol": "BTCUSDT",
     "price": "65000.00",
-    "timestamp": "2026-06-01T03:00:00Z"
+    "timestamp": "{{tick_timestamp}}"
   }
 }
 

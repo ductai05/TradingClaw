@@ -14,6 +14,10 @@ auth:bearer {
   token: {{jwt}}
 }
 
+script:pre-request {
+  bru.setEnvVar("limit_client_order_id", "lim-" + Date.now());
+}
+
 body:json {
   {
     "symbol": "{{symbol}}",
@@ -22,7 +26,7 @@ body:json {
     "quantity": "{{order_quantity}}",
     "price": "{{order_price}}",
     "time_in_force": "GTC",
-    "client_order_id": "demo-limit-001"
+    "client_order_id": "{{limit_client_order_id}}"
   }
 }
 

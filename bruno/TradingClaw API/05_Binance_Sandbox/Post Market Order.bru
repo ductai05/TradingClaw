@@ -14,13 +14,17 @@ auth:bearer {
   token: {{jwt}}
 }
 
+script:pre-request {
+  bru.setEnvVar("market_client_order_id", "mkt-" + Date.now());
+}
+
 body:json {
   {
     "symbol": "{{symbol}}",
     "side": "{{order_side}}",
     "type": "MARKET",
     "quote_order_qty": "{{order_quote_quantity}}",
-    "client_order_id": "{{client_order_id}}"
+    "client_order_id": "{{market_client_order_id}}"
   }
 }
 

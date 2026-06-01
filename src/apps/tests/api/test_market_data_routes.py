@@ -179,15 +179,14 @@ async def test_ohlcv_symbol_not_found_404(test_app):
 
 
 @pytest.mark.asyncio
-async def test_legacy_vndirect_paths_return_retired_provider_response(test_app):
+async def test_legacy_vndirect_paths_are_rejected_without_mock_response(test_app):
     app = _build_app_with_fake(test_app)
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as c:
         resp = await c.get("/api/v1/market-data/vndirect/ticker/VNM")
-    assert resp.status_code == 410
+    assert resp.status_code == 400
     data = resp.json()
-    assert data["code"] == "provider_retired"
-    assert data["source"] == "binance_testnet"
+    assert data["detail"]["code"] == "provider_not_supported"
 
 
 @pytest.mark.asyncio
@@ -203,14 +202,14 @@ async def test_legacy_binance_ohlcv_uses_sandbox_service(test_app):
 
 @pytest.mark.asyncio
 async def test_migrated_legacy_paths_do_not_call_vndirect_client(test_app):
-    class ExplodingVNDirectClient(FakeExchangeClient):
+    class ExplodingRetiredClient(FakeExchangeClient):
         PROVIDER = "vndirect"
 
         async def get_ticker(self, symbol):
-            raise AssertionError("VNDirect client must not be called")
+            raise AssertionError("Retired client must not be called")
 
-    app = _build_app_with_fake(test_app, ExplodingVNDirectClient)
+    app = _build_app_with_fake(test_app, ExplodingRetiredClient)
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as c:
         resp = await c.get("/api/v1/market-data/vndirect/ticker/VNM")
-    assert resp.status_code == 410
+    assert resp.status_code == 400

@@ -38,9 +38,9 @@ def _oco_create(symbol: str = "BTCUSDT") -> SimulationCreate:
     )
 
 
-def _tick(price: str, seconds: int = 0) -> TickInput:
+def _tick(price: str, seconds: int = 0, symbol: str = "BTCUSDT") -> TickInput:
     return TickInput(
-        symbol="BTCUSDT",
+        symbol=symbol,
         price=price,
         timestamp=datetime(2026, 5, 23, 15, 0, seconds, tzinfo=timezone.utc),
     )
@@ -99,6 +99,34 @@ def test_process_tick_terminal_state_ignored():
     assert len(store.get(USER_A_ID, sim.simulation_id).alerts) == 1
 
 
+def test_replayed_tick_is_ignored_by_timestamp():
+    store = SimulationStore()
+    sim = store.create(USER_A_ID, _trailing_create())
+    first = store.process_tick(USER_A_ID, sim.simulation_id, _tick("53000.00", seconds=1))
+    replay = store.process_tick(USER_A_ID, sim.simulation_id, _tick("53100.00", seconds=1))
+
+    assert first.tick_processed is True
+    assert replay.tick_processed is False
+    assert store.get(USER_A_ID, sim.simulation_id).runtime_state.peak_price == "53000.00"
+
+
+@pytest.mark.asyncio
+async def test_symbol_tick_processing_preserves_user_isolation():
+    store = SimulationStore()
+    user_a = store.create(USER_A_ID, _trailing_create())
+    user_b = store.create(USER_B_ID, _trailing_create())
+
+    results = await store.process_symbol_tick_with_execution(
+        "BTCUSDT",
+        _tick("53000.00", seconds=1),
+    )
+
+    assert len(results) == 2
+    assert store.get(USER_A_ID, user_a.simulation_id).runtime_state.peak_price == "53000.00"
+    assert store.get(USER_B_ID, user_b.simulation_id).runtime_state.peak_price == "53000.00"
+    assert store.get(USER_B_ID, user_a.simulation_id) is None
+
+
 def test_stop_already_terminal():
     store = SimulationStore()
     sim = store.create(USER_A_ID, _trailing_create())
@@ -119,7 +147,11 @@ def test_get_all_alerts_limit_and_order():
 
     store.process_tick(USER_A_ID, first.simulation_id, _tick("53000.00", seconds=1))
     store.process_tick(USER_A_ID, first.simulation_id, _tick("50900.00", seconds=2))
-    store.process_tick(USER_A_ID, second.simulation_id, _tick("55100.00", seconds=3))
+    store.process_tick(
+        USER_A_ID,
+        second.simulation_id,
+        _tick("55100.00", seconds=3, symbol="ETHUSDT"),
+    )
     store.process_tick(USER_B_ID, other.simulation_id, _tick("53000.00", seconds=4))
     store.process_tick(USER_B_ID, other.simulation_id, _tick("50900.00", seconds=5))
 
@@ -157,7 +189,11 @@ def test_get_status_summary():
     running = store.create(USER_A_ID, _trailing_create("BTCUSDT"))
     triggered = store.create(USER_A_ID, _oco_create("ETHUSDT"))
     stopped = store.create(USER_A_ID, _trailing_create("SOLUSDT"))
-    store.process_tick(USER_A_ID, triggered.simulation_id, _tick("55100.00"))
+    store.process_tick(
+        USER_A_ID,
+        triggered.simulation_id,
+        _tick("55100.00", symbol="ETHUSDT"),
+    )
     store.stop(USER_A_ID, stopped.simulation_id)
     store.create(USER_B_ID, _trailing_create("DOGEUSDT"))
 

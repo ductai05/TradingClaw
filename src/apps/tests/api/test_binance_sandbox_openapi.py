@@ -40,6 +40,38 @@ def test_openapi_documents_request_response_and_error_models(test_app):
     assert "503" in order["responses"]
 
 
+def test_openapi_documents_bot_sandbox_execution_schemas(test_app):
+    schema = test_app.openapi()
+    components = schema["components"]["schemas"]
+    assert "SandboxExecutionIntent" in components
+    assert "OrderExecution" in components
+
+    create = schema["paths"]["/api/v1/bots/simulations"]["post"]
+    body_ref = create["requestBody"]["content"]["application/json"]["schema"]["$ref"]
+    assert body_ref.endswith("/SimulationCreate")
+    simulation_schema = components["SimulationCreate"]
+    assert "execution_intent" in simulation_schema["properties"]
+
+
+def test_openapi_documents_legacy_provider_rejection(test_app):
+    schema = test_app.openapi()
+    market_paths = [
+        "/api/v1/market-data/{provider}/assets",
+        "/api/v1/market-data/{provider}/ticker/{symbol}",
+        "/api/v1/market-data/{provider}/ohlcv/{symbol}",
+    ]
+    credential_paths = [
+        "/api/v1/credentials/{exchange_name}",
+        "/api/v1/credentials/{exchange_name}/verify",
+    ]
+    for path in market_paths:
+        for method in schema["paths"][path].values():
+            assert "400" in method["responses"]
+    for path in credential_paths:
+        for method in schema["paths"][path].values():
+            assert "400" in method["responses"]
+
+
 def test_openapi_documents_supported_intervals(test_app):
     params = test_app.openapi()["paths"]["/api/v1/candles"]["get"]["parameters"]
     interval = next(param for param in params if param["name"] == "interval")
@@ -66,11 +98,9 @@ def test_bruno_collection_files_use_local_variables_and_no_secrets():
     assert "/candles" in text
     assert "/balances" in text
     assert "/orders" in text
-    assert "VNM" in (base / "05_Binance_Sandbox/Unsupported Symbol Rejected.bru").read_text(
-        encoding="utf-8"
-    )
-    deprecated_safety_request = " ".join(["Safety", "Non", "Testnet", "Rejected"])
-    assert deprecated_safety_request not in text
+    assert "VNM" in (
+        base / "05_Binance_Sandbox/Unsupported Symbol Rejected.bru"
+    ).read_text(encoding="utf-8")
     assert not re.search(
         r"(?i)(api[_-]?key|secret[_-]?key|jwt|token)\s*[:=]\s*['\"]?[A-Za-z0-9_-]{24,}",
         text,

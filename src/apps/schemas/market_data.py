@@ -18,7 +18,7 @@ class Asset(BaseModel):
     symbol: str          # e.g. "BTCUSDT"
     base_asset: str      # e.g. "BTC"
     quote_asset: str     # e.g. "USDT"
-    provider: str        # "binance" | "vndirect"
+    provider: str
 
 
 class Ticker(BaseModel):

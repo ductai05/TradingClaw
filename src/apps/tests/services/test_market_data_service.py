@@ -179,7 +179,7 @@ async def test_legacy_binance_ohlcv_delegates_to_sandbox_service():
 
 
 @pytest.mark.asyncio
-async def test_legacy_vndirect_ohlcv_is_retired_before_connector_dispatch():
+async def test_unknown_provider_is_left_to_registry():
     svc = MarketDataService(ConnectorRegistry())
-    with pytest.raises(NotSupported):
-        await svc.get_ohlcv("vndirect", "VNM", interval="1h", limit=5)
+    with pytest.raises(ProviderNotFound):
+        await svc.get_ohlcv("unknown-provider", "BTCUSDT", interval="1h", limit=5)

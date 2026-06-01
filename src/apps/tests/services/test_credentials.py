@@ -33,14 +33,14 @@ async def test_store_credential(async_client, auth_headers, fake_credential_repo
 
 
 @pytest.mark.asyncio
-async def test_store_vndirect_credential(async_client, auth_headers):
+async def test_rejects_retired_provider_credential(async_client, auth_headers):
     resp = await async_client.put(
         "/api/v1/credentials/vndirect",
         json=_cred_body(),
         headers=auth_headers,
     )
-    assert resp.status_code == 200
-    assert resp.json()["exchange_name"] == "vndirect"
+    assert resp.status_code == 400
+    assert resp.json()["detail"]["code"] == "provider_not_supported"
 
 
 @pytest.mark.asyncio

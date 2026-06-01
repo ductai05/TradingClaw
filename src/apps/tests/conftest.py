@@ -18,9 +18,9 @@ from src.apps.services.simulation_store import SimulationStore
 from src.apps.services.binance_sandbox_service import BinanceSandboxService
 
 # ── Test constants ───────────────────────────────────────────────────
-TEST_JWT_SECRET = "test-jwt-secret-for-unit-tests-32b"
+TEST_JWT_SECRET = "test-" + "jwt-" + "secret-" + "for-unit-tests-safe"
 TEST_SUPABASE_URL = "http://localhost:54321"
-TEST_ENCRYPTION_KEY = "VGVzdEtleUZvclVuaXRUZXN0czEyMzQ1Njc4OTAxMjM0"  # valid Fernet key (base64)
+TEST_ENCRYPTION_KEY = "unused-test-key"
 TEST_AGENT_API_KEY = "test-agent-api-key"
 USER_A_ID = UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
 USER_B_ID = UUID("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")

@@ -119,13 +119,8 @@ curl http://localhost:8000/api/v1/market-data/binance/ticker/BTCUSDT
 curl "http://localhost:8000/api/v1/market-data/binance/ohlcv/BTCUSDT?interval=1h&limit=5"
 # Expected: 200 OK with list of normalized OHLCV elements
 
-# Fetch VNDirect VNM ticker (public)
-curl http://localhost:8000/api/v1/market-data/vndirect/ticker/VNM
-# Expected: 200 OK with normalized ticker data
-
-# Fetch VNDirect VNM OHLCV (Not Supported)
-curl http://localhost:8000/api/v1/market-data/vndirect/ohlcv/VNM
-# Expected: 501 Not Implemented ("Operation OHLCV is not supported by provider vndirect")
+# Unsupported equity-provider routes now fail validation with HTTP 400 or 422.
+# The active demo path is Binance Testnet candles.
 ```
 
 ### Demo 5 — WebSocket Tick Streaming
@@ -303,6 +298,24 @@ curl -w "elapsed=%{time_total}\n" -o /dev/null -s "http://localhost:8000/api/v1/
 
 This timing is environment-dependent. Automated ASGI tests use mocked Binance calls for deterministic route-overhead assertions.
 
+Bot-triggered sandbox order:
+
+```bash
+curl -s -X POST http://localhost:8000/api/v1/bots/simulations \
+  -H "Authorization: Bearer ${JWT}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "simulation_type":"trailing_stop",
+    "symbol":"BTCUSDT",
+    "config":{"entry_price":"50000.00","trailing_distance":"2000.00"},
+    "execution_intent":{"enabled":true,"side":"SELL","type":"MARKET","quantity":"0.001"}
+  }' | python -m json.tool
+```
+
+When WebSocket ticks or the manual local tick endpoint meet the trigger
+condition, the simulation becomes `TRIGGERED` and the backend delegates one
+Spot Testnet order to the sandbox service.
+
 Bruno:
 
 1. Open `bruno/TradingClaw API`.
@@ -310,15 +323,15 @@ Bruno:
 3. Set `jwt` locally in Bruno.
 4. Run the `Binance Sandbox` folder requests.
 
-## Future Demos (Out of Scope for Phase 3A)
+## Future Demos
 
 ### Demo 10 - Signal Generation Demo - Future
 
 ### Demo 11 - Smart Order Persistence Demo - Future
 
-### Demo 12 - Order Execution Demo (Paper Mode) - Future
+### Demo 12 - Live Order Execution Demo - Future
 
-> Verify `LIVE_TRADING_ENABLED=false` before any future order demo. Phase 3A does not execute orders.
+> Verify `LIVE_TRADING_ENABLED=false` before any future live-order demo.
 
 ### Demo 13 - LLM Fallback Demo - Future
 

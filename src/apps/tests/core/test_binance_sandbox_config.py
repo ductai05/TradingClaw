@@ -32,7 +32,7 @@ def test_validate_binance_testnet_url_accepts_exact_origin():
         "http://testnet.binance.vision",
         "https://api.binance.com",
         "https://stream.binance.com:9443",
-        "https://finfo-api.vndirect.com.vn",
+        "https://not-testnet.example.com",
         "https://testnet.binance.vision/api",
     ],
 )

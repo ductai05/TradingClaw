@@ -43,7 +43,7 @@ async def test_get_candles_success(async_client):
 
 
 @pytest.mark.asyncio
-async def test_get_candles_rejects_vndirect_symbol(async_client):
+async def test_get_candles_rejects_unsupported_equity_symbol(async_client):
     response = await async_client.get(
         "/api/v1/candles?symbol=VNM&interval=1h&limit=20"
     )

@@ -122,7 +122,7 @@ async def test_create_order_maps_payload_to_python_binance():
         "http://testnet.binance.vision",
         "https://api.binance.com",
         "https://stream.binance.com:9443",
-        "https://finfo-api.vndirect.com.vn",
+        "https://not-testnet.example.com",
     ],
 )
 def test_non_testnet_base_urls_fail_before_client_creation(base_url):

@@ -21,7 +21,9 @@ from src.apps.api.routes.tutor import router as tutor_router
 from src.apps.api.routes.ws_market import router as ws_market_router
 from src.apps.core.config import get_settings
 from src.apps.external.registry import ConnectorRegistry
+from src.apps.middleware.llm_usage_logging import LLMUsageLoggingMiddleware
 from src.apps.services.binance_sandbox_service import BinanceSandboxService
+from src.apps.services.bot_tick_evaluator import BotTickEvaluator
 from src.apps.services.market_data_service import MarketDataService
 from src.apps.services.simulation_store import SimulationStore
 from src.apps.services.websocket_manager import WebSocketManager
@@ -31,10 +33,8 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(application: FastAPI):
-    """Startup/shutdown lifecycle for shared resources."""
+    """Startup and shutdown lifecycle for shared resources."""
     settings = get_settings()
-
-    # ── Startup: shared HTTP client + connectors ─────────────────────
     http_client = httpx.AsyncClient(timeout=httpx.Timeout(30.0))
 
     registry = ConnectorRegistry()
@@ -49,14 +49,26 @@ async def lifespan(application: FastAPI):
     )
     application.state.ws_manager = WebSocketManager(settings)
     application.state.simulation_store = SimulationStore()
+    application.state.bot_tick_evaluator = BotTickEvaluator(
+        store=application.state.simulation_store,
+        ws_manager=application.state.ws_manager,
+        sandbox_service=application.state.binance_sandbox_service,
+    )
+    application.state.ws_manager.add_tick_listener(
+        application.state.bot_tick_evaluator.enqueue_tick
+    )
+    await application.state.bot_tick_evaluator.start()
 
-    logger.info("Phase 3A: connectors, WS manager, and simulation store ready")
+    logger.info("Backend shared services ready")
 
     yield
 
-    # ── Shutdown: close shared HTTP client ───────────────────────────
+    application.state.ws_manager.remove_tick_listener(
+        application.state.bot_tick_evaluator.enqueue_tick
+    )
+    await application.state.bot_tick_evaluator.stop()
     await http_client.aclose()
-    logger.info("Phase 2: shared HTTP client closed")
+    logger.info("Backend shared services closed")
 
 
 def create_app() -> FastAPI:
@@ -71,7 +83,6 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    # ── CORS ─────────────────────────────────────────────────────────
     application.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
@@ -79,25 +90,21 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    application.add_middleware(LLMUsageLoggingMiddleware)
 
-    # ── Phase 1 Routers ──────────────────────────────────────────────
     application.include_router(health_router)
     application.include_router(profiles_router, prefix=settings.API_PREFIX)
     application.include_router(credentials_router, prefix=settings.API_PREFIX)
     application.include_router(agent_results_router, prefix=settings.API_PREFIX)
     application.include_router(binance_sandbox_router, prefix=settings.API_PREFIX)
-
-    # ── Phase 2 Routers ──────────────────────────────────────────────
     application.include_router(market_data_router, prefix=settings.API_PREFIX)
     application.include_router(ws_market_router)
-
-    # Phase 3A routers: in-memory simulation and deterministic agent APIs.
     application.include_router(bots_router, prefix=settings.API_PREFIX)
     application.include_router(monitor_router, prefix=settings.API_PREFIX)
     application.include_router(tutor_router, prefix=settings.API_PREFIX)
 
     logger.info(
-        "TradingClaw backend started — env=%s, live_trading=%s",
+        "TradingClaw backend started, env=%s, live_trading=%s",
         settings.ENVIRONMENT,
         settings.LIVE_TRADING_ENABLED,
     )

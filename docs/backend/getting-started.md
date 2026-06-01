@@ -53,11 +53,19 @@ Sandbox checks:
 - `GET /api/v1/candles?symbol=BTCUSDT&interval=1h&limit=20`
 - `GET /api/v1/balances` with a Supabase JWT
 - `POST /api/v1/orders` with a Market or Limit sandbox body
+- Create a bot simulation with `execution_intent.enabled=true`, then publish
+  matching WebSocket ticks or use the manual tick endpoint in local tests.
 
 ## Running Tests
 
 ```bash
-pytest src/apps/tests/ -v
+python -m pytest src/apps/tests/ -v
+```
+
+Safety scans:
+
+```bash
+python -m pytest src/apps/tests/security/test_secret_hygiene.py -v
 ```
 
 ## WebSocket Testing
@@ -75,8 +83,7 @@ wscat -c ws://localhost:8000/ws/market/BTCUSDT
 
 ```bash
 supabase start
-# Apply existing Phase 1-2 migrations when setting up the backend database.
-# Phase 3A itself adds no migrations or tables.
+# Apply existing migrations, including the provider purge and llm_token_logs table.
 supabase db push
 ```
 

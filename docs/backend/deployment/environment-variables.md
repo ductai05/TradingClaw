@@ -17,7 +17,7 @@
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `LIVE_TRADING_ENABLED` | **`false`** | Future guarded live-order flag. Phase 3A does not read this setting and does not execute paper, testnet, or live orders. |
+| `LIVE_TRADING_ENABLED` | **`false`** | Guarded live-order flag. Sandbox execution never treats this as live-trading permission. |
 | `BINANCE_USE_TESTNET` | **`true`** | Binance sandbox guard flag. This feature remains Testnet-only even if live trading is enabled elsewhere. |
 
 ## 3. Supabase
@@ -43,7 +43,6 @@
 | --- | --- | --- |
 | `BINANCE_BASE_URL` | `https://testnet.binance.vision` | Legacy Binance REST base URL, kept Testnet-safe for this feature |
 | `BINANCE_TESTNET_BASE_URL` | `https://testnet.binance.vision` | Exact Binance Spot Testnet HTTP origin |
-| `VNDIRECT_BASE_URL` | `https://finfo-api.vndirect.com.vn` | VNDirect API base URL |
 | `BINANCE_WS_URL` | `wss://stream.testnet.binance.vision:9443` | Binance Testnet WebSocket base URL |
 
 ## 6. WebSocket Streaming
@@ -56,7 +55,9 @@
 
 ## 7. LLM Providers
 
-> Future/planned scope only. Phase 3A does not require these variables and does not call Groq, OpenRouter, Gemini, OpenAI, LangChain, LangGraph, or any LLM provider.
+Provider API keys are still optional. If a provider adapter is enabled, usage
+metadata must be reported to the request-scoped collector and prompts must not
+be stored.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -65,16 +66,16 @@
 | `GEMINI_API_KEY` | — | Future Google Gemini API key; unused by Phase 3A. |
 | `OPENAI_API_KEY` | — | Future OpenAI API key; unused by Phase 3A. |
 
-## 8. LLM Configuration
-
-> Future/planned scope only. Phase 3A Tutor explanations are rule-based templates and do not use these settings.
+## 8. LLM Usage Logging
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `LLM_DEFAULT_PROVIDER` | `groq` | Future primary LLM provider name; unused by Phase 3A. |
-| `LLM_TOTAL_TIMEOUT_S` | `6.0` | Future total wall-clock timeout for an LLM chain; unused by Phase 3A. |
-| `LLM_MONTHLY_BUDGET_USD` | `200` | Future monthly LLM budget threshold; unused by Phase 3A. |
-| `MONTHLY_LLM_BUDGET_USD` | `200` | Future per-summary monthly budget; unused by Phase 3A. |
+| `LLM_USAGE_LOGGING_ENABLED` | `true` | Enables request-scoped token usage persistence. |
+| `LLM_DEFAULT_INPUT_COST_PER_1M` | `0` | Default input-token cost when a model has no configured rate. |
+| `LLM_DEFAULT_OUTPUT_COST_PER_1M` | `0` | Default output-token cost when a model has no configured rate. |
+| `LLM_DEFAULT_PROVIDER` | `groq` | Optional primary provider name for adapter configuration. |
+| `LLM_TOTAL_TIMEOUT_S` | `6.0` | Optional total wall-clock timeout for provider calls. |
+| `LLM_MONTHLY_BUDGET_USD` | `200` | Optional monthly LLM budget threshold. |
 
 ## `.env.example` Template
 
@@ -103,7 +104,6 @@ AGENT_INGEST_API_KEY=<agent-api-key>
 # Exchange Connectors
 BINANCE_BASE_URL=https://testnet.binance.vision
 BINANCE_TESTNET_BASE_URL=https://testnet.binance.vision
-VNDIRECT_BASE_URL=https://finfo-api.vndirect.com.vn
 BINANCE_WS_URL=wss://stream.testnet.binance.vision:9443
 
 # WebSocket Streaming
@@ -111,13 +111,16 @@ WS_PING_INTERVAL=30
 WS_RECONNECT_DELAY=5
 WS_POLLING_FALLBACK_TIMEOUT=30
 
-# Future LLM Providers (not required by Phase 3A)
+# LLM Providers
 GROQ_API_KEY=<your-groq-key>
 OPENROUTER_API_KEY=<your-openrouter-key>
 GEMINI_API_KEY=<your-gemini-key>
 OPENAI_API_KEY=<your-openai-key>
 
-# Future LLM Configuration (not required by Phase 3A)
+# LLM Usage Logging
+LLM_USAGE_LOGGING_ENABLED=true
+LLM_DEFAULT_INPUT_COST_PER_1M=0
+LLM_DEFAULT_OUTPUT_COST_PER_1M=0
 LLM_DEFAULT_PROVIDER=groq
 LLM_TOTAL_TIMEOUT_S=6.0
 LLM_MONTHLY_BUDGET_USD=200

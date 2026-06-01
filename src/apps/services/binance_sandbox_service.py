@@ -254,6 +254,13 @@ class BinanceSandboxService:
         user_id: UUID,
         request: SandboxOrderRequest,
     ) -> SandboxOrder:
+        return await self.create_sandbox_order(user_id, request)
+
+    async def create_sandbox_order(
+        self,
+        user_id: UUID,
+        request: SandboxOrderRequest,
+    ) -> SandboxOrder:
         credential = await self._credential(user_id)
         client = self._client(credential.api_key, credential.secret_key)
         await self._ensure_symbol_supported(request.symbol, client)

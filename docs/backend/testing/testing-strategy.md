@@ -36,7 +36,7 @@ src/apps/tests/
 ├── test_agent_results.py       # Agent ingestion/retrieval tests ✅ Phase 1
 ├── test_credentials.py         # Credential encryption tests ✅ Phase 1
 ├── test_binance_client.py      # Binance REST connector tests ✅ Phase 2
-├── test_vndirect_client.py     # VNDirect REST connector tests ✅ Phase 2
+├── test_binance_sandbox_client.py # Binance Testnet safety tests
 ├── test_market_data_service.py # Market data service routing & errors ✅ Phase 2
 ├── test_market_data_routes.py  # Market data REST route tests ✅ Phase 2
 ├── test_websocket_manager.py   # WebSocket streaming, pings & fallback tests ✅ Phase 2

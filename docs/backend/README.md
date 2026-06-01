@@ -12,15 +12,18 @@
 5. **[Data Contracts](api/data-contracts.md)** — Pydantic DTOs and enums
 6. **[Environment Variables](deployment/environment-variables.md)** — Full config reference
 
-## Current Phase 3A Scope
+## Current Feature Scope
 
-Phase 3A adds only in-memory bot simulation and deterministic agent-facing APIs:
+The active backend now includes:
 
-- Bot Engine: trailing stop and OCO simulation alerts only.
+- Bot Engine: trailing stop and OCO simulations with optional Binance Testnet order execution.
+- Background tick evaluation from WebSocketManager listeners.
+- Binance Sandbox: Testnet-only candles, balances, and Spot Market or Limit orders.
+- LLM usage logging: request-scoped token and cost rows in `llm_token_logs`.
 - Monitor Agent API: deterministic simulation status, recent alerts, and component health only.
 - Tutor Agent API: rule-based explanations only.
 
-Phase 3A does not add real LLM provider integration, LangChain, LangGraph, Groq, real order execution, credential decryption, or database migrations.
+Live trading remains disabled by default and is not unlocked by sandbox features.
 
 ## Feature Documentation Map
 
@@ -28,12 +31,12 @@ Phase 3A does not add real LLM provider integration, LangChain, LangGraph, Groq,
 | --- | --- | --- |
 | FastAPI Core | [Architecture Overview](architecture/overview.md), [API Endpoints](api/endpoints.md) | Migrated |
 | Supabase Auth / IAM | [Auth & IAM](services/auth-iam.md) | New |
-| Database / Supabase | [Database Design](architecture/database-design.md) | Current Phase 1-2 schema plus Phase 3A no-migration boundary |
+| Database / Supabase | [Database Design](architecture/database-design.md) | Current schema plus provider purge and token log migration |
 | ML Models | [ML Models](architecture/ml-models.md) | Future/planned models; Phase 3A deterministic only |
 | Data Contracts / DTOs | [Data Contracts](api/data-contracts.md) | Current Phase 3A DTOs plus future contracts quarantined |
-| LLM Provider Chain | [LLM Providers](api/llm-providers.md) | Future/planned; out of scope for Phase 3A |
+| LLM Usage Logging | [LLM Providers](api/llm-providers.md) | Token usage logging and privacy contract |
 | WebSocket Streaming | [WebSocket](api/websocket.md) | New |
-| Bot Engine | [Bot Engine](services/bot-engine.md) | Phase 3A simulation-only |
+| Bot Engine | [Bot Engine](services/bot-engine.md) | Background evaluation and optional sandbox execution |
 | Order Execution | [Order Execution](services/order-execution.md) | Future/planned; out of scope for Phase 3A |
 | Exchange Connectors | [Connectors](services/connectors.md) | New |
 | Binance Sandbox | [Binance Sandbox](services/binance-sandbox.md) | Testnet-only sandbox |
@@ -56,7 +59,14 @@ Phase 3A does not add real LLM provider integration, LangChain, LangGraph, Groq,
 
 > **⚠️ Live trading is DISABLED by default** (`LIVE_TRADING_ENABLED=false`).
 > See [Order Execution](services/order-execution.md) for the full guard chain required to enable live trading.
-> Phase 3A does not execute orders and does not decrypt exchange credentials.
+> Sandbox execution uses Binance Spot Testnet only and does not permit live trading.
+
+## Validation
+
+```bash
+python -m pytest src/apps/tests/ -v
+python -m pytest src/apps/tests/security/test_secret_hygiene.py -v
+```
 
 ## Constitution Gates
 

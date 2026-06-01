@@ -172,6 +172,22 @@ async def test_place_market_order_uses_virtual_funds_and_idempotency():
 
 
 @pytest.mark.asyncio
+async def test_create_sandbox_order_is_canonical_order_gateway():
+    client = FakeBinanceSandboxClient()
+    body = SandboxOrderRequest(
+        symbol="BTCUSDT",
+        side="SELL",
+        type="MARKET",
+        quantity="0.001",
+        client_order_id="bot-trigger-1",
+    )
+    order = await _service(client).create_sandbox_order(USER_A_ID, body)
+    assert order.client_order_id == "bot-trigger-1"
+    assert order.source == "binance_testnet"
+    assert client.created_orders[0]["side"] == "SELL"
+
+
+@pytest.mark.asyncio
 async def test_place_limit_order_maps_payload():
     client = FakeBinanceSandboxClient()
     body = SandboxOrderRequest(

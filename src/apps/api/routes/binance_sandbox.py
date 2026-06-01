@@ -67,7 +67,7 @@ def _validation_details(exc: ValidationError) -> dict[str, Any]:
     summary="Get Binance Testnet candles",
     description=(
         "Returns normalized historical candles from Binance Testnet only. "
-        "This endpoint cannot route to live Binance or VN Direct."
+        "This endpoint cannot route to live Binance or unsupported legacy providers."
     ),
     responses={
         422: {"model": ApiError, "description": "Validation or unsupported symbol"},
@@ -166,6 +166,6 @@ async def post_order(
 ):
     """Place a sandbox-only Market or Limit order."""
     try:
-        return await service.place_order(user_id, body)
+        return await service.create_sandbox_order(user_id, body)
     except SandboxServiceError as exc:
         return _service_error(exc)

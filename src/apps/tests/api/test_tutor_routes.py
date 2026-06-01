@@ -79,8 +79,8 @@ async def test_explain_limitations_200(async_client, auth_headers):
 
     assert response.status_code == 200
     explanation = response.json()["explanation"].lower()
-    assert "simulation" in explanation
-    assert "no real orders" in explanation
+    assert "simulations" in explanation
+    assert "binance testnet" in explanation
     assert "in-memory" in explanation
 
 

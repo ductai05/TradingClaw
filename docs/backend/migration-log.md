@@ -21,7 +21,7 @@
 | 2026-05-23 | — | `docs/backend/services/auth-iam.md` | NEW | Supabase Auth/IAM integration guide |
 | 2026-05-23 | — | `docs/backend/services/bot-engine.md` | NEW | SmartOrderEngine documentation |
 | 2026-05-23 | — | `docs/backend/services/order-execution.md` | NEW | Dry-run-first order execution with `LIVE_TRADING_ENABLED=false` default |
-| 2026-05-23 | — | `docs/backend/services/connectors.md` | NEW | Binance/VNDirect connector documentation |
+| 2026-05-23 | - | `docs/backend/services/connectors.md` | NEW | Exchange connector documentation |
 | 2026-05-23 | — | `docs/backend/services/agents/overview.md` | NEW | LangGraph agent architecture overview |
 | 2026-05-23 | — | `docs/backend/services/agents/insight-agent.md` | NEW | Insight Agent (XAI Signal Flow) |
 | 2026-05-23 | — | `docs/backend/services/agents/monitor-agent.md` | NEW | Monitor Agent (news/sentiment/anomaly) |

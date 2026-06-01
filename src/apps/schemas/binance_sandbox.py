@@ -282,12 +282,3 @@ class SandboxOrder(BaseModel):
     source: Literal["binance_testnet"] = BINANCE_TESTNET_SOURCE
     created_at: datetime
 
-
-class LegacyMigrationResponse(BaseModel):
-    """Structured response for retired legacy provider paths."""
-
-    code: str = "provider_retired"
-    message: str
-    provider: str
-    replacement: str
-    source: Literal["binance_testnet"] = BINANCE_TESTNET_SOURCE

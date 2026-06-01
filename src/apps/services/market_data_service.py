@@ -1,8 +1,4 @@
-"""Market data service — dispatches to exchange connectors (Phase 2).
-
-The service does NOT catch connector exceptions; they propagate to the
-route handlers which translate them into HTTP status codes.
-"""
+"""Market data service that dispatches to exchange connectors."""
 
 from __future__ import annotations
 
@@ -24,19 +20,23 @@ class MarketDataService:
         self._binance_sandbox_service = binance_sandbox_service
 
     async def get_assets(self, provider: str) -> list[Asset]:
-        if provider.lower() in {"binance", "vndirect"}:
+        if provider.lower() == "binance":
             raise NotSupported(provider=provider.lower(), operation="legacy assets")
         client = self._registry.get(provider)
         return await client.get_assets()
 
     async def get_ticker(self, provider: str, symbol: str) -> Ticker:
-        if provider.lower() in {"binance", "vndirect"}:
+        if provider.lower() == "binance":
             raise NotSupported(provider=provider.lower(), operation="legacy ticker")
         client = self._registry.get(provider)
         return await client.get_ticker(symbol)
 
     async def get_ohlcv(
-        self, provider: str, symbol: str, interval: str = "1h", limit: int = 24
+        self,
+        provider: str,
+        symbol: str,
+        interval: str = "1h",
+        limit: int = 24,
     ) -> list[OHLCV]:
         if provider.lower() == "binance" and self._binance_sandbox_service is not None:
             response = await self._binance_sandbox_service.get_candles(
@@ -57,7 +57,5 @@ class MarketDataService:
                 )
                 for candle in response.candles
             ]
-        if provider.lower() == "vndirect":
-            raise NotSupported(provider="vndirect", operation="retired provider")
         client = self._registry.get(provider)
         return await client.get_ohlcv(symbol, interval=interval, limit=limit)

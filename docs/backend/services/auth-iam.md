@@ -46,6 +46,18 @@ The backend uses the **service role key** for server-side operations, always fil
 - API keys accepted as Pydantic `SecretStr`, encrypted before persistence
 - Masked in all response schemas (only `key_label` and metadata visible)
 - Credential metadata includes audit trail entries
+- Triggered bot execution may decrypt only `binance_testnet` credentials inside
+  the sandbox service boundary. Bot services never read raw credential values.
+
+## Sandbox Execution Boundary
+
+- Bot trigger handling delegates to `BinanceSandboxService.create_sandbox_order()`.
+- The sandbox service constructs the guarded Testnet client and validates
+  `BINANCE_TESTNET_BASE_URL` before outbound calls.
+- `LIVE_TRADING_ENABLED=true` is not treated as permission to use live order
+  paths.
+- Missing credentials, provider failures, and replayed ticks are recorded as
+  sandbox execution states without falling back to live trading.
 
 ## Agent Ingestion Auth
 

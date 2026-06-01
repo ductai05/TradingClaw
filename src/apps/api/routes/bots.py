@@ -34,10 +34,15 @@ def _get_store(request: Request) -> SimulationStore:
 )
 async def create_simulation(
     body: SimulationCreate,
+    request: Request,
     user_id: UUID = Depends(get_current_user),
     store: SimulationStore = Depends(_get_store),
 ) -> SimulationResponse:
-    return store.create(user_id, body)
+    simulation = store.create(user_id, body)
+    evaluator = getattr(request.app.state, "bot_tick_evaluator", None)
+    if evaluator is not None:
+        evaluator.register_symbol(simulation.symbol)
+    return simulation
 
 
 @router.get("/simulations/{simulation_id}", response_model=SimulationResponse)
@@ -56,24 +61,40 @@ async def get_simulation(
 async def process_tick(
     simulation_id: UUID,
     body: TickInput,
+    request: Request,
     user_id: UUID = Depends(get_current_user),
     store: SimulationStore = Depends(_get_store),
 ) -> TickResponse:
     try:
-        return store.process_tick(user_id, simulation_id, body)
+        response = await store.process_tick_with_execution(
+            user_id,
+            simulation_id,
+            body,
+            getattr(request.app.state, "binance_sandbox_service", None),
+        )
     except SimulationNotFoundError:
         raise HTTPException(status_code=404, detail="Simulation not found")
+    evaluator = getattr(request.app.state, "bot_tick_evaluator", None)
+    if evaluator is not None and not store.has_running_symbol(body.symbol):
+        evaluator.unregister_symbol(body.symbol)
+    return response
 
 
 @router.post("/simulations/{simulation_id}/stop", response_model=StopResponse)
 async def stop_simulation(
     simulation_id: UUID,
+    request: Request,
     user_id: UUID = Depends(get_current_user),
     store: SimulationStore = Depends(_get_store),
 ) -> StopResponse:
     try:
-        return store.stop(user_id, simulation_id)
+        response = store.stop(user_id, simulation_id)
     except SimulationNotFoundError:
         raise HTTPException(status_code=404, detail="Simulation not found")
     except TerminalStateError:
         raise HTTPException(status_code=409, detail="Simulation is already terminal")
+    evaluator = getattr(request.app.state, "bot_tick_evaluator", None)
+    simulation = store.get(user_id, simulation_id)
+    if evaluator is not None and simulation is not None:
+        evaluator.unregister_symbol(simulation.symbol)
+    return response

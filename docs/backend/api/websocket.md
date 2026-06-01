@@ -1,35 +1,34 @@
-# WebSocket Streaming — TradingClaw Backend
+# WebSocket Streaming
 
-## Purpose
+## Endpoint
 
-Real-time market data streaming via WebSocket, providing normalized ticker and kline payloads to the frontend with automatic reconnection and polling fallback.
-
-## Connection Lifecycle
-
-```
-Client → WS /ws/market/{symbol} → Server
-         ↓
-    Connection established
-         ↓
-    Normalized ticker payloads streamed
-         ↓
-    On disconnect: auto-reconnect within 5s
-         ↓
-    On provider failure: fall back to HTTPS polling within 30s
-```
-
-### Endpoint
-
-```
+```text
 WS /ws/market/{symbol}
 ```
 
-- **Auth**: Public (no JWT required for market data)
-- **Symbol**: Exchange symbol (e.g., `BTCUSDT`)
+The market WebSocket is public and streams normalized Binance Testnet ticker
+payloads to connected clients.
 
-## Message Format
+## Backend Tick Listeners
 
-Each message is a JSON object with normalized ticker data:
+`WebSocketManager` also supports backend listeners:
+
+```python
+manager.add_tick_listener(listener)
+manager.remove_tick_listener(listener)
+```
+
+Listeners receive normalized tick dictionaries after client broadcast. Listener
+failures are logged and must not disconnect frontend WebSocket clients.
+
+## Bot Engine Integration
+
+The background bot evaluator registers active symbols with the WebSocket
+manager. This keeps upstream symbol streams active even when no frontend client
+is connected. Incoming ticks are queued asynchronously and evaluated without
+requiring manual REST tick injection.
+
+## Message Shape
 
 ```json
 {
@@ -40,44 +39,19 @@ Each message is a JSON object with normalized ticker data:
   "change_24h_pct": "2.34",
   "high_24h": "68000.00",
   "low_24h": "65000.00",
-  "timestamp": "2026-05-23T06:00:00Z"
+  "timestamp": "2026-06-01T00:00:00Z"
 }
 ```
-
-## Reconnection Behavior
-
-| Scenario | Action | Timeout |
-| --- | --- | --- |
-| WebSocket disconnected | Auto-reconnect attempt | 5 seconds |
-| Provider connection failure | Retry with exponential backoff | Up to 30 seconds |
-| All providers down | Fall back to HTTPS polling | Immediate |
-| HTTPS polling failure | Return cached last-known data | N/A |
-
-## Error Handling
-
-- Provider failures are logged to `system_logs` with `service: "websocket_manager"`
-- Client receives a `{"type": "error", "message": "..."}` frame on transient errors
-- Connection is kept alive with ping/pong frames every 30 seconds
 
 ## Configuration
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `WS_PING_INTERVAL` | 30s | Ping frame interval |
-| `WS_RECONNECT_DELAY` | 5s | Delay before reconnection attempt |
-| `WS_POLLING_FALLBACK_TIMEOUT` | 30s | Time before switching to polling |
+| `WS_PING_INTERVAL` | `30` | Ping frame interval in seconds |
+| `WS_RECONNECT_DELAY` | `5` | Delay before reconnect attempts |
+| `WS_POLLING_FALLBACK_TIMEOUT` | `30` | Fallback threshold |
 
-Related NFRs: NFR-P-04 (chart latency <1s), NFR-A-05 (WebSocket availability).
+## Tests
 
-## Unit Test References
-
-- `src/apps/tests/test_websocket_manager.py`
-- `src/apps/tests/test_websocket_fallback.py`
-
-## Demo Procedure
-
-1. Start the backend
-2. Connect to `ws://localhost:8000/ws/market/BTCUSDT` using a WebSocket client
-3. Observe normalized ticker payloads streaming in real-time
-4. Disconnect the Binance mock → verify auto-reconnect within 5s
-5. Kill all providers → verify fallback to polling with cached data
+- `src/apps/tests/services/test_websocket_manager.py`
+- `src/apps/tests/services/test_bot_tick_evaluator.py`

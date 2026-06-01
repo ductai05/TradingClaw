@@ -71,10 +71,10 @@ class TutorService:
         return TutorExplanation(
             topic="limitations",
             explanation=(
-                "Phase 3A is simulation only: no real orders are placed. Simulation "
-                "state is in-memory, so it is lost on backend restart. Ticks are manual "
-                "REST inputs for testing and education, and alerts are not exchange "
-                "instructions."
+                "Bot simulations remain in-memory and are lost on backend restart. "
+                "When sandbox execution is enabled, triggered alerts may submit "
+                "Binance Testnet Spot orders through the sandbox service only. Live "
+                "trading, margin, futures, withdrawals, and leverage remain unavailable."
             ),
         )
 

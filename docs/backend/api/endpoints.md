@@ -18,7 +18,7 @@ Phase 3A `/bots`, `/monitor/status`, `/monitor/alerts`, and `/tutor/explain` end
 - `src/apps/schemas/`: Pydantic request/response contracts.
 - `src/apps/services/`: business rules and user ownership enforcement.
 - `src/apps/repositories/`: Supabase PostgreSQL access wrappers.
-- `src/apps/external/`: `IExchangeClient` protocol plus Binance and VNDirect polling clients.
+- `src/apps/external/`: exchange client wrappers, including the Binance Testnet sandbox client.
 - `src/apps/tests/`: offline unit/API tests with fake repositories and clients.
 - `src/db/`: SQL table definitions, indexes, grants, and RLS policies.
 
@@ -33,7 +33,7 @@ Phase 3A `/bots`, `/monitor/status`, `/monitor/alerts`, and `/tutor/explain` end
 | `DELETE /api/v1/profiles/me` | Supabase JWT | Delete current user's profile. | ✅ Phase 1 |
 | `GET /api/v1/credentials` | Supabase JWT | List saved exchanges without secret material. | ✅ Phase 1 |
 | `GET /api/v1/credentials/{exchange_name}` | Supabase JWT | Read masked exchange credential metadata. | ✅ Phase 1 |
-| `PUT /api/v1/credentials/{exchange_name}` | Supabase JWT | Save or rotate Binance/VNDirect API keys. | ✅ Phase 1 |
+| `PUT /api/v1/credentials/{exchange_name}` | Supabase JWT | Save or rotate active Binance credential namespaces. | ✅ Phase 1 |
 | `POST /api/v1/credentials/{exchange_name}/verify` | Supabase JWT | Verify provider permissions and reject withdrawal-capable usage. | 🔜 Phase 2 |
 | `DELETE /api/v1/credentials/{exchange_name}` | Supabase JWT | Delete exchange credentials. | ✅ Phase 1 |
 | `GET /api/v1/candles` | Public | Fetch normalized Binance Testnet candles only. | Binance sandbox |
@@ -68,7 +68,7 @@ Phase 3A `/bots`, `/monitor/status`, `/monitor/alerts`, and `/tutor/explain` end
 | `GET /api/v1/llm-usage/me/summary` | Supabase JWT | Summarize current user's quota usage. | 🔜 Phase 2 |
 | `GET /api/v1/llm-usage/admin/summary` | Admin JWT | Summarize all usage. | 🔜 Phase 2 |
 
-Binance sandbox routes are Testnet-only. `LIVE_TRADING_ENABLED=true` does not unlock live trading for these routes. Legacy VNDirect market-data paths return a retired-provider response for this feature, and legacy Binance OHLCV delegates to the sandbox candle service.
+Binance sandbox routes are Testnet-only. `LIVE_TRADING_ENABLED=true` does not unlock live trading for these routes. Unsupported legacy provider values fail validation before service dispatch, and legacy Binance OHLCV delegates to the sandbox candle service.
 
 Phase 3A `/bots`, `/monitor/status`, `/monitor/alerts`, and `/tutor/explain` endpoints are simulation-only. They must not be implemented by reusing persisted smart-order execution, order placement, LLM provider, LangGraph, or BE-6.5 behavior.
 
@@ -120,7 +120,6 @@ LLM token/cost tracking is future/planned context for later phases. Phase 3A doe
 | `CREDENTIAL_ENCRYPTION_KEY` | Fernet key for exchange credential encryption. |
 | `AGENT_INGEST_API_KEY` | Shared secret for legacy/planned agent result ingestion; not required by Phase 3A Monitor/Tutor. |
 | `BINANCE_BASE_URL` | Binance static/polling API base URL. |
-| `VNDIRECT_BASE_URL` | VNDirect static/polling API base URL. |
 
 ## Security Decisions
 

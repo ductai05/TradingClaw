@@ -36,8 +36,8 @@ The backend follows a service-oriented FastAPI architecture with four layers.
 
 - **Trader / Admin UI**: Frontend clients call HTTP and WebSocket APIs. Phase 3A does not require frontend changes.
 - **Supabase Auth / PostgreSQL**: Provides JWT identity and existing Phase 1-2 persistence.
-- **Market Data APIs**: Binance and VNDirect are used by existing market data services. Phase 3A bot simulation does not automatically consume WebSocket ticks.
-- **Future LLM Providers**: Groq, OpenRouter, Gemini, OpenAI, and similar providers are future/planned architecture only. They are not current Phase 3A dependencies.
+- **Market Data APIs**: Binance Testnet services provide active market data and sandbox order boundaries. The bot engine consumes WebSocket ticks through a background evaluator.
+- **LLM Usage Logging**: Provider adapters report prompt and completion token counts to request-scoped middleware. The database stores token metadata and cost only, never prompt or completion text.
 
 ### 2.2 API Layer
 

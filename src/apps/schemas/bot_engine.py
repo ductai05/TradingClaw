@@ -10,6 +10,8 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from src.apps.schemas.binance_sandbox import OrderSide, SandboxOrderType, TimeInForce
+
 
 class SimulationType(str, Enum):
     """Supported in-memory simulation types."""
@@ -26,12 +28,32 @@ class SimulationStatus(str, Enum):
     STOPPED = "STOPPED"
 
 
+class OrderExecutionStatus(str, Enum):
+    """Sandbox order submission lifecycle."""
+
+    SUBMITTED = "SUBMITTED"
+    FAILED = "FAILED"
+    BLOCKED = "BLOCKED"
+
+
 class AlertType(str, Enum):
     """Simulation alert event types."""
 
     TRAILING_STOP_TRIGGERED = "trailing_stop_triggered"
     TAKE_PROFIT_TRIGGERED = "take_profit_triggered"
     STOP_LOSS_TRIGGERED = "stop_loss_triggered"
+
+
+class BotEvaluatorHealth(BaseModel):
+    """Runtime health for the background tick evaluator."""
+
+    running: bool
+    queue_size: int
+    queue_capacity: int
+    active_symbols: list[str]
+    processed_ticks: int
+    dropped_ticks: int
+    invalid_ticks: int
 
 
 def _parse_decimal(value: str) -> Decimal:
@@ -140,6 +162,62 @@ class OCOState(BaseModel):
     triggered_side: str | None = None
 
 
+class SandboxExecutionIntent(BaseModel):
+    """Optional sandbox order intent attached to a simulation."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = False
+    side: OrderSide | None = None
+    type: SandboxOrderType | None = None
+    quantity: str | None = None
+    quote_order_qty: str | None = None
+    price: str | None = None
+    time_in_force: TimeInForce | None = None
+
+    @field_validator("quantity", "quote_order_qty", "price")
+    @classmethod
+    def _positive_decimal(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return _validate_positive_price(value)
+
+    @model_validator(mode="after")
+    def _valid_order_shape(self) -> "SandboxExecutionIntent":
+        if not self.enabled:
+            return self
+        if self.side is None or self.type is None:
+            raise ValueError("enabled execution requires side and type")
+        if self.type is SandboxOrderType.MARKET:
+            if bool(self.quantity) == bool(self.quote_order_qty):
+                raise ValueError(
+                    "market execution requires exactly one of quantity or quote_order_qty"
+                )
+            if self.price is not None or self.time_in_force is not None:
+                raise ValueError("market execution must not include price or time_in_force")
+        if self.type is SandboxOrderType.LIMIT:
+            if not self.quantity or not self.price or self.time_in_force is None:
+                raise ValueError(
+                    "limit execution requires quantity, price, and time_in_force"
+                )
+            if self.quote_order_qty is not None:
+                raise ValueError("limit execution must not include quote_order_qty")
+        return self
+
+
+class OrderExecution(BaseModel):
+    """Sandbox order result associated with a triggered simulation."""
+
+    status: OrderExecutionStatus
+    idempotency_key: str
+    sandbox_order_id: str | None = None
+    client_order_id: str
+    failure_code: str | None = None
+    failure_message: str | None = None
+    triggered_leg: str
+    updated_at: datetime
+
+
 RuntimeState = TrailingStopState | OCOState
 SimulationConfig = TrailingStopConfig | OCOConfig
 
@@ -152,6 +230,9 @@ class SimulationCreate(BaseModel):
     simulation_type: SimulationType
     symbol: str
     config: SimulationConfig
+    execution_intent: SandboxExecutionIntent = Field(
+        default_factory=SandboxExecutionIntent
+    )
 
     @field_validator("symbol")
     @classmethod
@@ -185,7 +266,12 @@ class SimulationResponse(BaseModel):
     config: SimulationConfig
     status: SimulationStatus
     runtime_state: RuntimeState
+    execution_intent: SandboxExecutionIntent = Field(
+        default_factory=SandboxExecutionIntent
+    )
+    order_execution: OrderExecution | None = None
     alerts: list[Alert] = Field(default_factory=list)
+    last_tick_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -198,6 +284,7 @@ class TickResponse(BaseModel):
     runtime_state: RuntimeState
     alert: Alert | None = None
     tick_processed: bool
+    order_execution: OrderExecution | None = None
 
 
 class StopResponse(BaseModel):

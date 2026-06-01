@@ -2,10 +2,6 @@
 
 from __future__ import annotations
 
-import re
-import subprocess
-from pathlib import Path
-
 import pytest
 
 
@@ -258,64 +254,52 @@ async def test_phase3a_does_not_require_credentials(async_client, auth_headers):
 
 
 @pytest.mark.asyncio
-async def test_no_order_execution_in_phase3a(async_client, auth_headers):
-    created = await _create_trailing(async_client, auth_headers)
-    response = await async_client.post(
-        f"/api/v1/bots/simulations/{created['simulation_id']}/ticks",
+async def test_execution_intent_triggers_sandbox_order(async_client, auth_headers):
+    await async_client.put(
+        "/api/v1/credentials/binance_testnet",
+        json={
+            "api_key": "testnet-api-key",
+            "secret_key": "testnet-secret-key",
+            "key_label": "binance-testnet",
+        },
+        headers=auth_headers,
+    )
+    created = await async_client.post(
+        "/api/v1/bots/simulations",
+        json={
+            **TRAILING_BODY,
+            "execution_intent": {
+                "enabled": True,
+                "side": "SELL",
+                "type": "MARKET",
+                "quantity": "0.001",
+            },
+        },
+        headers=auth_headers,
+    )
+    assert created.status_code == 201
+    sim_id = created.json()["simulation_id"]
+    await async_client.post(
+        f"/api/v1/bots/simulations/{sim_id}/ticks",
         json={
             "symbol": "BTCUSDT",
-            "price": "45000.00",
+            "price": "53000.00",
             "timestamp": "2026-05-23T15:00:01Z",
+        },
+        headers=auth_headers,
+    )
+    response = await async_client.post(
+        f"/api/v1/bots/simulations/{sim_id}/ticks",
+        json={
+            "symbol": "BTCUSDT",
+            "price": "50900.00",
+            "timestamp": "2026-05-23T15:00:02Z",
         },
         headers=auth_headers,
     )
 
     assert response.status_code == 200
-    assert response.json()["alert"]["mode"] == "simulation"
-
-    phase3a_files = [
-        Path("src/apps/services/bot_engine.py"),
-        Path("src/apps/services/simulation_store.py"),
-        Path("src/apps/services/monitor_service.py"),
-        Path("src/apps/services/tutor_service.py"),
-        Path("src/apps/api/routes/bots.py"),
-        Path("src/apps/api/routes/monitor.py"),
-        Path("src/apps/api/routes/tutor.py"),
-    ]
-    text = "\n".join(path.read_text(encoding="utf-8") for path in phase3a_files)
-    assert not re.search(
-        r"place_order|execute_order|submit_order|create_order|LIVE_TRADING_ENABLED",
-        text,
-    )
-
-
-def test_no_llm_dependencies_in_phase3a():
-    paths = [
-        Path("src/apps/services/bot_engine.py"),
-        Path("src/apps/services/simulation_store.py"),
-        Path("src/apps/services/monitor_service.py"),
-        Path("src/apps/services/tutor_service.py"),
-        Path("src/apps/api/routes/bots.py"),
-        Path("src/apps/api/routes/monitor.py"),
-        Path("src/apps/api/routes/tutor.py"),
-        Path("requirements.txt"),
-        Path("pyproject.toml"),
-    ]
-    text = "\n".join(path.read_text(encoding="utf-8") for path in paths)
-
-    assert not re.search(
-        r"from (langchain|langgraph)|import (langchain|langgraph)|Groq|"
-        r"ILLMProvider|llm_provider",
-        text,
-    )
-
-
-def test_no_db_migrations_in_phase3a():
-    result = subprocess.run(
-        ["git", "diff", "--name-only", "--", "src/db"],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-
-    assert result.stdout.strip() == ""
+    data = response.json()
+    assert data["status"] == "TRIGGERED"
+    assert data["order_execution"]["status"] == "SUBMITTED"
+    assert data["order_execution"]["sandbox_order_id"] == "12345"

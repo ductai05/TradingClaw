@@ -1,7 +1,7 @@
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan:
-specs/006-binance-sandbox-migration/plan.md
+specs/007-vndirect-retirement-bot-engine-completion/plan.md
 <!-- SPECKIT END -->
 
 ## Source of Truth

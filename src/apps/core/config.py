@@ -48,13 +48,17 @@ class Settings(BaseSettings):
     # ── Exchange Connectors ──────────────────────────────────────────
     BINANCE_BASE_URL: str = DEFAULT_BINANCE_TESTNET_BASE_URL
     BINANCE_TESTNET_BASE_URL: str = DEFAULT_BINANCE_TESTNET_BASE_URL
-    VNDIRECT_BASE_URL: str = "https://finfo-api.vndirect.com.vn"
     BINANCE_WS_URL: str = "wss://stream.testnet.binance.vision:9443"
 
     # ── WebSocket Manager ────────────────────────────────────────────
     WS_PING_INTERVAL: int = 30      # seconds between keepalive pings
     WS_RECONNECT_DELAY: int = 5     # seconds before reconnect attempt
     WS_POLLING_FALLBACK_TIMEOUT: int = 30  # seconds before switching to polling
+
+    # LLM usage logging
+    LLM_USAGE_LOGGING_ENABLED: bool = True
+    LLM_DEFAULT_INPUT_COST_PER_1M: str = "0"
+    LLM_DEFAULT_OUTPUT_COST_PER_1M: str = "0"
 
     # ── Helpers ──────────────────────────────────────────────────────
     @property

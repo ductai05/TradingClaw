@@ -35,6 +35,7 @@ class MonitorService:
     def _component_health(self) -> dict[str, str]:
         return {
             "bot_engine": "healthy" if hasattr(self._app_state, "simulation_store") else "unavailable",
+            "bot_tick_evaluator": "healthy" if hasattr(self._app_state, "bot_tick_evaluator") else "unavailable",
             "websocket_manager": "healthy" if hasattr(self._app_state, "ws_manager") else "unavailable",
             "market_data_service": "healthy" if hasattr(self._app_state, "market_data_service") else "unavailable",
             "backend": "healthy",

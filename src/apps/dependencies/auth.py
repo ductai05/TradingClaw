@@ -6,7 +6,7 @@ import logging
 from uuid import UUID
 
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
 from src.apps.core.config import Settings, get_settings
@@ -17,6 +17,7 @@ security_scheme = HTTPBearer(auto_error=True)
 
 
 async def get_current_user(
+    request: Request,
     token_credentials: HTTPAuthorizationCredentials = Depends(security_scheme),
     settings: Settings = Depends(get_settings),
 ) -> UUID:
@@ -80,7 +81,9 @@ async def get_current_user(
         if sub is None:
             raise credentials_exception
 
-        return UUID(sub)
+        user_id = UUID(sub)
+        request.state.user_id = user_id
+        return user_id
 
     except jwt.ExpiredSignatureError:
         raise HTTPException(

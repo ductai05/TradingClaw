@@ -14,37 +14,41 @@
 - **[Story]**: Which user story this task belongs to (US1, US2, US3, US4)
 - Exact file paths in every task
 
+## Audit Verification
+
+Audit completed on 2026-06-01 by feature 008. Detailed evidence is recorded in `specs/008-audit-backlog-consolidation/audit-results.md`. Tasks are checked when the current codebase contains the expected implementation, a relocated equivalent, or an accepted supersession from Spec 007. VNDirect-specific work is closed by supersession because Spec 007 retired active VNDirect provider support.
+
 ---
 
 ## Phase 1: Setup
 
 **Purpose**: Project structure, shared schemas, configuration, and error types.
 
-- [ ] T001 Extend Settings class with exchange and WebSocket env vars in `src/apps/core/config.py`
+- [x] T001 Extend Settings class with exchange and WebSocket env vars in `src/apps/core/config.py`
   - **Target**: `src/apps/core/config.py`
   - **Expected output**: 6 new fields: `BINANCE_BASE_URL`, `VNDIRECT_BASE_URL`, `BINANCE_WS_URL`, `WS_PING_INTERVAL`, `WS_RECONNECT_DELAY`, `WS_POLLING_FALLBACK_TIMEOUT` with defaults
   - **Test**: Existing Phase 1 tests still pass; new fields have correct defaults
   - **Docs**: N/A (docs updated in Polish phase)
 
-- [ ] T002 [P] Create market data Pydantic schemas in `src/apps/schemas/market_data.py`
+- [x] T002 [P] Create market data Pydantic schemas in `src/apps/schemas/market_data.py`
   - **Target**: `src/apps/schemas/market_data.py` (NEW)
   - **Expected output**: Three models: `Asset(symbol, base_asset, quote_asset, provider)`, `Ticker(symbol, provider, price, volume_24h, change_24h_pct, high_24h, low_24h, timestamp)`, `OHLCV(symbol, provider, timestamp, open, high, low, close, volume)` — all price fields as `str`
   - **Test**: Models can be instantiated with sample data; JSON serialization preserves string types
   - **Docs**: N/A
 
-- [ ] T003 [P] Create external package init and error types in `src/apps/external/__init__.py` and `src/apps/external/errors.py`
+- [x] T003 [P] Create external package init and error types in `src/apps/external/__init__.py` and `src/apps/external/errors.py`
   - **Target**: `src/apps/external/__init__.py` (NEW), `src/apps/external/errors.py` (NEW)
   - **Expected output**: Four exception classes: `ProviderNotFound`, `SymbolNotFound`, `NotSupported`, `ProviderUnavailable` — all extending `Exception`
   - **Test**: Exceptions can be raised and caught
   - **Docs**: N/A
 
-- [ ] T004 [P] Create exchange client protocol interface in `src/apps/external/interface.py`
+- [x] T004 [P] Create exchange client protocol interface in `src/apps/external/interface.py`
   - **Target**: `src/apps/external/interface.py` (NEW)
   - **Expected output**: `IExchangeClient(Protocol)` with three async methods: `get_assets() -> list[Asset]`, `get_ticker(symbol: str) -> Ticker`, `get_ohlcv(symbol: str, interval: str, limit: int) -> list[OHLCV]`
   - **Test**: A class implementing all three methods satisfies `isinstance` check (structural subtyping)
   - **Docs**: N/A
 
-- [ ] T005 Create connector registry in `src/apps/external/registry.py`
+- [x] T005 Create connector registry in `src/apps/external/registry.py`
   - **Target**: `src/apps/external/registry.py` (NEW)
   - **Expected output**: `ConnectorRegistry` class with `register(provider, client)`, `get(provider) -> IExchangeClient` (raises `ProviderNotFound`), `providers() -> list[str]`
   - **Test**: Register a fake client, retrieve it by name, unknown name raises `ProviderNotFound`
@@ -62,13 +66,14 @@
 
 ### Tests for Connectors
 
-- [ ] T006 [P] Write Binance client unit tests in `src/apps/tests/test_binance_client.py`
+- [x] T006 [P] Write Binance client unit tests in `src/apps/tests/test_binance_client.py`
   - **Target**: `src/apps/tests/test_binance_client.py` (NEW)
   - **Expected output**: 6 tests using `httpx.MockTransport`: `test_get_assets` (parse exchangeInfo), `test_get_ticker` (parse 24hr ticker), `test_get_ticker_unknown_symbol` (400 → SymbolNotFound), `test_get_ohlcv` (parse klines), `test_retry_on_server_error` (500 → retry → success), `test_provider_unavailable_after_retries` (500 × 4 → ProviderUnavailable)
   - **Test**: All tests FAIL before T008 implementation
   - **Docs**: N/A
 
-- [ ] T007 [P] Write VNDirect client unit tests in `src/apps/tests/test_vndirect_client.py`
+- [x] T007 [P] Write VNDirect client unit tests in `src/apps/tests/test_vndirect_client.py`
+  - **Audit supersession**: Spec 007 retired active VNDirect provider support. Current evidence is provider and credential rejection coverage in `src/apps/tests/api/test_market_data_routes.py` and `src/apps/tests/services/test_credentials.py`; no active `src/apps/tests/test_vndirect_client.py` is expected.
   - **Target**: `src/apps/tests/test_vndirect_client.py` (NEW)
   - **Expected output**: 4 tests using `httpx.MockTransport`: `test_get_assets` (parse stock_prices), `test_get_ticker` (parse single stock), `test_get_ticker_unknown_symbol` (empty data → SymbolNotFound), `test_get_ohlcv_not_supported` (raises NotSupported)
   - **Test**: All tests FAIL before T009 implementation
@@ -76,19 +81,20 @@
 
 ### Implementation for Connectors
 
-- [ ] T008 Implement Binance REST connector in `src/apps/external/binance_client.py`
+- [x] T008 Implement Binance REST connector in `src/apps/external/binance_client.py`
   - **Target**: `src/apps/external/binance_client.py` (NEW)
   - **Expected output**: `BinanceClient` class accepting `httpx.AsyncClient` + `base_url`. Implements `get_assets()` (GET /api/v3/exchangeInfo), `get_ticker(symbol)` (GET /api/v3/ticker/24hr), `get_ohlcv(symbol, interval, limit)` (GET /api/v3/klines). Retry wrapper (3 retries, exp backoff). Raises `SymbolNotFound` on 400, `ProviderUnavailable` after retries.
   - **Test**: T006 tests pass (6/6)
   - **Docs**: N/A
 
-- [ ] T009 Implement VNDirect REST connector in `src/apps/external/vndirect_client.py`
+- [x] T009 Implement VNDirect REST connector in `src/apps/external/vndirect_client.py`
+  - **Audit supersession**: Spec 007 retired active VNDirect provider support. Current evidence is absence of `src/apps/external/vndirect_client.py`, rejection coverage for `provider="vndirect"`, and migration `src/db/004_vndirect_purge_and_llm_token_logs.sql`.
   - **Target**: `src/apps/external/vndirect_client.py` (NEW)
   - **Expected output**: `VNDirectClient` class accepting `httpx.AsyncClient` + `base_url`. Implements `get_assets()` (GET /v4/stock_prices), `get_ticker(symbol)` (GET /v4/stock_prices?q=code:{symbol}). `get_ohlcv()` raises `NotSupported`. Retry wrapper. Raises `SymbolNotFound` on empty data.
   - **Test**: T007 tests pass (4/4)
   - **Docs**: N/A
 
-- [ ] T010 Add FakeExchangeClient and test fixtures in `src/apps/tests/conftest.py`
+- [x] T010 Add FakeExchangeClient and test fixtures in `src/apps/tests/conftest.py`
   - **Target**: `src/apps/tests/conftest.py` (MODIFY)
   - **Expected output**: `FakeExchangeClient` class implementing `IExchangeClient` with canned Asset/Ticker/OHLCV data. `fake_registry` fixture returning `ConnectorRegistry` with the fake client registered as `"fake"`. All existing Phase 1 fixtures remain unchanged.
   - **Test**: Existing 35 Phase 1 tests still pass
@@ -106,13 +112,13 @@
 
 ### Tests for User Story 1
 
-- [ ] T011 [P] [US1] Write market data service tests in `src/apps/tests/test_market_data_service.py`
+- [x] T011 [P] [US1] Write market data service tests in `src/apps/tests/test_market_data_service.py`
   - **Target**: `src/apps/tests/test_market_data_service.py` (NEW)
   - **Expected output**: 5 tests: `test_dispatch_to_binance`, `test_dispatch_to_vndirect`, `test_unknown_provider` (→ ProviderNotFound), `test_not_supported_translation` (→ NotSupported), `test_provider_unavailable` (→ ProviderUnavailable). All use `FakeExchangeClient` from conftest.
   - **Test**: All FAIL before T013
   - **Docs**: N/A
 
-- [ ] T012 [P] [US1] Write market data route tests in `src/apps/tests/test_market_data_routes.py`
+- [x] T012 [P] [US1] Write market data route tests in `src/apps/tests/test_market_data_routes.py`
   - **Target**: `src/apps/tests/test_market_data_routes.py` (NEW)
   - **Expected output**: 7 tests via ASGI TestClient: `test_get_assets_200`, `test_get_ticker_200`, `test_get_ohlcv_200`, `test_unknown_provider_404`, `test_not_supported_501`, `test_symbol_not_found_404`, `test_provider_unavailable_503`. Service dependency overridden with fake.
   - **Note**: WebSocket invalid-symbol test is in T016 (`test_invalid_symbol_error_frame`) since it tests manager behavior, not REST route behavior.
@@ -121,19 +127,19 @@
 
 ### Implementation for User Story 1
 
-- [ ] T013 [US1] Implement MarketDataService in `src/apps/services/market_data_service.py`
+- [x] T013 [US1] Implement MarketDataService in `src/apps/services/market_data_service.py`
   - **Target**: `src/apps/services/market_data_service.py` (NEW)
   - **Expected output**: `MarketDataService` class accepting `ConnectorRegistry`. Three methods: `get_assets(provider)`, `get_ticker(provider, symbol)`, `get_ohlcv(provider, symbol, interval, limit)`. Dispatches to `registry.get(provider)`. Lets connector exceptions bubble up.
   - **Test**: T011 tests pass (5/5)
   - **Docs**: N/A
 
-- [ ] T014 [US1] Implement market data REST routes in `src/apps/api/routes/market_data.py`
+- [x] T014 [US1] Implement market data REST routes in `src/apps/api/routes/market_data.py`
   - **Target**: `src/apps/api/routes/market_data.py` (NEW)
   - **Expected output**: `APIRouter(prefix="/market-data", tags=["Market Data"])` with 3 endpoints: `GET /{provider}/assets`, `GET /{provider}/ticker/{symbol}`, `GET /{provider}/ohlcv/{symbol}` (query params: `interval`, `limit`). Exception handlers translate `ProviderNotFound` → 404, `SymbolNotFound` → 404, `NotSupported` → 501, `ProviderUnavailable` → 503. Dependency-injects `MarketDataService`.
   - **Test**: T012 tests pass (7/7)
   - **Docs**: N/A
 
-- [ ] T015 [US1] Register market data router in `src/apps/main.py`
+- [x] T015 [US1] Register market data router in `src/apps/main.py`
   - **Target**: `src/apps/main.py` (MODIFY)
   - **Expected output**: Import `market_data_router`. In `create_app()`: create shared `httpx.AsyncClient`, build `ConnectorRegistry` with `BinanceClient` + `VNDirectClient`, store registry on `app.state.registry`. Include `market_data_router` with `prefix=settings.API_PREFIX`. Add shutdown event to close `httpx.AsyncClient`.
   - **Test**: T012 route tests pass end-to-end; health endpoint still returns 200
@@ -151,7 +157,7 @@
 
 ### Tests for User Story 2
 
-- [ ] T016 [P] [US2] Write WebSocket manager unit tests in `src/apps/tests/test_websocket_manager.py`
+- [x] T016 [P] [US2] Write WebSocket manager unit tests in `src/apps/tests/test_websocket_manager.py`
   - **Target**: `src/apps/tests/test_websocket_manager.py` (NEW)
   - **Expected output**: 9 tests (no real WebSocket connections):
     - `test_subscribe_and_broadcast` — client receives tick after subscribe
@@ -169,25 +175,25 @@
 
 ### Implementation for User Story 2
 
-- [ ] T017 [US2] Implement Binance WebSocket upstream client in `src/apps/external/binance_ws.py`
+- [x] T017 [US2] Implement Binance WebSocket upstream client in `src/apps/external/binance_ws.py`
   - **Target**: `src/apps/external/binance_ws.py` (NEW)
   - **Expected output**: Async function/class that connects to `{BINANCE_WS_URL}/ws/{symbol_lower}@ticker`, yields normalized `Ticker` objects, handles reconnection. Accepts a callback for each tick. Symbol converted to lowercase automatically.
   - **Test**: Mocked in WebSocket manager tests (no real Binance WS call)
   - **Docs**: N/A
 
-- [ ] T018 [US2] Implement WebSocketManager in `src/apps/services/websocket_manager.py`
+- [x] T018 [US2] Implement WebSocketManager in `src/apps/services/websocket_manager.py`
   - **Target**: `src/apps/services/websocket_manager.py` (NEW)
   - **Expected output**: `WebSocketManager` class with `subscribe(symbol, ws)`, `unsubscribe(symbol, ws)`, `broadcast(symbol, data)`, `_start_upstream(symbol)`, `_stop_upstream(symbol)`, `_polling_fallback(symbol)`. Uses `asyncio.Task` per symbol. Tracks `_subscriptions: dict[str, set[WebSocket]]` and `_upstream_tasks: dict[str, asyncio.Task]`. Reconnect delay from `Settings.WS_RECONNECT_DELAY`. Polling fallback timeout from `Settings.WS_POLLING_FALLBACK_TIMEOUT`. Ping interval from `Settings.WS_PING_INTERVAL`.
   - **Test**: T016 tests pass (6/6)
   - **Docs**: N/A
 
-- [ ] T019 [US2] Implement WebSocket route in `src/apps/api/routes/ws_market.py`
+- [x] T019 [US2] Implement WebSocket route in `src/apps/api/routes/ws_market.py`
   - **Target**: `src/apps/api/routes/ws_market.py` (NEW)
   - **Expected output**: `APIRouter()` with `@router.websocket("/ws/market/{symbol}")`. Accepts connection, calls `manager.subscribe(symbol, ws)`, keeps alive until disconnect, calls `manager.unsubscribe(symbol, ws)` on disconnect. Sends error frame for invalid symbols. Manager retrieved from `websocket.app.state.ws_manager`.
   - **Test**: WebSocket test via ASGI TestClient (if feasible, else manual verification)
   - **Docs**: N/A
 
-- [ ] T020 [US2] Register WebSocket manager and route in `src/apps/main.py`
+- [x] T020 [US2] Register WebSocket manager and route in `src/apps/main.py`
   - **Target**: `src/apps/main.py` (MODIFY)
   - **Expected output**: Import `ws_market_router` and `WebSocketManager`. In `create_app()`: create `WebSocketManager(settings)`, store on `app.state.ws_manager`. Include `ws_market_router` (no prefix — path is `/ws/market/{symbol}`).
   - **Test**: WebSocket endpoint accepts connections; all previous tests still pass
@@ -203,7 +209,7 @@
 
 **Independent Test**: Create a `FakeExchangeClient` implementing the protocol, register it, and verify all endpoints work with it.
 
-- [ ] T021 [US3] Verify protocol extensibility with a test in `src/apps/tests/test_market_data_service.py`
+- [x] T021 [US3] Verify protocol extensibility with a test in `src/apps/tests/test_market_data_service.py`
   - **Target**: `src/apps/tests/test_market_data_service.py` (MODIFY — add 1 test)
   - **Expected output**: New test `test_new_provider_extensibility` — creates a new class implementing `IExchangeClient`, registers it in the registry as `"test-exchange"`, calls `service.get_ticker("test-exchange", "TEST")`, verifies it returns the expected normalized data. Proves no existing code modification needed.
   - **Test**: Test passes without modifying any connector, service, or route code
@@ -219,7 +225,7 @@
 
 **Independent Test**: Already covered by T011 tests. This phase validates edge cases.
 
-- [ ] T022 [US4] Add edge case tests for dispatching in `src/apps/tests/test_market_data_service.py`
+- [x] T022 [US4] Add edge case tests for dispatching in `src/apps/tests/test_market_data_service.py`
   - **Target**: `src/apps/tests/test_market_data_service.py` (MODIFY — add 2 tests)
   - **Expected output**: `test_ohlcv_with_custom_interval_and_limit` — verifies interval/limit params pass through correctly. `test_empty_assets_returns_empty_list` — verifies connector returning empty list works.
   - **Test**: Both pass
@@ -233,79 +239,79 @@
 
 **Purpose**: Documentation, env updates, demo, and final validation.
 
-- [ ] T023 [P] Update `.env.example` with new env vars
+- [x] T023 [P] Update `.env.example` with new env vars
   - **Target**: `.env.example` (MODIFY)
   - **Expected output**: Add `BINANCE_WS_URL`, `WS_PING_INTERVAL`, `WS_RECONNECT_DELAY`, `WS_POLLING_FALLBACK_TIMEOUT` with defaults
   - **Test**: N/A
   - **Docs**: N/A
 
-- [ ] T024 [P] Update `requirements.txt` comment
+- [x] T024 [P] Update `requirements.txt` comment
   - **Target**: `requirements.txt` (MODIFY)
   - **Expected output**: Change comment from "Phase 1 Dependencies" to "Phase 1+2 Dependencies". No new packages.
   - **Test**: `pip install -r requirements.txt` succeeds
   - **Docs**: N/A
 
-- [ ] T025 [P] Update endpoint status in `docs/backend/api/endpoints.md`
+- [x] T025 [P] Update endpoint status in `docs/backend/api/endpoints.md`
   - **Target**: `docs/backend/api/endpoints.md` (MODIFY)
   - **Expected output**: Mark 4 endpoints as ✅ Phase 2: `GET /api/v1/market-data/{provider}/assets`, `GET /api/v1/market-data/{provider}/ticker/{symbol}`, `GET /api/v1/market-data/{provider}/ohlcv/{symbol}`, `WS /ws/market/{symbol}`
   - **Test**: N/A
   - **Docs**: ✅
 
-- [ ] T026 [P] Update connector docs in `docs/backend/services/connectors.md`
+- [x] T026 [P] Update connector docs in `docs/backend/services/connectors.md`
   - **Target**: `docs/backend/services/connectors.md` (MODIFY)
   - **Expected output**: Update test references, implementation file paths, and add "Implemented in Phase 2" status
   - **Test**: N/A
   - **Docs**: ✅
 
-- [ ] T027 [P] Update WebSocket docs in `docs/backend/api/websocket.md`
+- [x] T027 [P] Update WebSocket docs in `docs/backend/api/websocket.md`
   - **Target**: `docs/backend/api/websocket.md` (MODIFY)
   - **Expected output**: Update with actual implementation file paths, add "Implemented in Phase 2" status
   - **Test**: N/A
   - **Docs**: ✅
 
-- [ ] T028 [P] Update env vars docs in `docs/backend/deployment/environment-variables.md`
+- [x] T028 [P] Update env vars docs in `docs/backend/deployment/environment-variables.md`
   - **Target**: `docs/backend/deployment/environment-variables.md` (MODIFY)
   - **Expected output**: Add `BINANCE_WS_URL`, `WS_PING_INTERVAL`, `WS_RECONNECT_DELAY`, `WS_POLLING_FALLBACK_TIMEOUT` to Exchange Connectors or new WebSocket section
   - **Test**: N/A
   - **Docs**: ✅
 
-- [ ] T029 [P] Update testing strategy in `docs/backend/testing/testing-strategy.md`
+- [x] T029 [P] Update testing strategy in `docs/backend/testing/testing-strategy.md`
   - **Target**: `docs/backend/testing/testing-strategy.md` (MODIFY)
   - **Expected output**: Add Phase 2 test files: `test_binance_client.py`, `test_vndirect_client.py`, `test_market_data_service.py`, `test_market_data_routes.py`, `test_websocket_manager.py` with ✅ Phase 2 status
   - **Test**: N/A
   - **Docs**: ✅
 
-- [ ] T030 Update demo guide with Demo 4 and Demo 5 in `docs/backend/testing/demo-guide.md`
+- [x] T030 Update demo guide with Demo 4 and Demo 5 in `docs/backend/testing/demo-guide.md`
   - **Target**: `docs/backend/testing/demo-guide.md` (MODIFY)
   - **Expected output**: Demo 4 — Market Data REST (curl for assets, ticker, OHLCV, VNDirect ticker, VNDirect OHLCV 501). Demo 5 — WebSocket Streaming (wscat or Python script connecting to `ws://localhost:8000/ws/market/BTCUSDT`).
   - **Test**: N/A
   - **Docs**: ✅
 
-- [ ] T035 [P] Update getting-started.md with Phase 2 notes in `docs/backend/getting-started.md`
+- [x] T035 [P] Update getting-started.md with Phase 2 notes in `docs/backend/getting-started.md`
   - **Target**: `docs/backend/getting-started.md` (MODIFY)
   - **Expected output**: Add a "WebSocket Testing (Optional)" section noting `npm install -g wscat` for WebSocket demo. Note that no new Python dependencies are needed for Phase 2. Reference Demo 5 in demo-guide.md.
   - **Test**: N/A
   - **Docs**: ✅
 
-- [ ] T031 Run Phase 1 regression tests
+- [x] T031 Run Phase 1 regression tests
   - **Target**: `src/apps/tests/test_health.py`, `test_auth.py`, `test_profiles.py`, `test_agent_results.py`, `test_credentials.py`
   - **Expected output**: All 35 Phase 1 tests pass
   - **Test**: `python -m pytest src/apps/tests/test_health.py src/apps/tests/test_auth.py src/apps/tests/test_profiles.py src/apps/tests/test_agent_results.py src/apps/tests/test_credentials.py -v`
   - **Docs**: N/A
 
-- [ ] T032 Run full test suite with coverage
+- [x] T032 Run full test suite with coverage
   - **Target**: All `src/apps/tests/`
   - **Expected output**: All tests pass (Phase 1 + Phase 2). Coverage ≥80% on `src/apps/external/`, `src/apps/services/market_data_service.py`, `src/apps/services/websocket_manager.py`, `src/apps/api/routes/market_data.py`, `src/apps/api/routes/ws_market.py`
   - **Test**: `python -m pytest src/apps/tests/ -v --cov=src/apps --cov-report=term-missing --tb=short`
   - **Docs**: N/A
 
-- [ ] T033 Run hardcoded secrets audit
+- [x] T033 Run hardcoded secrets audit
   - **Target**: All `src/apps/` Python files
   - **Expected output**: Zero matches for hardcoded exchange URLs outside config.py and test files
   - **Test**: `grep -rn "api.binance.com\|stream.binance.com\|finfo-api.vndirect" src/apps/ --include="*.py" | grep -v "config.py\|test_\|conftest"`
   - **Docs**: N/A
 
-- [ ] T034 Verify LIVE_TRADING_ENABLED is still false
+- [x] T034 Verify LIVE_TRADING_ENABLED is still false
   - **Target**: `src/apps/core/config.py`
   - **Expected output**: `LIVE_TRADING_ENABLED: bool = False` unchanged
   - **Test**: `grep "LIVE_TRADING_ENABLED" src/apps/core/config.py`

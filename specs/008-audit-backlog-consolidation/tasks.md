@@ -21,14 +21,14 @@
 
 **Purpose**: Load Spec 004 tasks and active backend documentation sources before verification begins.
 
-- [ ] T001 Load all task definitions T001 through T035 from `specs/004-market-data-websocket/tasks.md`
-- [ ] T002 [P] Load feature 008 requirements and scope from `specs/008-audit-backlog-consolidation/spec.md`
-- [ ] T003 [P] Load planning decisions and current-state inventory from `specs/008-audit-backlog-consolidation/plan.md` and `specs/008-audit-backlog-consolidation/research.md`
-- [ ] T004 [P] Load audit record and backlog item field rules from `specs/008-audit-backlog-consolidation/data-model.md`
-- [ ] T005 [P] Load artifact format requirements from `specs/008-audit-backlog-consolidation/contracts/audit-artifacts.md`
-- [ ] T006 [P] Load active backend documentation source files under `docs/backend/`
-- [ ] T007 [P] Load current backend file inventory under `src/apps/` for read-only verification evidence
-- [ ] T008 [P] Load current database file inventory under `src/db/` for read-only verification evidence
+- [x] T001 Load all task definitions T001 through T035 from `specs/004-market-data-websocket/tasks.md`
+- [x] T002 [P] Load feature 008 requirements and scope from `specs/008-audit-backlog-consolidation/spec.md`
+- [x] T003 [P] Load planning decisions and current-state inventory from `specs/008-audit-backlog-consolidation/plan.md` and `specs/008-audit-backlog-consolidation/research.md`
+- [x] T004 [P] Load audit record and backlog item field rules from `specs/008-audit-backlog-consolidation/data-model.md`
+- [x] T005 [P] Load artifact format requirements from `specs/008-audit-backlog-consolidation/contracts/audit-artifacts.md`
+- [x] T006 [P] Load active backend documentation source files under `docs/backend/`
+- [x] T007 [P] Load current backend file inventory under `src/apps/` for read-only verification evidence
+- [x] T008 [P] Load current database file inventory under `src/db/` for read-only verification evidence
 
 **Checkpoint**: All audit inputs are loaded and no source files have been modified.
 
@@ -40,13 +40,13 @@
 
 **CRITICAL**: Do not update Spec 004 checkboxes or create the backlog before this phase is complete.
 
-- [ ] T009 Define the verification criteria matrix for T001 through T035 in `specs/008-audit-backlog-consolidation/audit-results.md`
-- [ ] T010 Define relocated-test mapping for Spec 004 root test paths in `specs/008-audit-backlog-consolidation/audit-results.md`
-- [ ] T011 Define VNDirect supersession criteria for T007 and T009 in `specs/008-audit-backlog-consolidation/audit-results.md`
-- [ ] T012 Define allowed outcomes `complete`, `superseded`, `unresolved`, and `contextual` in `specs/008-audit-backlog-consolidation/audit-results.md`
-- [ ] T013 Define future-item catalog categories, priorities, effort scale, dependencies, and next-action rules in `specs/008-audit-backlog-consolidation/audit-results.md`
-- [ ] T014 Define final validation command list in `specs/008-audit-backlog-consolidation/audit-results.md`
-- [ ] T015 Verify planned mutable file scope excludes `src/apps/`, `src/db/`, frontend code, and secret configuration in `specs/008-audit-backlog-consolidation/audit-results.md`
+- [x] T009 Define the verification criteria matrix for T001 through T035 in `specs/008-audit-backlog-consolidation/audit-results.md`
+- [x] T010 Define relocated-test mapping for Spec 004 root test paths in `specs/008-audit-backlog-consolidation/audit-results.md`
+- [x] T011 Define VNDirect supersession criteria for T007 and T009 in `specs/008-audit-backlog-consolidation/audit-results.md`
+- [x] T012 Define allowed outcomes `complete`, `superseded`, `unresolved`, and `contextual` in `specs/008-audit-backlog-consolidation/audit-results.md`
+- [x] T013 Define future-item catalog categories, priorities, effort scale, dependencies, and next-action rules in `specs/008-audit-backlog-consolidation/audit-results.md`
+- [x] T014 Define final validation command list in `specs/008-audit-backlog-consolidation/audit-results.md`
+- [x] T015 Verify planned mutable file scope excludes `src/apps/`, `src/db/`, frontend code, and secret configuration in `specs/008-audit-backlog-consolidation/audit-results.md`
 
 **Checkpoint**: Verification criteria are complete and every later checkbox or backlog entry can be traced to a rule.
 
@@ -60,18 +60,18 @@
 
 ### Implementation for User Story 1
 
-- [ ] T016 [US1] Verify setup tasks T001 through T005 against `src/apps/core/config.py`, `src/apps/schemas/market_data.py`, `src/apps/external/__init__.py`, `src/apps/external/errors.py`, `src/apps/external/interface.py`, and `src/apps/external/registry.py`
-- [ ] T017 [US1] Verify Binance connector tasks T006 and T008 against `src/apps/tests/external/test_binance_client.py` and `src/apps/external/binance_client.py`
-- [ ] T018 [US1] Verify VNDirect tasks T007 and T009 as superseded using `src/apps/tests/api/test_market_data_routes.py`, `src/apps/tests/services/test_credentials.py`, and absence of `src/apps/external/vndirect_client.py`
-- [ ] T019 [US1] Verify fixture task T010 against `src/apps/tests/conftest.py`
-- [ ] T020 [US1] Verify market data service and route tasks T011 through T015 against `src/apps/tests/services/test_market_data_service.py`, `src/apps/tests/api/test_market_data_routes.py`, `src/apps/services/market_data_service.py`, `src/apps/api/routes/market_data.py`, and `src/apps/main.py`
-- [ ] T021 [US1] Verify WebSocket tasks T016 through T020 against `src/apps/tests/services/test_websocket_manager.py`, `src/apps/tests/external/test_binance_ws.py`, `src/apps/external/binance_ws.py`, `src/apps/services/websocket_manager.py`, `src/apps/api/routes/ws_market.py`, and `src/apps/main.py`
-- [ ] T022 [US1] Verify extensibility and dispatch edge-case tasks T021 and T022 against `src/apps/tests/services/test_market_data_service.py`
-- [ ] T023 [US1] Verify documentation tasks T023 through T030 and T035 against `.env.example`, `requirements.txt`, `docs/backend/api/endpoints.md`, `docs/backend/services/connectors.md`, `docs/backend/api/websocket.md`, `docs/backend/deployment/environment-variables.md`, `docs/backend/testing/testing-strategy.md`, `docs/backend/testing/demo-guide.md`, and `docs/backend/getting-started.md`
-- [ ] T024 [US1] Verify validation tasks T031 through T034 using command references recorded in `specs/008-audit-backlog-consolidation/audit-results.md`
-- [ ] T025 [US1] Record a 35-row Spec 004 verification table in `specs/008-audit-backlog-consolidation/audit-results.md`
-- [ ] T026 [US1] Update checkboxes and audit notes for T001 through T035 in `specs/004-market-data-websocket/tasks.md`
-- [ ] T027 [US1] Confirm no unresolved Spec 004 task lacks a missing-evidence note in `specs/004-market-data-websocket/tasks.md`
+- [x] T016 [US1] Verify setup tasks T001 through T005 against `src/apps/core/config.py`, `src/apps/schemas/market_data.py`, `src/apps/external/__init__.py`, `src/apps/external/errors.py`, `src/apps/external/interface.py`, and `src/apps/external/registry.py`
+- [x] T017 [US1] Verify Binance connector tasks T006 and T008 against `src/apps/tests/external/test_binance_client.py` and `src/apps/external/binance_client.py`
+- [x] T018 [US1] Verify VNDirect tasks T007 and T009 as superseded using `src/apps/tests/api/test_market_data_routes.py`, `src/apps/tests/services/test_credentials.py`, and absence of `src/apps/external/vndirect_client.py`
+- [x] T019 [US1] Verify fixture task T010 against `src/apps/tests/conftest.py`
+- [x] T020 [US1] Verify market data service and route tasks T011 through T015 against `src/apps/tests/services/test_market_data_service.py`, `src/apps/tests/api/test_market_data_routes.py`, `src/apps/services/market_data_service.py`, `src/apps/api/routes/market_data.py`, and `src/apps/main.py`
+- [x] T021 [US1] Verify WebSocket tasks T016 through T020 against `src/apps/tests/services/test_websocket_manager.py`, `src/apps/tests/external/test_binance_ws.py`, `src/apps/external/binance_ws.py`, `src/apps/services/websocket_manager.py`, `src/apps/api/routes/ws_market.py`, and `src/apps/main.py`
+- [x] T022 [US1] Verify extensibility and dispatch edge-case tasks T021 and T022 against `src/apps/tests/services/test_market_data_service.py`
+- [x] T023 [US1] Verify documentation tasks T023 through T030 and T035 against `.env.example`, `requirements.txt`, `docs/backend/api/endpoints.md`, `docs/backend/services/connectors.md`, `docs/backend/api/websocket.md`, `docs/backend/deployment/environment-variables.md`, `docs/backend/testing/testing-strategy.md`, `docs/backend/testing/demo-guide.md`, and `docs/backend/getting-started.md`
+- [x] T024 [US1] Verify validation tasks T031 through T034 using command references recorded in `specs/008-audit-backlog-consolidation/audit-results.md`
+- [x] T025 [US1] Record a 35-row Spec 004 verification table in `specs/008-audit-backlog-consolidation/audit-results.md`
+- [x] T026 [US1] Update checkboxes and audit notes for T001 through T035 in `specs/004-market-data-websocket/tasks.md`
+- [x] T027 [US1] Confirm no unresolved Spec 004 task lacks a missing-evidence note in `specs/004-market-data-websocket/tasks.md`
 
 **Checkpoint**: Spec 004 task status is accurate, with T007 and T009 marked checked only through supersession notes.
 
@@ -85,18 +85,18 @@
 
 ### Implementation for User Story 2
 
-- [ ] T028 [P] [US2] Scan future test-file references in `docs/backend/testing/testing-strategy.md`
-- [ ] T029 [P] [US2] Scan future demo references Demo 10 through Demo 14 in `docs/backend/testing/demo-guide.md`
-- [ ] T030 [P] [US2] Scan future order execution scope in `docs/backend/services/order-execution.md`
-- [ ] T031 [P] [US2] Scan future ML and model ensemble scope in `docs/backend/architecture/ml-models.md`
-- [ ] T032 [P] [US2] Scan future Insight Agent scope in `docs/backend/services/agents/insight-agent.md`
-- [ ] T033 [P] [US2] Scan future database schema items in `docs/backend/architecture/database-design.md`
-- [ ] T034 [P] [US2] Scan future DTO and API contract items in `docs/backend/api/data-contracts.md` and `docs/backend/api/endpoints.md`
-- [ ] T035 [P] [US2] Scan future agent orchestration, Monitor Agent, and Tutor Agent items in `docs/backend/services/agents/overview.md`, `docs/backend/services/agents/monitor-agent.md`, and `docs/backend/services/agents/tutor-agent.md`
-- [ ] T036 [P] [US2] Scan future provider key and LLM context in `docs/backend/deployment/environment-variables.md`, `docs/backend/api/llm-providers.md`, and `docs/backend/testing/testing-strategy.md`
-- [ ] T037 [US2] Run exhaustive scan command `rg -n "Future|Planned|Out of scope|out of scope|TODO|Deferred|planned|future" docs/backend` and capture every match in `specs/008-audit-backlog-consolidation/audit-results.md`
-- [ ] T038 [US2] Assign P1 through P4 priority, S through XL effort, dependencies, and next action for each cataloged item in `specs/008-audit-backlog-consolidation/audit-results.md`
-- [ ] T039 [US2] Record dismissed context-only future references with rationale in `specs/008-audit-backlog-consolidation/audit-results.md`
+- [x] T028 [P] [US2] Scan future test-file references in `docs/backend/testing/testing-strategy.md`
+- [x] T029 [P] [US2] Scan future demo references Demo 10 through Demo 14 in `docs/backend/testing/demo-guide.md`
+- [x] T030 [P] [US2] Scan future order execution scope in `docs/backend/services/order-execution.md`
+- [x] T031 [P] [US2] Scan future ML and model ensemble scope in `docs/backend/architecture/ml-models.md`
+- [x] T032 [P] [US2] Scan future Insight Agent scope in `docs/backend/services/agents/insight-agent.md`
+- [x] T033 [P] [US2] Scan future database schema items in `docs/backend/architecture/database-design.md`
+- [x] T034 [P] [US2] Scan future DTO and API contract items in `docs/backend/api/data-contracts.md` and `docs/backend/api/endpoints.md`
+- [x] T035 [P] [US2] Scan future agent orchestration, Monitor Agent, and Tutor Agent items in `docs/backend/services/agents/overview.md`, `docs/backend/services/agents/monitor-agent.md`, and `docs/backend/services/agents/tutor-agent.md`
+- [x] T036 [P] [US2] Scan future provider key and LLM context in `docs/backend/deployment/environment-variables.md`, `docs/backend/api/llm-providers.md`, and `docs/backend/testing/testing-strategy.md`
+- [x] T037 [US2] Run exhaustive scan command `rg -n "Future|Planned|Out of scope|out of scope|TODO|Deferred|planned|future" docs/backend` and capture every match in `specs/008-audit-backlog-consolidation/audit-results.md`
+- [x] T038 [US2] Assign P1 through P4 priority, S through XL effort, dependencies, and next action for each cataloged item in `specs/008-audit-backlog-consolidation/audit-results.md`
+- [x] T039 [US2] Record dismissed context-only future references with rationale in `specs/008-audit-backlog-consolidation/audit-results.md`
 
 **Checkpoint**: Future catalog coverage is complete for active `docs/backend/` sources.
 
@@ -110,17 +110,17 @@
 
 ### Implementation for User Story 3
 
-- [ ] T040 [US3] Summarize completed Spec 003 from `specs/003-backend-foundation/plan.md` and related artifacts into `specs/backlog-audit.md`
-- [ ] T041 [US3] Summarize completed Spec 004 from `specs/004-market-data-websocket/plan.md`, `specs/004-market-data-websocket/tasks.md`, and audit findings into `specs/backlog-audit.md`
-- [ ] T042 [US3] Summarize completed Spec 005 from `specs/005-bot-engine-agents/plan.md` and related artifacts into `specs/backlog-audit.md`
-- [ ] T043 [US3] Summarize completed Spec 006 from `specs/006-binance-sandbox-migration/plan.md` and related artifacts into `specs/backlog-audit.md`
-- [ ] T044 [US3] Summarize completed Spec 007 from `specs/007-vndirect-retirement-bot-engine-completion/plan.md` and related artifacts into `specs/backlog-audit.md`
-- [ ] T045 [US3] Add Spec 004 completed, superseded, and unresolved verification summary from `specs/008-audit-backlog-consolidation/audit-results.md` into `specs/backlog-audit.md`
-- [ ] T046 [US3] Add future item catalog from `specs/008-audit-backlog-consolidation/audit-results.md` into `specs/backlog-audit.md`
-- [ ] T047 [US3] Add recommended next feature specs with priority, dependencies, covered item ids, and rationale into `specs/backlog-audit.md`
-- [ ] T048 [US3] Add deferred or context-only item rationale into `specs/backlog-audit.md`
-- [ ] T049 [US3] Add validation summary placeholder and audit command list into `specs/backlog-audit.md`
-- [ ] T050 [US3] Add a backlog audit section and link to `specs/backlog-audit.md` in `docs/backend/README.md`
+- [x] T040 [US3] Summarize completed Spec 003 from `specs/003-backend-foundation/plan.md` and related artifacts into `specs/backlog-audit.md`
+- [x] T041 [US3] Summarize completed Spec 004 from `specs/004-market-data-websocket/plan.md`, `specs/004-market-data-websocket/tasks.md`, and audit findings into `specs/backlog-audit.md`
+- [x] T042 [US3] Summarize completed Spec 005 from `specs/005-bot-engine-agents/plan.md` and related artifacts into `specs/backlog-audit.md`
+- [x] T043 [US3] Summarize completed Spec 006 from `specs/006-binance-sandbox-migration/plan.md` and related artifacts into `specs/backlog-audit.md`
+- [x] T044 [US3] Summarize completed Spec 007 from `specs/007-vndirect-retirement-bot-engine-completion/plan.md` and related artifacts into `specs/backlog-audit.md`
+- [x] T045 [US3] Add Spec 004 completed, superseded, and unresolved verification summary from `specs/008-audit-backlog-consolidation/audit-results.md` into `specs/backlog-audit.md`
+- [x] T046 [US3] Add future item catalog from `specs/008-audit-backlog-consolidation/audit-results.md` into `specs/backlog-audit.md`
+- [x] T047 [US3] Add recommended next feature specs with priority, dependencies, covered item ids, and rationale into `specs/backlog-audit.md`
+- [x] T048 [US3] Add deferred or context-only item rationale into `specs/backlog-audit.md`
+- [x] T049 [US3] Add validation summary placeholder and audit command list into `specs/backlog-audit.md`
+- [x] T050 [US3] Add a backlog audit section and link to `specs/backlog-audit.md` in `docs/backend/README.md`
 
 **Checkpoint**: Consolidated backlog is complete and usable as the next-spec planning source.
 
@@ -130,15 +130,15 @@
 
 **Purpose**: Run final validation, backend regression, and security scans without changing runtime code.
 
-- [ ] T051 Run full backend regression command `python -m pytest src/apps/tests/ -v` and record result in `specs/008-audit-backlog-consolidation/audit-results.md`
-- [ ] T052 Run security test command `python -m pytest src/apps/tests/security/test_secret_hygiene.py -v` and record result in `specs/008-audit-backlog-consolidation/audit-results.md`
-- [ ] T053 Run documentation future scan command against `docs/backend/` and record coverage result in `specs/008-audit-backlog-consolidation/audit-results.md`
-- [ ] T054 Run VNDirect retirement scan command against `src/apps/`, `.env.example`, and `docs/backend/` and record allowed references in `specs/008-audit-backlog-consolidation/audit-results.md`
-- [ ] T055 Run `rg -n "LIVE_TRADING_ENABLED" src/apps/core/config.py .env.example docs/backend` and record default-safety evidence in `specs/008-audit-backlog-consolidation/audit-results.md`
-- [ ] T056 Run `git diff --name-only` and confirm changed scope in `specs/008-audit-backlog-consolidation/audit-results.md`
-- [ ] T057 Run `git diff --check` and record whitespace validation in `specs/008-audit-backlog-consolidation/audit-results.md`
-- [ ] T058 Update final validation summary in `specs/backlog-audit.md`
-- [ ] T059 Summarize files changed, docs updated, tests added, demo or quickstart added, validation commands, and written justification for no runtime code, database migrations, OpenAPI changes, new tests, or runnable backend demo code in `specs/008-audit-backlog-consolidation/audit-results.md`
+- [x] T051 Run full backend regression command `python -m pytest src/apps/tests/ -v` and record result in `specs/008-audit-backlog-consolidation/audit-results.md`
+- [x] T052 Run security test command `python -m pytest src/apps/tests/security/test_secret_hygiene.py -v` and record result in `specs/008-audit-backlog-consolidation/audit-results.md`
+- [x] T053 Run documentation future scan command against `docs/backend/` and record coverage result in `specs/008-audit-backlog-consolidation/audit-results.md`
+- [x] T054 Run VNDirect retirement scan command against `src/apps/`, `.env.example`, and `docs/backend/` and record allowed references in `specs/008-audit-backlog-consolidation/audit-results.md`
+- [x] T055 Run `rg -n "LIVE_TRADING_ENABLED" src/apps/core/config.py .env.example docs/backend` and record default-safety evidence in `specs/008-audit-backlog-consolidation/audit-results.md`
+- [x] T056 Run `git diff --name-only` and confirm changed scope in `specs/008-audit-backlog-consolidation/audit-results.md`
+- [x] T057 Run `git diff --check` and record whitespace validation in `specs/008-audit-backlog-consolidation/audit-results.md`
+- [x] T058 Update final validation summary in `specs/backlog-audit.md`
+- [x] T059 Summarize files changed, docs updated, tests added, demo or quickstart added, validation commands, and written justification for no runtime code, database migrations, OpenAPI changes, new tests, or runnable backend demo code in `specs/008-audit-backlog-consolidation/audit-results.md`
 
 **Checkpoint**: Backend is green, security scan is complete, and audit artifacts explain all changed files.
 

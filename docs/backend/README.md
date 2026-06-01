@@ -49,6 +49,10 @@ Live trading remains disabled by default and is not unlocked by sandbox features
 | Testing Strategy | [Testing Strategy](testing/testing-strategy.md) | New |
 | Feature Demos | [Demo Guide](testing/demo-guide.md) | New |
 
+## Backlog Audit
+
+The consolidated audit of completed specs, Spec 004 verification, and future backend backlog is maintained at [`specs/backlog-audit.md`](../../specs/backlog-audit.md).
+
 ## Cross-Cutting References
 
 - **Non-Functional Requirements**: [`docs/nfr.md`](../nfr.md) (shared, not duplicated here)

@@ -1,12 +1,12 @@
 # Implementation Plan: Full-Stack API Integration
 
-**Branch**: `009-fullstack-api-integration` | **Date**: 2026-06-01 | **Spec**: [spec.md](spec.md)
+**Feature Branch**: `009-fullstack-api-integration` | **Final Merge Target**: `develop` | **Date**: 2026-06-01 | **Spec**: [spec.md](spec.md)
 
 **Input**: Feature specification from `/specs/009-fullstack-api-integration/spec.md`
 
 ## Summary
 
-Merge backend and frontend work into a unified development branch and replace frontend mock-backed data access with real backend API and WebSocket contracts for dashboard, market, bot simulation, and alerts workflows. The implementation keeps backend code under `src/apps`, database files under `src/db`, frontend code under `src/web`, preserves MSW handlers for explicit test or storybook-style use, and verifies the integrated local application with backend tests and the frontend build.
+Develop the integration work on `009-fullstack-api-integration`, prepare `develop` as the final unified merge target, and replace frontend mock-backed data access with real backend API and WebSocket contracts for dashboard, market, bot simulation, and alerts workflows. The implementation keeps backend code under `src/apps`, database files under `src/db`, frontend code under `src/web`, preserves MSW handlers for explicit test or storybook-style use, and verifies the integrated local application with backend tests and the frontend build.
 
 ## Technical Context
 
@@ -31,7 +31,8 @@ Merge backend and frontend work into a unified development branch and replace fr
 
 **Constraints**:
 
-- Merge strategy must create `develop` from the stable base, merge backend first, then frontend.
+- Integration work is developed on `009-fullstack-api-integration`; `develop` is the final target branch for the completed unified merge.
+- Merge strategy must incorporate backend first, then frontend, and preserve `develop` as the final merge target.
 - Backend application code remains under `src/apps`; database files remain under `src/db`; frontend code remains under `src/web`.
 - No `backend/app` or `backend/migrations` directories may be recreated.
 - No raw API keys, secret keys, JWT secrets, Fernet keys, exchange credentials, provider tokens, prompts, completions, or signed exchange payloads may be committed or exposed.
@@ -54,6 +55,7 @@ Merge backend and frontend work into a unified development branch and replace fr
 
 - Prefer consuming existing backend contracts without adding endpoints.
 - If frontend requirements expose a missing backend operation, such as simulation list, update FastAPI route, response model, error model, auth requirement, OpenAPI tests, backend docs, and demo guidance in the same feature.
+- For a new `GET /api/v1/bots/simulations` route, add a FastAPI contract test that verifies OpenAPI schema, response models, authentication or authorization behavior, and documented error responses.
 - Existing endpoints used by the frontend must remain present in `app.openapi()` where applicable. WebSocket route remains outside OpenAPI and must be verified through route registration or integration smoke checks.
 
 ## Constitution Check
@@ -116,7 +118,8 @@ Create `src/web/src/lib/api-client.ts` as the shared Axios instance:
 
 - Base URL: `import.meta.env.VITE_API_URL ?? "http://localhost:8000/api/v1"`.
 - Timeout: bounded local default, for example 8000 ms.
-- Auth: attach bearer token from existing auth state or token provider only when present; never from committed values.
+- Auth: attach bearer token from the existing frontend auth state or token provider only when present; never from committed values.
+- Unauthorized handling: normalize 401 and 403 responses into recoverable UI states without logging tokens, embedding secrets, or switching to mocks.
 - Errors: normalize network, timeout, 401, 403, 404, 422, and 5xx responses into a typed frontend error shape.
 - Retry: central read retry policy integrates with TanStack Query; mutations avoid automatic retry unless backend idempotency is explicit.
 
@@ -189,15 +192,16 @@ src/web/
 
 ## Implementation Strategy
 
-1. Create or reset `develop` from the stable base selected during implementation.
-2. Merge `origin/feat/backend` first and verify backend safety defaults.
-3. Merge `origin/feat/frontend` second and preserve all `src/web` frontend helper files.
+1. Use `009-fullstack-api-integration` as the working feature branch for integration edits.
+2. Incorporate `origin/feat/backend` first and verify backend safety defaults.
+3. Incorporate `origin/feat/frontend` second and preserve all `src/web` frontend helper files.
 4. Resolve shared-file conflicts by retaining backend safety and frontend development requirements.
 5. Add frontend API and WebSocket clients.
 6. Migrate feature APIs and hooks from mock endpoint paths to backend contracts.
 7. Gate MSW activation behind explicit mock/test/storybook mode only.
 8. Add backend tests only if backend behavior changes.
 9. Update quickstart or docs and run full validation.
+10. Prepare the verified feature branch for final merge into `develop`.
 
 ## Post-Design Constitution Check
 
@@ -208,7 +212,7 @@ src/web/
 | `LIVE_TRADING_ENABLED=false` default preserved | PASS | Design does not touch trading enablement. |
 | No raw secrets exposed | PASS | Frontend auth and backend secrets remain separated; env docs use placeholders. |
 | Unit tests planned | PASS | Backend tests are required for any backend mutation. Frontend build is required for frontend integration. |
-| FastAPI OpenAPI docs planned | PASS | Existing docs must stay valid; new backend HTTP contracts require OpenAPI tests. |
+| FastAPI OpenAPI docs planned | PASS | Existing docs must stay valid; new backend HTTP contracts require OpenAPI tests, including `GET /api/v1/bots/simulations` if that route is added. |
 | Backend docs update planned | PASS | Backend docs update only if backend surface changes; feature quickstart covers full-stack validation. |
 | Demo or minimal runnable example planned | PASS | Quickstart covers local run and verification. |
 | Frontend code path discipline | ADVISORY GAP | Prompt C should amend the constitution to make `src/web` the approved frontend root. |

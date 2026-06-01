@@ -2,6 +2,8 @@
 
 **Feature Branch**: `009-fullstack-api-integration`
 
+**Final Merge Target**: `develop`
+
 **Created**: 2026-06-01
 
 **Status**: Draft
@@ -10,40 +12,88 @@
 
 ## User Scenarios & Testing *(mandatory)*
 
-### User Story 1 - Create Unified Develop Branch (Priority: P1)
+### Setup Scope - Unified Branch and Merge Order
 
-As a developer, I need one development branch that contains the current backend and frontend work together so that full-stack integration can be tested from a single checkout.
+Integration work is developed on `009-fullstack-api-integration`. The completed integration is prepared for the final `develop` branch, which is the target branch that must contain the unified backend and frontend work after merge.
 
-**Why this priority**: Real API integration cannot be validated until the backend and frontend histories coexist without losing files, environment defaults, or shared configuration.
+**Why this matters**: Real API integration cannot be validated until the backend and frontend histories coexist without losing files, environment defaults, or shared configuration.
 
-**Independent Test**: Inspect the final branch history and changed-file set. Confirm that the unified branch is based on the stable project branch, includes backend changes before frontend changes, contains both backend and frontend trees, and resolves shared-file conflicts without deleting safety or build configuration. HTTP behavior is not changed by this story, so OpenAPI verification is not required for the merge itself.
+**Independent Verification**: Inspect the feature branch history, final merge target, and changed-file set. Confirm that integration work is staged on `009-fullstack-api-integration`, the final target is `develop`, backend changes are incorporated before frontend changes, both backend and frontend trees exist, and shared-file conflicts are resolved without deleting safety or build configuration. HTTP behavior is not changed by this setup scope, so OpenAPI verification is not required for the merge itself.
 
-**Acceptance Scenarios**:
+**Acceptance Conditions**:
 
-1. **Given** the stable project branch and the backend feature branch, **When** the unified development branch is created and the backend work is merged first, **Then** backend code remains under `src/apps`, database files remain under `src/db`, backend tests and docs remain available, and `LIVE_TRADING_ENABLED=false` remains the default.
-2. **Given** the unified branch already contains backend work, **When** the frontend branch is merged second, **Then** frontend code exists under `src/web` and does not overwrite backend source, database files, or backend documentation.
+1. **Given** the stable project branch and the backend feature branch, **When** backend work is incorporated into the integration feature branch first, **Then** backend code remains under `src/apps`, database files remain under `src/db`, backend tests and docs remain available, and `LIVE_TRADING_ENABLED=false` remains the default.
+2. **Given** the integration feature branch already contains backend work, **When** the frontend branch is incorporated second, **Then** frontend code exists under `src/web` and does not overwrite backend source, database files, or backend documentation.
 3. **Given** shared files such as environment templates, ignore rules, or root configuration files conflict, **When** conflicts are resolved, **Then** both backend and frontend local development requirements remain represented and no raw secret values are introduced.
+4. **Given** integration verification is complete, **When** the branch is prepared for handoff, **Then** `develop` is the final target branch for the unified merge.
 
 ---
 
-### User Story 2 - Use Real Backend Data in Frontend Workflows (Priority: P1)
+### User Story 1 - Dashboard API Integration (Priority: P1)
 
-As a developer running the application locally, I need the dashboard, market, bot, and alert screens to call the real backend so that UI behavior reflects actual backend contracts instead of mock data.
+As a developer running the application locally, I need the dashboard to call the real monitor backend so that status and recent alerts reflect actual backend contracts instead of mock data.
 
-**Why this priority**: The current mocked data path hides integration failures. Connecting the primary screens to real backend responses is the core value of the feature.
+**Why this priority**: Dashboard is the first integrated screen developers see, so it must prove that normal runtime uses monitor status and alerts from the backend.
 
-**Independent Test**: Start the backend and frontend locally with default local URLs. Use browser network inspection and UI behavior to confirm that dashboard, market, bot, and alert requests reach the backend, receive real responses, and display loading, empty, success, and error states. Existing backend OpenAPI documentation must continue to describe any backend endpoint used by the UI; any newly exposed backend endpoint must include request and response verification through tests.
+**Independent Test**: Start the backend and frontend locally with default local URLs. Open the dashboard and confirm requests reach `/api/v1/monitor/status` and `/api/v1/monitor/alerts`, render backend-sourced data or explicit empty states, and expose loading, unauthorized, network-error, and retry behavior.
 
 **Acceptance Scenarios**:
 
 1. **Given** the backend is running locally and the frontend starts with default configuration, **When** the dashboard loads, **Then** it requests monitor status and alert data from the backend and renders either real data or a clear empty state.
-2. **Given** the market screen is opened for a supported symbol and provider, **When** the page loads, **Then** it fetches the ticker from the backend and receives live market updates through the backend market stream when available.
-3. **Given** an authenticated local user creates or views a bot simulation, **When** the bot UI performs create, read, tick, or stop actions, **Then** each supported action uses the backend bot simulation contract and shows success or backend validation errors without using mock fixtures.
-4. **Given** alerts exist for the current user, **When** the alert screen is opened or pagination changes, **Then** it retrieves alert data from the backend and preserves the newest-first ordering documented by the backend.
+2. **Given** the monitor endpoints reject the current user, **When** the dashboard loads, **Then** the UI shows an unauthorized state without embedding tokens or switching to mocks.
+3. **Given** the backend is unavailable, **When** the dashboard loads, **Then** it exits loading and shows a recoverable error without using mock fixtures.
 
 ---
 
-### User Story 3 - Restrict Mocking to Test and Storybook Modes (Priority: P2)
+### User Story 2 - Market Page API and WebSocket Integration (Priority: P1)
+
+As a developer running the application locally, I need the market page to fetch ticker and chart data from the real backend and subscribe to the backend market stream when available.
+
+**Why this priority**: Market data is the primary real-time integration path and must prove both HTTP and WebSocket behavior.
+
+**Independent Test**: Open a supported market symbol with both services running. Confirm REST calls reach `/api/v1/market-data/{provider}/ticker/{symbol}` and `/api/v1/market-data/{provider}/ohlcv/{symbol}`, and confirm a WebSocket connects to `/ws/market/{symbol}` or the UI reports a clear disconnected state.
+
+**Acceptance Scenarios**:
+
+1. **Given** the market screen is opened for a supported symbol and provider, **When** the page loads, **Then** it fetches the ticker from the backend and receives live market updates through the backend market stream when available.
+2. **Given** the market stream disconnects, **When** reconnect attempts are active or exhausted, **Then** the UI reports stale, reconnecting, closed, or error state without creating duplicate subscriptions.
+3. **Given** no real signal endpoint exists in the backend contract, **When** the market signal area renders, **Then** it shows a backend-unavailable state instead of mock AI output.
+
+---
+
+### User Story 3 - Bot Management API Integration (Priority: P1)
+
+As an authenticated local user, I need bot simulation management to use real backend simulation contracts so that create, read, list, manual tick, and stop behavior reflects backend validation and state.
+
+**Why this priority**: Bot workflows mutate simulation state, so they need explicit contract coverage and safe retry behavior before the UI can be trusted.
+
+**Independent Test**: Create a simulation through the UI, open its detail state, submit a tick, stop it, and confirm requests reach the real `/api/v1/bots/simulations` backend routes. Any newly exposed backend endpoint must include route and OpenAPI contract tests.
+
+**Acceptance Scenarios**:
+
+1. **Given** an authenticated local user creates or views a bot simulation, **When** the bot UI performs create, read, tick, or stop actions, **Then** each supported action uses the backend bot simulation contract and shows success or backend validation errors without using mock fixtures.
+2. **Given** the bot UI requires simulation listing, **When** the list is shown, **Then** it uses a real backend list contract with response models, auth behavior, documentation, and OpenAPI contract verification.
+3. **Given** the React bot UI contains update or delete controls, **When** those controls are not backed by endpoints in this spec, **Then** they are hidden or disabled in real-runtime UI.
+
+---
+
+### User Story 4 - Alerts Page API Integration (Priority: P2)
+
+As a developer running the application locally, I need the alerts page to load paginated monitor alerts from the real backend so that alert ordering and limit behavior match the backend contract.
+
+**Why this priority**: Alerts reuse monitor backend behavior but need their own page-level loading, empty, unauthorized, and pagination states.
+
+**Independent Test**: Open the alerts page with the backend running and confirm requests reach `/api/v1/monitor/alerts?limit={limit}`, render backend alert records, preserve newest-first ordering, and handle unauthorized or empty states.
+
+**Acceptance Scenarios**:
+
+1. **Given** alerts exist for the current user, **When** the alert screen is opened or pagination changes, **Then** it retrieves alert data from the backend and preserves the newest-first ordering documented by the backend.
+2. **Given** no alerts are returned, **When** the alert screen loads, **Then** it shows a clear empty state without mock data.
+3. **Given** the monitor alerts endpoint rejects the current user, **When** the alert screen loads, **Then** the UI shows an unauthorized state without exposing tokens or secrets.
+
+---
+
+### User Story 5 - MSW Toggle for Test and Storybook Only (Priority: P2)
 
 As a developer, I need mock handlers to remain available for isolated tests and visual development while ensuring normal local runtime uses the real backend.
 
@@ -59,13 +109,13 @@ As a developer, I need mock handlers to remain available for isolated tests and 
 
 ---
 
-### User Story 4 - Verify Local Full-Stack Operation (Priority: P2)
+### Validation Scope - Local Full-Stack Operation
 
 As a developer, I need a repeatable verification procedure that proves the merged application runs locally end to end.
 
-**Why this priority**: Merge success and API integration are only useful if a developer can reproduce them with clear commands and expected outcomes.
+**Why this matters**: Merge success and API integration are only useful if a developer can reproduce them with clear commands and expected outcomes.
 
-**Independent Test**: Run the documented local verification flow: backend test suite, backend server, frontend dev server, key UI flows, and frontend production build. If backend CORS behavior changes, backend tests must verify the allowed frontend origin. Existing OpenAPI tests must remain green.
+**Independent Verification**: Run the documented local verification flow: backend test suite, backend server, frontend dev server, key UI flows, and frontend production build. If backend CORS behavior changes, backend tests must verify the allowed frontend origin. Existing OpenAPI tests must remain green.
 
 **Acceptance Scenarios**:
 
@@ -91,7 +141,7 @@ As a developer, I need a repeatable verification procedure that proves the merge
 
 ### Functional Requirements
 
-- **FR-001**: The system MUST produce a unified `develop` branch that starts from the stable project branch and includes the backend feature branch before the frontend feature branch.
+- **FR-001**: The system MUST use `009-fullstack-api-integration` as the integration feature branch and produce a unified final `develop` target that includes the backend feature branch before the frontend feature branch.
 - **FR-002**: The unified branch MUST preserve backend code under `src/apps`, database files under `src/db`, and frontend code under `src/web` without recreating legacy backend directories.
 - **FR-003**: Shared-file conflict resolutions MUST retain backend safety defaults, frontend build requirements, environment template entries, ignore rules, and root project configuration needed by both applications.
 - **FR-004**: The frontend MUST use a configurable local API base URL with a default equivalent to the backend API prefix at localhost port 8000.
@@ -114,7 +164,8 @@ As a developer, I need a repeatable verification procedure that proves the merge
 
 ### Key Entities
 
-- **Unified Development Branch**: The final branch that contains merged backend and frontend work and serves as the local full-stack development base.
+- **Integration Feature Branch**: `009-fullstack-api-integration`, the working branch where backend and frontend integration edits are developed and verified before final handoff.
+- **Unified Development Branch**: `develop`, the final target branch that contains merged backend and frontend work and serves as the local full-stack development base after the integration branch is merged.
 - **Runtime API Configuration**: The frontend configuration that determines the backend HTTP API and market stream locations for normal runtime and test modes.
 - **Backend Data Contract**: A real backend HTTP or stream contract used by a frontend workflow, including monitor status, alerts, market ticker, market stream, and bot simulation actions.
 - **Frontend Workflow**: A user-facing screen or feature area that consumes backend data, including dashboard, market, bots, and alerts.
@@ -125,7 +176,7 @@ As a developer, I need a repeatable verification procedure that proves the merge
 
 ### Measurable Outcomes
 
-- **SC-001**: A developer can check out the unified branch, start both local applications, and load the dashboard with backend-sourced status or an explicit empty state in under 10 minutes after dependencies are installed.
+- **SC-001**: A developer can check out the unified `develop` target after the integration branch is merged, start both local applications, and load the dashboard with backend-sourced status or an explicit empty state in under 10 minutes after dependencies are installed.
 - **SC-002**: During normal local runtime, 100% of dashboard, market, bot, and alert data requests target the configured backend or market stream and 0 requests are intercepted by mock handlers.
 - **SC-003**: The market screen displays either a current ticker update or a clear disconnected or unavailable state within 5 seconds of opening a supported symbol page.
 - **SC-004**: Bot simulation create, read, manual tick, and stop workflows complete through the backend for a valid authenticated local user, with backend validation errors shown to the user when inputs are invalid.
@@ -135,7 +186,8 @@ As a developer, I need a repeatable verification procedure that proves the merge
 
 ## Assumptions
 
-- `main` is the default stable base for the unified branch unless planning verifies a more stable branch.
+- `main` is the default stable base for the integration branch unless planning verifies a more stable branch.
+- `009-fullstack-api-integration` is the feature branch where integration work is developed; `develop` is the final target branch for the completed unified merge.
 - The current backend endpoint reference under `docs/backend/api/endpoints.md` is the source of truth for available API contracts.
 - The frontend already has routing and screen structure for dashboard, market, bots, and alerts; this feature changes data sources and states rather than redesigning the product.
 - Existing authentication behavior is reused for protected backend endpoints. This feature does not introduce a new authentication system.

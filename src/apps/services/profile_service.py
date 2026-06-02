@@ -18,10 +18,19 @@ class ProfileService:
     async def get_profile(self, user_id: UUID) -> ProfileResponse:
         row = await self._repo.get_by_user_id(user_id)
         if row is None:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Profile not found",
-            )
+            # Idempotently create a default profile for the user
+            default_data = {
+                "full_name": "TradingClaw User",
+                "risk_level": "medium"
+            }
+            try:
+                row = await self._repo.create(user_id, default_data)
+            except Exception:
+                # Fallback to raising 404 if creation fails
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="Profile not found",
+                )
         return ProfileResponse(**row)
 
     async def create_profile(

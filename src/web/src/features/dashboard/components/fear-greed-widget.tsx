@@ -28,13 +28,13 @@ export function FearGreedWidget() {
           <p className="text-sm text-muted-foreground">No simulation alerts have been emitted yet.</p>
         ) : (
           data.alerts.map((alert) => (
-            <div key={alert.alert_id} className="rounded-lg border border-border bg-muted/30 p-3">
-              <p className="text-sm font-medium">{alert.tick.symbol}</p>
+            <div key={alert.id} className="rounded-lg border border-border bg-muted/30 p-3">
+              <p className="text-sm font-medium">{alert.symbol}</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {alert.alert_type.replaceAll('_', ' ')} at {alert.trigger_price}
+                {alert.alertType} at {alert.price}
               </p>
               <p className="mt-2 text-xs text-muted-foreground">
-                {new Date(alert.created_at).toLocaleString()}
+                {new Date(alert.createdAt).toLocaleString()}
               </p>
             </div>
           ))

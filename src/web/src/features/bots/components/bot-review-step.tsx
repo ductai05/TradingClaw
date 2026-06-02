@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button"
 import { priceLevelsForDraft } from "../bot-wizard"
 import type { BotDraft } from "../types"
 import { BotPriceLevels } from "./bot-price-levels"
+import { BotReviewSidebar } from "./bot-review-sidebar"
 
 interface BotReviewStepProps {
   draft: BotDraft
@@ -13,7 +14,8 @@ interface BotReviewStepProps {
 export function BotReviewStep({ creating, draft, onBack, onCreate }: BotReviewStepProps) {
   return (
     <div className="grid gap-4">
-      <div className="rounded-lg border border-border bg-muted/30 p-4 text-sm">
+      <BotReviewSidebar backendReady draft={draft} />
+      <div className="glass-surface-subtle rounded-lg border border-glass-border bg-muted/30 p-4 text-sm">
         <div className="grid gap-2 sm:grid-cols-2">
           <div>
             <span className="text-muted-foreground">Symbol</span>
@@ -32,7 +34,7 @@ export function BotReviewStep({ creating, draft, onBack, onCreate }: BotReviewSt
         <Button type="button" variant="outline" onClick={onBack}>
           Back
         </Button>
-        <Button type="button" disabled={creating} onClick={onCreate}>
+        <Button type="button" className="interactive-lift" disabled={creating} onClick={onCreate}>
           {creating ? "Creating" : "Create bot"}
         </Button>
       </div>

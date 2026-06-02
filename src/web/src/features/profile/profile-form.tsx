@@ -63,13 +63,13 @@ export function ProfileForm({
   return (
     <GlassSurface
       className={cn(
-        "grid gap-5 p-4 shadow-[0_24px_90px_hsl(var(--primary)/0.12)] sm:p-5",
+        "grid gap-5 rounded-lg p-4 shadow-[0_24px_90px_hsl(var(--primary)/0.12)] sm:p-5",
         className,
       )}
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-primary/30 bg-primary/15 text-primary">
+          <div className="active-pulse flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-primary/30 bg-primary/15 text-primary">
             <UserCircle className="h-6 w-6" aria-hidden="true" />
           </div>
           <div className="min-w-0">
@@ -94,6 +94,7 @@ export function ProfileForm({
           <span className="font-medium">Full name</span>
           <Input
             aria-invalid={Boolean(errors.fullName)}
+            className="bg-background/70"
             value={values.fullName}
             onChange={(event) => updateValue("fullName", event.target.value)}
           />
@@ -103,6 +104,7 @@ export function ProfileForm({
           <span className="font-medium">Avatar URL</span>
           <Input
             aria-invalid={Boolean(errors.avatarUrl)}
+            className="bg-background/70"
             placeholder="https://..."
             value={values.avatarUrl}
             onChange={(event) => updateValue("avatarUrl", event.target.value)}
@@ -112,7 +114,7 @@ export function ProfileForm({
         <label className="grid gap-2 text-sm md:col-span-2">
           <span className="font-medium">Risk level</span>
           <select
-            className="h-9 rounded-lg border border-input bg-background/70 px-3 text-sm outline-none transition-colors focus:border-ring focus:ring-3 focus:ring-ring/40"
+            className="h-9 rounded-lg border border-glass-border bg-background/70 px-3 text-sm outline-none transition-colors focus-visible:focus-premium"
             value={values.riskLevel}
             onChange={(event) => updateValue("riskLevel", event.target.value as ProfileFormValues["riskLevel"])}
           >

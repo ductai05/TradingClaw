@@ -5,7 +5,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom"
 
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { notifyError, notifySuccess } from "@/components/shared/toast-events"
+import { notifyLoginFailed, notifyLoginSucceeded } from "@/components/shared/toast-events"
 import { useAuth } from "@/hooks/use-auth"
 import { loginSchema, type LoginFormValues } from "../schemas"
 import { AuthFormField } from "../components/auth-form-field"
@@ -41,10 +41,10 @@ export default function LoginPage() {
     const result = await login(values)
     if (result.error) {
       setError("root", { message: result.error.message })
-      notifyError("Sign in failed", result.error.message)
+      notifyLoginFailed(result.error)
       return
     }
-    notifySuccess("Signed in", "Session restored.")
+    notifyLoginSucceeded()
     navigate(redirectPath, { replace: true })
   }
 

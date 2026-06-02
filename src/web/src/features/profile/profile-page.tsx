@@ -77,7 +77,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 pb-2">
       <PageHeader title="Profile" subtitle="Identity, avatar, and risk preference" />
       <ProfileForm
         key={profileQuery.data.updatedAt ?? profileQuery.data.fullName}

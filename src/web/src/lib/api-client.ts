@@ -1,8 +1,6 @@
 import axios, { type AxiosRequestConfig } from 'axios'
 import { normalizeApiError } from './api-errors'
 
-const DEFAULT_API_URL = 'http://localhost:8000/api/v1'
-
 export type ApiAuthTokenProvider = () =>
   | string
   | null
@@ -28,8 +26,16 @@ async function getAuthToken() {
   return token?.trim() || null
 }
 
+function requiredApiBaseUrl() {
+  const value = import.meta.env.VITE_API_URL?.trim()
+  if (!value) {
+    throw new Error("VITE_API_URL is required for frontend API calls.")
+  }
+  return value
+}
+
 export const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? DEFAULT_API_URL,
+  baseURL: requiredApiBaseUrl(),
   timeout: 8000,
 })
 

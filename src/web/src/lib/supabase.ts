@@ -2,9 +2,6 @@ import { createClient, type SupportedStorage } from "@supabase/supabase-js"
 
 import type { AuthStorageMode } from "@/features/auth/types"
 
-const DEFAULT_SUPABASE_URL = "https://your-project-ref.supabase.co"
-const DEFAULT_SUPABASE_ANON_KEY = "your-anon-public-key"
-
 export const AUTH_STORAGE_MODE_KEY = "tradingclaw-auth-storage-mode"
 export const SUPABASE_STORAGE_KEY = "tradingclaw-auth-session"
 
@@ -73,10 +70,12 @@ export function clearAuthStorage() {
 }
 
 function getSupabaseEnv() {
-  return {
-    url: import.meta.env.VITE_SUPABASE_URL || DEFAULT_SUPABASE_URL,
-    anonKey: import.meta.env.VITE_SUPABASE_ANON_KEY || DEFAULT_SUPABASE_ANON_KEY,
+  const url = import.meta.env.VITE_SUPABASE_URL?.trim()
+  const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim()
+  if (!url || !anonKey) {
+    throw new Error("VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are required.")
   }
+  return { anonKey, url }
 }
 
 const { url, anonKey } = getSupabaseEnv()

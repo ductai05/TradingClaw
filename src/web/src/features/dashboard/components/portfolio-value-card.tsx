@@ -1,18 +1,23 @@
 import { TrendingUp, Wallet } from "lucide-react"
 
+import { ProtectedWorkflowState } from "@/components/shared/protected-workflow-state"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import type { NormalizedApiError } from "@/lib/api-errors"
+import { mapDashboardErrorStatus } from "../dashboard-api"
 import type { PortfolioValueSummary } from "../types"
 
 interface PortfolioValueCardProps {
+  error?: NormalizedApiError | Error | null
+  onRetry?: () => void
   summary?: PortfolioValueSummary
   loading?: boolean
 }
 
-export function PortfolioValueCard({ loading, summary }: PortfolioValueCardProps) {
+export function PortfolioValueCard({ error, loading, onRetry, summary }: PortfolioValueCardProps) {
   if (loading) {
     return (
-      <Card>
+      <Card className="min-h-full">
         <CardHeader>
           <Skeleton className="h-4 w-36" />
         </CardHeader>
@@ -24,12 +29,24 @@ export function PortfolioValueCard({ loading, summary }: PortfolioValueCardProps
     )
   }
 
+  if (error) {
+    const status = mapDashboardErrorStatus(error)
+    return (
+      <ProtectedWorkflowState
+        description={error.message}
+        onRetry={status === "network-error" ? onRetry : undefined}
+        status={status === "loading" || status === "ready" ? "error" : status}
+        title="Portfolio value unavailable"
+      />
+    )
+  }
+
   const portfolioValue = summary?.value ?? null
   const unavailable = portfolioValue === null
   const availableSummary = unavailable ? null : summary
 
   return (
-    <Card>
+    <Card className="min-h-full">
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-sm font-medium">
           <Wallet className="h-4 w-4 text-primary" />
@@ -56,7 +73,7 @@ export function PortfolioValueCard({ loading, summary }: PortfolioValueCardProps
                 {availableSummary?.changePercent?.toFixed(1)}%
               </div>
             </div>
-            <div className="flex h-12 items-end gap-1">
+            <div className="flex h-14 items-end gap-1 rounded-lg border border-glass-border bg-background/30 p-2">
               {availableSummary?.trend.map((point) => (
                 <div
                   key={point.label}

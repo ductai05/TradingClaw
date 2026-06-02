@@ -1,45 +1,30 @@
 import { useState } from "react"
 import { useSearchParams } from "react-router-dom"
-import { Bell, KeyRound, Palette, PlugZap, UserCog } from "lucide-react"
+import { Bell, KeyRound, Palette, UserCog } from "lucide-react"
 
 import { EmptyState } from "@/components/shared/empty-state"
 import { ErrorState } from "@/components/shared/error-state"
 import { GlassSurface } from "@/components/shared/glass-surface"
 import { PageHeader } from "@/components/shared/page-header"
 import { PageSkeleton } from "@/components/shared/skeletons"
-import { notifySuccess, notifyWarning } from "@/components/shared/toast-events"
+import { notifySettingsFailed, notifySettingsSaved } from "@/components/shared/toast-events"
 import { Button } from "@/components/ui/button"
+import { NormalizedApiError } from "@/lib/api-errors"
 import { cn } from "@/lib/utils"
 import { defaultNotificationPreferences } from "./settings-schemas"
-import type { CredentialDisplay, ExchangeStatus, SettingsScreenState } from "./types"
-import { ConnectedExchangesStatus } from "./components/connected-exchanges-status"
-import { CredentialManagement } from "./components/credential-management"
+import type { SettingsScreenState } from "./types"
+import { CredentialsSettingsTab } from "./components/credentials-settings-tab"
 import { NotificationPreferences } from "./components/notification-preferences"
 import { ProfileSettingsTab } from "./components/profile-settings-tab"
 import { ThemePreferences } from "./components/theme-preferences"
 
-const credentials: CredentialDisplay[] = [
-  {
-    id: "binance-key",
-    label: "Binance API key",
-    maskedValue: "bin_****_7K2A",
-    updatedAt: "2026-06-02T00:00:00.000Z",
-  },
-]
-
-const exchanges: ExchangeStatus[] = [
-  { id: "binance", name: "Binance", status: "connected" },
-  { id: "coinbase", name: "Coinbase", status: "disconnected" },
-]
-
-type SettingsTab = "profile" | "credentials" | "notifications" | "appearance" | "exchanges"
+type SettingsTab = "profile" | "credentials" | "notifications" | "appearance"
 
 const tabs: Array<{ id: SettingsTab; label: string; icon: typeof UserCog }> = [
   { id: "profile", label: "Profile", icon: UserCog },
-  { id: "credentials", label: "Credentials", icon: KeyRound },
+  { id: "credentials", label: "Exchange API Credentials", icon: KeyRound },
   { id: "notifications", label: "Notifications", icon: Bell },
   { id: "appearance", label: "Appearance", icon: Palette },
-  { id: "exchanges", label: "Exchanges", icon: PlugZap },
 ]
 
 function stateFromSearch(value: string | null): SettingsScreenState {
@@ -80,10 +65,17 @@ export default function SettingsPage() {
 
   function saveSettings() {
     if (screenState === "validation") {
-      notifyWarning("Validation error", "Review settings before saving.")
+      notifySettingsFailed(
+        new NormalizedApiError({
+          code: "validation_error",
+          message: "Review settings before saving.",
+          retryable: false,
+          status: 422,
+        }),
+      )
       return
     }
-    notifySuccess("Settings saved", "Preferences updated.")
+    notifySettingsSaved()
   }
 
   return (
@@ -95,27 +87,27 @@ export default function SettingsPage() {
         </p>
       ) : null}
 
-      <GlassSurface className="grid gap-4 p-3 md:grid-cols-[220px_minmax(0,1fr)] md:p-4">
-        <nav className="grid gap-1 md:auto-rows-min" aria-label="Settings sections">
+      <GlassSurface className="grid gap-4 p-3 md:grid-cols-[240px_minmax(0,1fr)] md:p-4" variant="strong">
+        <nav className="grid grid-cols-2 gap-2 md:grid-cols-1 md:auto-rows-min" aria-label="Settings sections">
           {tabs.map(({ id, icon: Icon, label }) => (
             <button
               key={id}
               type="button"
               className={cn(
-                "flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground",
+                "interactive-lift flex min-h-10 items-center gap-2 rounded-lg border border-transparent px-3 py-2 text-left text-sm text-muted-foreground outline-none transition-colors hover:bg-white/5 hover:text-foreground focus-visible:focus-premium",
                 activeTab === id && "border border-primary/30 bg-primary/10 text-primary shadow-[0_0_24px_hsl(var(--primary)/0.12)]",
               )}
               onClick={() => setActiveTab(id)}
             >
               <Icon className="h-4 w-4" aria-hidden="true" />
-              {label}
+              <span className="min-w-0 leading-snug">{label}</span>
             </button>
           ))}
         </nav>
 
         <div className="min-w-0">
           {activeTab === "profile" ? <ProfileSettingsTab /> : null}
-          {activeTab === "credentials" ? <CredentialManagement credentials={credentials} /> : null}
+          {activeTab === "credentials" ? <CredentialsSettingsTab /> : null}
           {activeTab === "notifications" ? (
             <div className="grid gap-4">
               <NotificationPreferences preferences={preferences} onChange={setPreferences} />
@@ -125,7 +117,6 @@ export default function SettingsPage() {
             </div>
           ) : null}
           {activeTab === "appearance" ? <ThemePreferences /> : null}
-          {activeTab === "exchanges" ? <ConnectedExchangesStatus exchanges={exchanges} /> : null}
         </div>
       </GlassSurface>
     </div>

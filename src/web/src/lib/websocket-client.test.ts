@@ -7,12 +7,14 @@ import {
   redactWebSocketUrl,
   type WebSocketClientStatus,
 } from "./websocket-client"
-import { notifyRealtimeAlert } from "@/components/shared/toast-events"
+import { notifyRealtimeAlert, notifyStreamWarning } from "@/components/shared/toast-events"
 
 const notifyRealtimeAlertMock = vi.hoisted(() => vi.fn())
+const notifyStreamWarningMock = vi.hoisted(() => vi.fn())
 
 vi.mock("@/components/shared/toast-events", () => ({
   notifyRealtimeAlert: notifyRealtimeAlertMock,
+  notifyStreamWarning: notifyStreamWarningMock,
 }))
 
 class FakeWebSocket {
@@ -51,8 +53,8 @@ describe("websocket client", () => {
   })
 
   it("builds env-derived market stream URLs and redacts tokens", () => {
-    expect(buildMarketStreamUrl("btcusdt", "ws://localhost:8000/ws/market")).toBe(
-      "ws://localhost:8000/ws/market/BTCUSDT",
+    expect(buildMarketStreamUrl("btcusdt", "wss://stream.example.test/ws/market")).toBe(
+      "wss://stream.example.test/ws/market/BTCUSDT",
     )
     expect(redactWebSocketUrl("wss://example.test?access_token=secret.jwt&x=1")).toBe(
       "wss://example.test?access_token=[redacted]&x=1",
@@ -92,6 +94,7 @@ describe("websocket client", () => {
     expect(FakeWebSocket.instances).toHaveLength(2)
     expect(messages).toEqual([{ type: "alert" }])
     expect(notifyRealtimeAlert).toHaveBeenCalledWith("BTCUSDT stop loss triggered")
+    expect(notifyStreamWarning).toHaveBeenCalledWith("Market stream is stale.")
   })
 
   it("reports unauthorized close codes without reconnecting", () => {
@@ -127,5 +130,25 @@ describe("websocket client", () => {
     FakeWebSocket.instances[0].onmessage?.({ data: "not json" })
 
     expect(errors).toContain("WebSocket sent an unreadable message.")
+  })
+
+  it("emits stream warning toasts for socket errors and exhausted reconnects", () => {
+    const client = createWebSocketClient({
+      url: "wss://example.test/stream",
+      maxReconnects: 0,
+      onStatus: vi.fn(),
+      onMessage: vi.fn(),
+      onError: vi.fn(),
+      parseMessage: (value) => value,
+    })
+
+    client.connect()
+    FakeWebSocket.instances[0].onerror?.()
+    FakeWebSocket.instances[0].onclose?.({ code: 1006 })
+
+    expect(notifyStreamWarning).toHaveBeenCalledWith("Market stream connection failed.")
+    expect(notifyStreamWarning).toHaveBeenCalledWith(
+      "Market stream closed after reconnect attempts.",
+    )
   })
 })

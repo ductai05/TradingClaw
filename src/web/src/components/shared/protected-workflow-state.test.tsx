@@ -8,7 +8,7 @@ describe("ProtectedWorkflowState", () => {
   it("renders loading skeletons", () => {
     const { container } = render(<ProtectedWorkflowState status="loading" />)
 
-    expect(container.querySelector(".animate-pulse")).toBeTruthy()
+    expect(container.querySelector(".skeleton-shimmer")).toBeTruthy()
   })
 
   it("renders unauthorized guidance", () => {

@@ -1,13 +1,20 @@
+import { useEffect, useRef } from "react"
 import { Bell, Circle } from "lucide-react"
 
+import { ProtectedWorkflowState } from "@/components/shared/protected-workflow-state"
+import { notifyDashboardAlert } from "@/components/shared/toast-events"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import type { NormalizedApiError } from "@/lib/api-errors"
 import { cn } from "@/lib/utils"
+import { mapDashboardErrorStatus } from "../dashboard-api"
 import type { AlertSeverity, DashboardAlert } from "../types"
 
 interface RecentAlertsTimelineProps {
   alerts?: DashboardAlert[]
+  error?: NormalizedApiError | Error | null
   loading?: boolean
+  onRetry?: () => void
 }
 
 const severityStyles: Record<AlertSeverity, string> = {
@@ -16,10 +23,25 @@ const severityStyles: Record<AlertSeverity, string> = {
   high: "text-rose-600 dark:text-rose-300",
 }
 
-export function RecentAlertsTimeline({ alerts = [], loading }: RecentAlertsTimelineProps) {
+export function RecentAlertsTimeline({
+  alerts = [],
+  error,
+  loading,
+  onRetry,
+}: RecentAlertsTimelineProps) {
+  const notifiedAlerts = useRef<Set<string>>(new Set())
+
+  useEffect(() => {
+    for (const alert of alerts) {
+      if (notifiedAlerts.current.has(alert.id)) continue
+      notifiedAlerts.current.add(alert.id)
+      notifyDashboardAlert(`${alert.symbol} ${alert.alertType}`)
+    }
+  }, [alerts])
+
   if (loading) {
     return (
-      <Card>
+      <Card className="min-h-full">
         <CardHeader>
           <Skeleton className="h-4 w-32" />
         </CardHeader>
@@ -32,8 +54,24 @@ export function RecentAlertsTimeline({ alerts = [], loading }: RecentAlertsTimel
     )
   }
 
+  if (error) {
+    const status = mapDashboardErrorStatus(error)
+    return (
+      <ProtectedWorkflowState
+        description={error.message}
+        onRetry={status === "network-error" ? onRetry : undefined}
+        status={status === "loading" || status === "ready" ? "error" : status}
+        title={
+          status === "unauthorized"
+            ? "Dashboard alerts require authentication"
+            : "Dashboard alerts unavailable"
+        }
+      />
+    )
+  }
+
   return (
-    <Card>
+    <Card className="min-h-full">
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-sm font-medium">
           <Bell className="h-4 w-4 text-primary" />
@@ -46,7 +84,7 @@ export function RecentAlertsTimeline({ alerts = [], loading }: RecentAlertsTimel
         ) : (
           <ol className="space-y-3">
             {alerts.map((alert) => (
-              <li key={alert.id} className="grid grid-cols-[18px_1fr] gap-3">
+              <li key={alert.id} className="grid grid-cols-[18px_1fr] gap-3 rounded-lg border border-glass-border bg-background/30 p-2">
                 <Circle
                   className={cn("mt-1 h-3 w-3 fill-current", severityStyles[alert.severity])}
                   aria-hidden="true"

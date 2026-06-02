@@ -26,11 +26,16 @@ export interface CredentialDto {
   id: string
   provider?: string
   exchange?: string
+  exchange_name?: string
   label?: string
+  key_label?: string | null
   masked_value?: string
   maskedValue?: string
   status?: ExchangeConnectionStatus
   permissions?: string[]
+  metadata?: Record<string, unknown>
+  created_at?: string
+  createdAt?: string
   updated_at?: string
   updatedAt?: string
 }

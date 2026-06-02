@@ -9,6 +9,8 @@ import { ThemeProvider } from "@/providers/theme-provider"
 import SettingsPage from "./settings-page"
 
 vi.mock("@/components/shared/toast-events", () => ({
+  notifySettingsFailed: vi.fn(),
+  notifySettingsSaved: vi.fn(),
   notifySuccess: vi.fn(),
   notifyWarning: vi.fn(),
   notifyProfileSaved: vi.fn(),

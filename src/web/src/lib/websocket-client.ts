@@ -1,4 +1,4 @@
-import { notifyRealtimeAlert } from "@/components/shared/toast-events"
+import { notifyRealtimeAlert, notifyStreamWarning } from "@/components/shared/toast-events"
 
 export type WebSocketClientStatus =
   | "idle"
@@ -67,7 +67,10 @@ export function createWebSocketClient<TMessage>(
 
   function scheduleStaleCheck() {
     if (staleTimer !== undefined) window.clearTimeout(staleTimer)
-    staleTimer = window.setTimeout(() => options.onStatus("stale"), staleAfterMs)
+    staleTimer = window.setTimeout(() => {
+      options.onStatus("stale")
+      notifyStreamWarning("Market stream is stale.")
+    }, staleAfterMs)
   }
 
   function connect() {
@@ -101,6 +104,7 @@ export function createWebSocketClient<TMessage>(
     socket.onerror = () => {
       options.onStatus("error")
       options.onError?.("WebSocket connection failed.")
+      notifyStreamWarning("Market stream connection failed.")
     }
 
     socket.onclose = (event) => {
@@ -115,6 +119,7 @@ export function createWebSocketClient<TMessage>(
       }
       if (reconnects >= maxReconnects) {
         options.onStatus("closed")
+        notifyStreamWarning("Market stream closed after reconnect attempts.")
         return
       }
       reconnects += 1

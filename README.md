@@ -16,6 +16,12 @@ Course: CSC10011 - Software Engineering for Artificial Intelligence, AI23@HCMUS,
 
 The TradingClaw web application (`src/web`) is the Vite React client for the local FastAPI backend. Normal development uses the shared API client, the shared WebSocket client, and browser-safe `VITE_*` runtime configuration. MSW remains available only for explicit mock-mode visual checks and deterministic tests.
 
+Feature 011 closes out the backend-connected premium UI across auth, dashboard,
+market, bot simulation, credentials/settings, and profile workflows. Runtime
+success states now come from the FastAPI API contracts through the shared API
+client, market streaming goes through the shared WebSocket client, and
+responsive Playwright evidence is stored under `output/playwright/011-*`.
+
 ### Tech Stack
 
 - **Framework**: Vite, React & TypeScript
@@ -56,6 +62,7 @@ Frontend constitution rules:
 
 - Frontend application code must live under `src/web/src/`.
 - Supabase keys, API URLs, WebSocket URLs, and browser-exposed secrets must come from `VITE_*` environment variables.
+- Missing `VITE_API_URL`, `VITE_WS_URL`, `VITE_SUPABASE_URL`, or `VITE_SUPABASE_ANON_KEY` now fails fast instead of using source-code endpoint fallbacks.
 - Auth tokens must not be logged to the console in production builds.
 - UI must use the established shadcn/ui, Radix UI, and TailwindCSS component stack.
 - API calls must go through the shared API client with explicit loading and error states.

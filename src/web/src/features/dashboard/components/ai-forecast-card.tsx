@@ -17,9 +17,9 @@ export function AiForecastCard() {
   if (!data) return null
 
   const statuses = [
-    ['Running', data.by_status.running ?? 0],
-    ['Triggered', data.by_status.triggered ?? 0],
-    ['Stopped', data.by_status.stopped ?? 0],
+    ['Running', data.byStatus.running ?? 0],
+    ['Triggered', data.byStatus.triggered ?? 0],
+    ['Stopped', data.byStatus.stopped ?? 0],
   ] as const
 
   return (
@@ -30,12 +30,12 @@ export function AiForecastCard() {
           Monitor Status
         </CardTitle>
         <Badge className="border bg-green-500/15 text-green-400 border-green-500/30">
-          {data.components.backend ?? 'unknown'}
+          {data.components.backend ?? "unknown"}
         </Badge>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex items-end gap-3">
-          <span className="text-4xl font-bold tabular-nums">{data.total_simulations}</span>
+          <span className="text-4xl font-bold tabular-nums">{data.totalSimulations}</span>
           <span className="pb-1 text-sm text-muted-foreground">simulations tracked</span>
         </div>
         <div className="grid grid-cols-3 gap-2">
@@ -58,7 +58,7 @@ export function AiForecastCard() {
           ))}
         </div>
         <p className="text-xs text-muted-foreground">
-          Updated {new Date(data.timestamp).toLocaleString()}
+          Updated {new Date(data.updatedAt).toLocaleString()}
         </p>
       </CardContent>
     </Card>

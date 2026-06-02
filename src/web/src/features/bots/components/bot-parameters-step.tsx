@@ -24,7 +24,12 @@ function PriceInput({
   return (
     <label className="grid gap-2 text-sm">
       <span className="text-muted-foreground">{label}</span>
-      <Input inputMode="decimal" value={value} onChange={(event) => onChange(event.target.value)} />
+      <Input
+        aria-label={label}
+        inputMode="decimal"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
       {error ? <span className="text-xs text-destructive">{error}</span> : null}
     </label>
   )
@@ -39,7 +44,45 @@ export function BotParametersStep({
 }: BotParametersStepProps) {
   return (
     <div className="grid gap-4">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="glass-surface-subtle grid gap-3 rounded-lg border border-glass-border bg-muted/30 p-3 sm:grid-cols-3">
+        <label className="grid gap-2 text-sm">
+          <span className="text-muted-foreground">Symbol</span>
+          <Input
+            aria-label="Symbol"
+            value={draft.symbol}
+            onChange={(event) => onChange({ ...draft, symbol: event.target.value })}
+          />
+        </label>
+        <label className="grid gap-2 text-sm">
+          <span className="text-muted-foreground">Timeframe</span>
+          <select
+            aria-label="Timeframe"
+            className="h-9 rounded-lg border border-glass-border bg-background/70 px-2 text-sm outline-none focus-visible:focus-premium"
+            value={draft.timeframe}
+            onChange={(event) =>
+              onChange({ ...draft, timeframe: event.target.value as BotDraft["timeframe"] })
+            }
+          >
+            <option value="1m">1m</option>
+            <option value="5m">5m</option>
+            <option value="15m">15m</option>
+            <option value="1h">1h</option>
+          </select>
+        </label>
+        <label className="grid gap-2 text-sm">
+          <span className="text-muted-foreground">Allocation %</span>
+          <Input
+            aria-label="Allocation %"
+            inputMode="decimal"
+            value={draft.allocation}
+            onChange={(event) => onChange({ ...draft, allocation: event.target.value })}
+          />
+          {errors.allocation ? (
+            <span className="text-xs text-destructive">{errors.allocation}</span>
+          ) : null}
+        </label>
+      </div>
+      <div className="grid gap-3 rounded-lg border border-glass-border bg-background/30 p-3 sm:grid-cols-2">
         <PriceInput
           label="Entry price"
           value={draft.entryPrice}
@@ -74,7 +117,7 @@ export function BotParametersStep({
         <Button type="button" variant="outline" onClick={onBack}>
           Back
         </Button>
-        <Button type="button" onClick={onNext}>
+        <Button type="button" className="interactive-lift" onClick={onNext}>
           Continue
         </Button>
       </div>

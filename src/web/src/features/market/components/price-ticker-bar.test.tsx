@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react"
-import { describe, expect, it, vi } from "vitest"
+import { cleanup, render, screen } from "@testing-library/react"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { MemoryRouter } from "react-router-dom"
 
 import { PriceTickerBar } from "./price-ticker-bar"
@@ -7,11 +7,12 @@ import { PriceTickerBar } from "./price-ticker-bar"
 const streamBySymbol = vi.hoisted(
   () =>
     new Map([
-      ["BTCUSDT", { status: "open", ticker: null, error: null }],
-      ["ETHUSDT", { status: "stale", ticker: null, error: null }],
-      ["SOLUSDT", { status: "connecting", ticker: null, error: null }],
-      ["ADAUSDT", { status: "closed", ticker: null, error: null }],
-      ["BNBUSDT", { status: "error", ticker: null, error: "failed" }],
+      ["BTCUSDT", { status: "open", ticker: null, error: null, retry: vi.fn() }],
+      ["ETHUSDT", { status: "stale", ticker: null, error: null, retry: vi.fn() }],
+      ["SOLUSDT", { status: "connecting", ticker: null, error: null, retry: vi.fn() }],
+      ["ADAUSDT", { status: "closed", ticker: null, error: null, retry: vi.fn() }],
+      ["BNBUSDT", { status: "error", ticker: null, error: "failed", retry: vi.fn() }],
+      ["XRPUSDT", { status: "unauthorized", ticker: null, error: "auth", retry: vi.fn() }],
     ]),
 )
 
@@ -36,6 +37,10 @@ vi.mock("../hooks/use-candles", () => ({
 }))
 
 describe("PriceTickerBar", () => {
+  afterEach(() => {
+    cleanup()
+  })
+
   it("renders all connection state labels", () => {
     render(
       <MemoryRouter>
@@ -48,5 +53,17 @@ describe("PriceTickerBar", () => {
     expect(screen.getByText("reconnecting")).toBeDefined()
     expect(screen.getByText("closed")).toBeDefined()
     expect(screen.getByText("error")).toBeDefined()
+  })
+
+  it("renders unauthorized, malformed, and retry states", () => {
+    render(
+      <MemoryRouter>
+        <PriceTickerBar symbols={["XRPUSDT", "BNBUSDT"]} />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByText("unauthorized")).toBeDefined()
+    expect(screen.getByText("failed")).toBeDefined()
+    expect(screen.getByRole("button", { name: "Retry BNBUSDT stream" })).toBeDefined()
   })
 })

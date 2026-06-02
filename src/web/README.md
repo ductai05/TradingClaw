@@ -28,6 +28,9 @@ VITE_SUPABASE_URL=https://your-project-ref.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anon-public-key
 ```
 
+These values are required at runtime. The source no longer falls back to
+hardcoded API, WebSocket, or Supabase endpoints if a `VITE_*` value is missing.
+
 Authentication uses the browser-safe Supabase anon key through the frontend
 client SDK. Never put a service-role key, JWT secret, exchange credential, or
 raw token in any `VITE_*` value.
@@ -36,9 +39,136 @@ Auth persistence is controlled by the remember-me toggle. Remembered sessions
 use the custom local-storage Supabase adapter; non-remembered sessions use the
 custom session-storage adapter. Logout must prune both storage locations.
 
+## Auth and Profile Workflows
+
+Logout is available from the desktop sidebar, the topbar account area, and the
+mobile bottom navigation. Each surface uses `LogoutControl`, which calls the
+shared auth hook, triggers the Supabase `auth.signOut()` call, emits a Sonner
+toast, and redirects to `/login`.
+
+The auth hook always clears local auth state after the remote sign-out attempt.
+Cleanup removes the active token from Zustand, clears the remember-me marker,
+and prunes both the localStorage and sessionStorage Supabase session adapters.
+If the remote sign-out call fails, the user is still signed out locally and sees
+a warning toast.
+
+Profile data is loaded and saved through the shared API client at the profile
+endpoint defined in `src/web/src/lib/api-contracts.ts`. Both `/profile` and the
+Settings profile tab use the same TanStack Query cache, so a successful save
+updates the shared profile state without creating isolated frontend fixtures.
+The profile UI renders explicit loading, empty, unauthorized, validation-error,
+network-error, retry, and save-success states.
+
+## Dashboard and Observability Workflows
+
+The Dashboard reads monitor data through the shared API client instead of
+static fixtures. Status widgets call `GET /monitor/status`; recent alerts call
+`GET /monitor/alerts` with a `limit` query parameter. The two queries are kept
+independent, so a status failure does not block recent alerts and an alert
+failure does not block bot status counts.
+
+Dashboard mappers validate backend payloads with the monitor zod contracts and
+return only display-safe view models. Normal runtime does not fabricate market
+symbols, bot counts, or portfolio values when backend data is absent. Widgets
+render loading, empty, unauthorized, network-error, retry, or unavailable
+states at component scope.
+
+Centralized Sonner event helpers live in
+`src/web/src/components/shared/toast-events.tsx`. Auth, profile/settings,
+credential, dashboard alert, bot, market stream, and error-boundary workflows
+should emit toasts through those helpers so each workflow has one observable
+path. Dashboard alert toasts are deduplicated by alert id, and the shared
+WebSocket client emits warnings for stale streams, connection errors, and
+exhausted reconnect attempts.
+
+## Bot Simulation Workflow
+
+The Bots screen uses Phase 3A simulation endpoints through
+`src/web/src/features/bots/bot-simulations-api.ts` and TanStack Query hooks in
+`src/web/src/features/bots/use-bot-simulations.ts`. List and create operations
+call `GET /bots/simulations` and `POST /bots/simulations`; status refresh and
+retry read `GET /bots/simulations/{simulation_id}`. Manual tick and stop
+controls remain scoped to `POST /bots/simulations/{simulation_id}/ticks` and
+`POST /bots/simulations/{simulation_id}/stop`.
+
+Wizard submissions create backend simulations only. The UI does not fabricate a
+frontend-only success state: pending, persisted success, validation error,
+network error, and retry states are derived from the mutation result. Retry
+preserves the current draft values and resubmits the same supported backend
+payload. Allocation, timeframe, and risk level are display and validation
+metadata for the frontend review experience; unsupported values are not sent to
+the Phase 3A backend contract.
+
+Creating, retrying, or stopping simulations invalidates the bot simulation
+query cache and related dashboard monitor state. Unit tests mock the shared API
+client, so bot workflow tests remain offline and do not require a running
+backend or Supabase project.
+
+## Credential Workflow
+
+The Settings `Exchange API Credentials` tab loads real credential metadata
+through `src/web/src/features/settings/credentials-api.ts` and the shared API
+client. The list call uses `GET /credentials`, delete uses
+`DELETE /credentials/{exchange_name}`, and rotate uses the documented backend
+`PUT /credentials/{exchange_name}` contract with replacement key values entered
+inside the confirmation dialog.
+
+Credential rows render provider labels, masked values, status pills,
+permission badges, updated timestamps, and rotate/delete actions. Delete and
+rotate both require a glass-styled confirmation dialog before the mutation is
+sent. Mutation success invalidates the credential query cache and emits the
+centralized Sonner credential toast helpers.
+
+Secret safety rules:
+
+- The mapper forwards only safe display fields into credential UI props.
+- Unexpected raw fields from backend responses are ignored before rendering.
+- Existing raw credentials are never displayed in the list or dialog summary.
+- Replacement values typed during rotation are password fields and are not
+  echoed into labels, toasts, docs, or logs.
+
+Backend contract note: current backend documentation shows
+`CredentialResponse` returning `exchange_name`, `key_label`, metadata, and
+timestamps, but not a dedicated masked API-key value. The frontend supports
+`masked_value` and `maskedValue` when the backend provides them; otherwise it
+shows a neutral masked metadata placeholder rather than fabricating a real key
+fragment.
+
 Market ticker and watchlist streaming must go through
 `src/web/src/lib/websocket-client.ts`. Do not create raw component-level
 `WebSocket` instances.
+
+Market stream parsing and endpoint construction live in
+`src/web/src/features/market/market-stream.ts`. The feature wrapper builds
+symbol-scoped URLs from `VITE_WS_URL`, ignores ping or malformed payloads,
+normalizes ticker frames into numeric display values, and forwards stream alert
+messages into the centralized toast path. Price ticker, watchlist, and selected
+chart workflows consume `useMarketStream`, which exposes live, stale,
+reconnecting, closed, unauthorized, error, and retry states.
+
+Unit tests should fake the shared WebSocket client or the `useMarketStream`
+hook. Component tests must not construct raw `WebSocket` instances; static
+checks should continue to allow socket construction only inside
+`src/web/src/lib/websocket-client.ts`.
+
+## Premium Responsive UI
+
+The auth, dashboard, market, bot wizard, settings, and profile screens use the
+shared HSL token set, glass utilities, reduced-motion guards, stable shell
+spacing, and icon-led navigation controls. Theme token, responsive shell, and
+skeleton/glass visual-state tests live in:
+
+- `src/web/src/providers/theme-provider.test.tsx`
+- `src/web/src/layouts/root-layout.test.tsx`
+- `src/web/src/components/shared/skeletons.test.tsx`
+
+Playwright evidence for the approved responsive close-out is saved under:
+
+- `output/playwright/011-auth/`
+- `output/playwright/011-dashboard/`
+- `output/playwright/011-market/`
+- `output/playwright/011-bots/`
+- `output/playwright/011-settings-profile/`
 
 ## Explicit Mock Mode
 
@@ -76,3 +206,7 @@ rg -n "SUPABASE_SERVICE_ROLE_KEY|service_role|eyJ|Authorization: Bearer|console\
 rg -n "(^|[^A-Za-z])fetch\\(|axios\\.create\\(" src/web/src --glob "!src/web/src/lib/api-client.ts"
 rg -n "new WebSocket|WebSocket\\(" src/web/src --glob "!src/web/src/lib/websocket-client.ts"
 ```
+
+For the final quality gate, treat `src/web/src/test/websocket-test-utils.ts` as
+the allowed fake socket installer for offline tests. Runtime feature code must
+still be clean.

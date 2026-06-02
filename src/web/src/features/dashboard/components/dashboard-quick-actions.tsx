@@ -16,7 +16,7 @@ const icons = {
 
 export function DashboardQuickActions({ actions }: DashboardQuickActionsProps) {
   return (
-    <Card>
+    <Card className="min-h-full">
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium">Quick Actions</CardTitle>
       </CardHeader>
@@ -26,7 +26,7 @@ export function DashboardQuickActions({ actions }: DashboardQuickActionsProps) {
           return (
             <Link
               key={action.to}
-              className="flex items-center gap-3 rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm transition hover:bg-muted"
+              className="interactive-lift flex items-center gap-3 rounded-lg border border-glass-border bg-background/35 px-3 py-2 text-sm outline-none transition hover:bg-muted/70 focus-visible:focus-premium"
               to={action.to}
             >
               <Icon className="h-4 w-4 text-primary" aria-hidden="true" />

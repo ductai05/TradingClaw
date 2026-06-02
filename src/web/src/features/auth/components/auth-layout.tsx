@@ -16,8 +16,8 @@ const marketRows = [
 
 export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
   return (
-    <main className="auth-screen min-h-screen bg-slate-950 text-white">
-      <div className="mx-auto grid min-h-screen w-full max-w-6xl grid-cols-1 gap-8 px-4 py-6 md:grid-cols-[minmax(0,1fr)_minmax(360px,420px)] md:px-8">
+    <main className="auth-screen min-h-dvh overflow-hidden bg-slate-950 text-white">
+      <div className="mx-auto grid min-h-dvh w-full max-w-6xl grid-cols-1 gap-6 px-4 py-4 md:grid-cols-[minmax(0,1fr)_minmax(360px,420px)] md:px-8 md:py-6">
         <section className="hidden min-h-[520px] flex-col justify-between py-6 md:flex">
           <AuthLogo />
           <div className="max-w-lg">
@@ -29,7 +29,7 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
               {marketRows.map((row) => (
                 <div
                   key={row.symbol}
-                  className="grid grid-cols-[64px_1fr_72px] items-center rounded-lg border border-white/10 bg-white/[0.06] px-4 py-3 text-sm shadow-sm"
+                  className="interactive-lift grid grid-cols-[64px_1fr_72px] items-center rounded-lg border border-white/10 bg-white/[0.06] px-4 py-3 text-sm shadow-sm backdrop-blur"
                 >
                   <span className="font-medium text-white">{row.symbol}</span>
                   <span className="text-slate-300">{row.price}</span>
@@ -39,23 +39,23 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
             </div>
           </div>
           <div className="grid max-w-lg grid-cols-3 gap-3 text-xs text-slate-300">
-            <div className="rounded-lg border border-white/10 bg-white/[0.05] p-3">
+            <div className="rounded-lg border border-white/10 bg-white/[0.05] p-3 backdrop-blur">
               <div className="text-slate-500">Latency</div>
               <div className="mt-1 text-white">24 ms</div>
             </div>
-            <div className="rounded-lg border border-white/10 bg-white/[0.05] p-3">
+            <div className="rounded-lg border border-white/10 bg-white/[0.05] p-3 backdrop-blur">
               <div className="text-slate-500">Exposure</div>
               <div className="mt-1 text-white">Balanced</div>
             </div>
-            <div className="rounded-lg border border-white/10 bg-white/[0.05] p-3">
+            <div className="rounded-lg border border-white/10 bg-white/[0.05] p-3 backdrop-blur">
               <div className="text-slate-500">Alerts</div>
               <div className="mt-1 text-white">3 active</div>
             </div>
           </div>
         </section>
 
-        <section className="flex min-h-screen items-center justify-center py-6 md:min-h-0">
-          <div className="w-full max-w-[420px] rounded-lg border border-white/12 bg-white/[0.08] p-6 shadow-2xl shadow-black/30 backdrop-blur-xl">
+        <section className="flex min-h-dvh items-center justify-center py-4 md:min-h-0 md:py-6">
+          <div className="w-full max-w-[420px] rounded-lg border border-white/15 bg-slate-950/72 p-5 shadow-2xl shadow-black/35 backdrop-blur-xl sm:p-6">
             <div className="mb-6 md:hidden">
               <AuthLogo compact />
             </div>

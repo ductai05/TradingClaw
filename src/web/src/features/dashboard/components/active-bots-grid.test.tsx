@@ -1,9 +1,15 @@
-import { render, screen } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
+import { cleanup, render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
+import { NormalizedApiError } from "@/lib/api-errors"
 import { ActiveBotsGrid } from "./active-bots-grid"
 
 describe("ActiveBotsGrid", () => {
+  afterEach(() => {
+    cleanup()
+  })
+
   it("renders running, triggered, stopped, and unavailable counts", () => {
     render(
       <ActiveBotsGrid
@@ -21,5 +27,31 @@ describe("ActiveBotsGrid", () => {
     expect(screen.getByText("Stopped")).toBeDefined()
     expect(screen.getByText("Unavailable")).toBeDefined()
     expect(screen.getByText("3")).toBeDefined()
+  })
+
+  it("renders skeletons, empty state, and retryable network state", async () => {
+    const user = userEvent.setup()
+    const onRetry = vi.fn()
+    const { container, rerender } = render(<ActiveBotsGrid loading />)
+
+    expect(container.querySelector('[data-slot="skeleton"]')).not.toBeNull()
+
+    rerender(<ActiveBotsGrid statuses={[]} />)
+    expect(screen.getByText("No bot status reported")).toBeDefined()
+
+    rerender(
+      <ActiveBotsGrid
+        error={
+          new NormalizedApiError({
+            code: "network_error",
+            message: "Backend unreachable.",
+            retryable: true,
+          })
+        }
+        onRetry={onRetry}
+      />,
+    )
+    await user.click(screen.getByRole("button", { name: /retry/i }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
   })
 })

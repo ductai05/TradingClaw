@@ -12,6 +12,8 @@ vi.mock("@/hooks/use-auth", () => ({
 }))
 
 vi.mock("@/components/shared/toast-events", () => ({
+  notifyLoginFailed: vi.fn(),
+  notifyLoginSucceeded: vi.fn(),
   notifyError: vi.fn(),
   notifySuccess: vi.fn(),
 }))

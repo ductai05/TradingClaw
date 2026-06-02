@@ -4,12 +4,21 @@ import { arrayMove } from "@dnd-kit/sortable"
 const WATCHLIST_STORAGE_KEY = "tradingclaw-market-watchlist"
 const DEFAULT_SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT"]
 
+interface WatchlistStreamState {
+  error?: string | null
+  lastPrice?: number
+  lastUpdatedAt?: string
+  status?: string
+}
+
 interface WatchlistStore {
   symbols: string[]
+  streams: Record<string, WatchlistStreamState>
   error: string | null
   addSymbol: (symbol: string) => void
   removeSymbol: (symbol: string) => void
   reorderSymbols: (activeSymbol: string, overSymbol: string) => void
+  updateStream: (symbol: string, stream: WatchlistStreamState) => void
   reset: () => void
 }
 
@@ -50,6 +59,7 @@ function commitSymbols(symbols: string[]) {
 
 export const useWatchlistStore = create<WatchlistStore>((set, get) => ({
   symbols: readStoredSymbols(),
+  streams: {},
   error: null,
   addSymbol: (symbol) => {
     const normalized = normalizeSymbol(symbol)
@@ -67,10 +77,22 @@ export const useWatchlistStore = create<WatchlistStore>((set, get) => ({
     if (from < 0 || to < 0 || from === to) return
     set(commitSymbols(arrayMove(symbols, from, to)))
   },
-  reset: () => set(commitSymbols(DEFAULT_SYMBOLS)),
+  updateStream: (symbol, stream) => {
+    const normalized = normalizeSymbol(symbol)
+    set((state) => ({
+      streams: {
+        ...state.streams,
+        [normalized]: {
+          ...state.streams[normalized],
+          ...stream,
+        },
+      },
+    }))
+  },
+  reset: () => set({ ...commitSymbols(DEFAULT_SYMBOLS), streams: {} }),
 }))
 
 export function resetWatchlistStore(symbols = DEFAULT_SYMBOLS) {
-  useWatchlistStore.setState({ symbols, error: null })
+  useWatchlistStore.setState({ symbols, streams: {}, error: null })
   persistSymbols(symbols)
 }

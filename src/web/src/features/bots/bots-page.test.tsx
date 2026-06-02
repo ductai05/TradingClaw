@@ -1,0 +1,102 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { cleanup, render, screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+
+import { API_ENDPOINTS } from "@/lib/api-contracts"
+import { NormalizedApiError } from "@/lib/api-errors"
+import { installApiMock, restoreApiMock } from "@/test/api-test-utils"
+import Bots from "."
+
+vi.mock("@/components/shared/toast-events", () => ({
+  notifyBotCreated: vi.fn(),
+  notifyBotCreateFailed: vi.fn(),
+  notifyBotPendingEvaluation: vi.fn(),
+  notifyBotRetry: vi.fn(),
+  notifyBotValidationWarning: vi.fn(),
+}))
+
+const simulationDto = {
+  alerts: [],
+  config: { entry_price: "50000.00", trailing_distance: "2000.00" },
+  created_at: "2026-06-02T00:00:00.000Z",
+  execution_intent: { enabled: false },
+  last_tick_at: null,
+  order_execution: null,
+  runtime_state: { peak_price: "50000.00" },
+  simulation_id: "sim-1",
+  simulation_type: "trailing_stop",
+  status: "RUNNING",
+  symbol: "BTCUSDT",
+  updated_at: "2026-06-02T00:00:00.000Z",
+  user_id: "user-1",
+}
+
+function renderBots() {
+  return render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { mutations: { retry: false }, queries: { retry: false } } })}>
+      <Bots />
+    </QueryClientProvider>,
+  )
+}
+
+async function createDefaultBot() {
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole("button", { name: "Continue" }))
+  await user.click(screen.getByRole("button", { name: "Continue" }))
+  await user.click(screen.getByRole("button", { name: /create bot/i }))
+}
+
+describe("Bots page", () => {
+  beforeEach(() => {
+    restoreApiMock()
+  })
+
+  afterEach(() => {
+    cleanup()
+    restoreApiMock()
+  })
+
+  it("refreshes persisted simulations after creating a backend bot", async () => {
+    let created = false
+    installApiMock((config) => {
+      if (config.method === "post" && config.url === API_ENDPOINTS.botSimulations) {
+        created = true
+        return simulationDto
+      }
+      return created ? [simulationDto] : []
+    })
+
+    renderBots()
+
+    expect(await screen.findByText("No simulations yet")).toBeDefined()
+    await createDefaultBot()
+
+    await waitFor(() =>
+      expect(screen.getAllByText("BTCUSDT Trailing Stop").length).toBeGreaterThan(0),
+    )
+  })
+
+  it("renders retry for failed simulation lists without blocking the wizard", async () => {
+    let failed = true
+    installApiMock((config) => {
+      if (config.method === "get" && config.url === API_ENDPOINTS.botSimulations && failed) {
+        failed = false
+        throw new NormalizedApiError({
+          code: "network_error",
+          message: "Bot backend unreachable.",
+          retryable: true,
+        })
+      }
+      return []
+    })
+
+    renderBots()
+
+    expect(await screen.findByText("Bot simulations unavailable")).toBeDefined()
+    expect(screen.getByText("Create Bot")).toBeDefined()
+    await userEvent.click(screen.getByRole("button", { name: /retry/i }))
+
+    await waitFor(() => expect(screen.getByText("No simulations yet")).toBeDefined())
+  })
+})

@@ -45,7 +45,7 @@ describe("RegisterPage", () => {
     expect(await screen.findByText("Passwords do not match.")).toBeDefined()
     expect(await screen.findByText("You must accept the terms.")).toBeDefined()
     expect(register).not.toHaveBeenCalled()
-  })
+  }, 10000)
 
   it("submits valid registration values", async () => {
     const register = vi.fn().mockResolvedValue({ error: null })

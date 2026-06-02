@@ -15,7 +15,7 @@ export function SocialLoginPlaceholders() {
           key={label}
           type="button"
           variant="outline"
-          className="border-white/15 bg-white/[0.06] text-white hover:bg-white/10"
+          className="h-9 border-white/15 bg-white/[0.07] text-slate-100 opacity-90 hover:bg-white/10 disabled:cursor-not-allowed disabled:text-slate-100"
           disabled
         >
           <Icon className="size-4" aria-hidden="true" />

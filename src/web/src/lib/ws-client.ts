@@ -22,11 +22,17 @@ interface MarketStreamOptions {
   staleAfterMs?: number
 }
 
-const DEFAULT_WS_URL = 'ws://localhost:8000/ws/market'
+function requiredWsBaseUrl(baseUrl = import.meta.env.VITE_WS_URL) {
+  const value = baseUrl?.trim()
+  if (!value) {
+    throw new Error("VITE_WS_URL is required for market stream connections.")
+  }
+  return value
+}
 
-export function buildMarketStreamUrl(symbol: string, baseUrl = import.meta.env.VITE_WS_URL ?? DEFAULT_WS_URL) {
+export function buildMarketStreamUrl(symbol: string, baseUrl = import.meta.env.VITE_WS_URL) {
   const normalizedSymbol = symbol.trim().toUpperCase()
-  return `${baseUrl.replace(/\/$/, '')}/${encodeURIComponent(normalizedSymbol)}`
+  return `${requiredWsBaseUrl(baseUrl).replace(/\/$/, '')}/${encodeURIComponent(normalizedSymbol)}`
 }
 
 function isPingFrame(value: unknown) {

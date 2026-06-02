@@ -1,7 +1,11 @@
 import { useState } from "react"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { notifyWarning } from "@/components/shared/toast-events"
+import {
+  notifyBotPendingEvaluation,
+  notifyBotRetry,
+  notifyBotValidationWarning,
+} from "@/components/shared/toast-events"
 import { isApiError } from "@/lib/api-errors"
 import type { Bot } from "@/types/bot"
 import {
@@ -10,6 +14,7 @@ import {
   defaultBotDraft,
   nextWizardStep,
   previousWizardStep,
+  preserveDraftForRetry,
   toCreateSimulationInput,
 } from "../bot-wizard"
 import type { BotDraft, BotWizardStep } from "../types"
@@ -22,6 +27,13 @@ import { BotStrategyStep } from "./bot-strategy-step"
 interface BotCreationWizardProps {
   onCreated: (bot: Bot) => void
 }
+
+const steps: Array<{ id: BotWizardStep; label: string }> = [
+  { id: "strategy", label: "Strategy" },
+  { id: "parameters", label: "Parameters" },
+  { id: "review", label: "Review" },
+  { id: "result", label: "Result" },
+]
 
 function fieldErrors(error: unknown) {
   if (!error || typeof error !== "object" || !("issues" in error)) return {}
@@ -36,6 +48,7 @@ export function BotCreationWizard({ onCreated }: BotCreationWizardProps) {
   const [parameterErrors, setParameterErrors] = useState<Record<string, string>>({})
   const [createdBot, setCreatedBot] = useState<Bot | null>(null)
   const [creationError, setCreationError] = useState<string | null>(null)
+  const [submittedDraft, setSubmittedDraft] = useState<BotDraft>(defaultBotDraft)
   const createSimulation = useCreateBotSimulation()
 
   function goToParameters() {
@@ -43,10 +56,10 @@ export function BotCreationWizard({ onCreated }: BotCreationWizardProps) {
     if (!result.success) {
       const message = result.error.issues[0]?.message ?? "Strategy values are invalid."
       setStrategyError(message)
-      notifyWarning("Validation error", message)
+      notifyBotValidationWarning(message)
       return
     }
-    setDraft({ ...draft, symbol: result.data.symbol })
+    setDraft({ ...draft, riskLevel: result.data.riskLevel, symbol: result.data.symbol })
     setStrategyError(null)
     setStep(nextWizardStep(step))
   }
@@ -56,7 +69,7 @@ export function BotCreationWizard({ onCreated }: BotCreationWizardProps) {
     if (!result.success) {
       const errors = fieldErrors(result.error)
       setParameterErrors(errors)
-      notifyWarning("Validation error", Object.values(errors)[0] ?? "Parameter values are invalid.")
+      notifyBotValidationWarning(Object.values(errors)[0] ?? "Parameter values are invalid.")
       return
     }
     setParameterErrors({})
@@ -64,11 +77,24 @@ export function BotCreationWizard({ onCreated }: BotCreationWizardProps) {
   }
 
   function createBot() {
-    createSimulation.mutate(toCreateSimulationInput(draft), {
+    submitDraft(draft)
+  }
+
+  function submitDraft(nextDraft: BotDraft, retry = false) {
+    const preservedDraft = preserveDraftForRetry(nextDraft)
+    setSubmittedDraft(preservedDraft)
+    setCreatedBot(null)
+    setCreationError(null)
+    setStep("result")
+    if (retry) {
+      notifyBotRetry(preservedDraft.symbol.toUpperCase())
+    } else {
+      notifyBotPendingEvaluation(preservedDraft.symbol.toUpperCase())
+    }
+    createSimulation.mutate(toCreateSimulationInput(preservedDraft), {
       onSuccess: (bot) => {
         setCreatedBot(bot)
         setCreationError(null)
-        setStep("result")
         onCreated(bot)
       },
       onError: (error) => {
@@ -76,7 +102,6 @@ export function BotCreationWizard({ onCreated }: BotCreationWizardProps) {
         setCreationError(
           isApiError(error) ? error.message : "Simulation could not be created.",
         )
-        setStep("result")
       },
     })
   }
@@ -88,14 +113,33 @@ export function BotCreationWizard({ onCreated }: BotCreationWizardProps) {
     setParameterErrors({})
     setCreatedBot(null)
     setCreationError(null)
+    setSubmittedDraft(defaultBotDraft)
   }
 
   return (
-    <Card>
+    <Card className="glass-surface-strong">
       <CardHeader>
         <CardTitle>Create Bot</CardTitle>
+        <div className="mt-3 grid grid-cols-4 gap-2">
+          {steps.map((item) => {
+            const active = item.id === step
+            return (
+              <div
+                key={item.id}
+                aria-current={active ? "step" : undefined}
+                className={
+                  active
+                    ? "rounded-lg border border-primary/30 bg-primary/10 px-2 py-1.5 text-center text-xs font-medium text-primary"
+                    : "rounded-lg border border-glass-border bg-background/35 px-2 py-1.5 text-center text-xs text-muted-foreground"
+                }
+              >
+                {item.label}
+              </div>
+            )
+          })}
+        </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className="min-w-0">
         {step === "strategy" ? (
           <BotStrategyStep
             draft={draft}
@@ -122,7 +166,13 @@ export function BotCreationWizard({ onCreated }: BotCreationWizardProps) {
           />
         ) : null}
         {step === "result" ? (
-          <BotCreateResult bot={createdBot} error={creationError} onReset={resetWizard} />
+          <BotCreateResult
+            bot={createdBot}
+            error={creationError}
+            onReset={resetWizard}
+            onRetry={() => submitDraft(submittedDraft, true)}
+            retrying={createSimulation.isPending}
+          />
         ) : null}
       </CardContent>
     </Card>

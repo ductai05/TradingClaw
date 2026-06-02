@@ -11,10 +11,11 @@ import {
   useSortable,
 } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
-import { GripVertical, X } from "lucide-react"
+import { GripVertical, RefreshCw, X } from "lucide-react"
 import { Link } from "react-router-dom"
 
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { useMarketStream } from "../hooks/use-market-stream"
 import { useWatchlistStore } from "../stores/watchlist-store"
 
@@ -26,15 +27,18 @@ function WatchlistRow({ selected, symbol }: { selected: boolean; symbol: string 
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: symbol })
   const removeSymbol = useWatchlistStore((state) => state.removeSymbol)
   const stream = useMarketStream(symbol)
+  const retryable = stream.status === "closed" || stream.status === "error"
 
   return (
     <div
       ref={setNodeRef}
-      className={
+      data-testid={`watchlist-row-${symbol}`}
+      className={cn(
+        "interactive-lift flex items-center gap-2 rounded-lg border px-2 py-2",
         selected
-          ? "flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-2 py-2"
-          : "flex items-center gap-2 rounded-lg border border-border bg-card px-2 py-2"
-      }
+          ? "border-primary/30 bg-primary/10"
+          : "border-glass-border bg-card/60",
+      )}
       style={{ transform: CSS.Transform.toString(transform), transition }}
     >
       <Button
@@ -51,6 +55,17 @@ function WatchlistRow({ selected, symbol }: { selected: boolean; symbol: string 
         <span className="block truncate font-medium">{symbol}</span>
         <span className="block text-xs text-muted-foreground">stream {stream.status}</span>
       </Link>
+      {retryable ? (
+        <Button
+          type="button"
+          size="icon-sm"
+          variant="ghost"
+          aria-label={`Retry ${symbol} stream`}
+          onClick={stream.retry}
+        >
+          <RefreshCw className="h-4 w-4" aria-hidden="true" />
+        </Button>
+      ) : null}
       <Button
         type="button"
         size="icon-sm"
@@ -75,7 +90,7 @@ export function WatchlistSidebar({ selectedSymbol }: WatchlistSidebarProps) {
   }
 
   return (
-    <aside className="grid gap-3 rounded-lg border border-border bg-card p-3">
+    <aside className="glass-surface grid gap-3 rounded-lg border-glass-border bg-card/70 p-3">
       <div>
         <h2 className="text-sm font-medium">Watchlist</h2>
         {error ? <p className="mt-1 text-xs text-destructive">{error}</p> : null}

@@ -26,7 +26,7 @@ function sparklinePath(points: number[]) {
 export function MarketOverviewCard({ loading, market }: MarketOverviewCardProps) {
   if (loading) {
     return (
-      <Card>
+      <Card className="min-h-full">
         <CardHeader>
           <Skeleton className="h-4 w-36" />
         </CardHeader>
@@ -40,7 +40,7 @@ export function MarketOverviewCard({ loading, market }: MarketOverviewCardProps)
 
   if (!market || market.state !== "ready") {
     return (
-      <Card>
+      <Card className="min-h-full">
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-sm font-medium">
             <CandlestickChart className="h-4 w-4 text-primary" />
@@ -58,7 +58,7 @@ export function MarketOverviewCard({ loading, market }: MarketOverviewCardProps)
   const TrendIcon = positive ? ArrowUpRight : ArrowDownRight
 
   return (
-    <Card>
+    <Card className="min-h-full">
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-sm font-medium">
           <CandlestickChart className="h-4 w-4 text-primary" />

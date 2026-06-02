@@ -90,11 +90,20 @@ export function useAuth() {
   const logout = useCallback(async (): Promise<AuthActionResult> => {
     const store = useAuthStore.getState()
     store.setLoading(true)
-    const { error } = await supabase.auth.signOut()
-    store.logoutCleanup()
+    store.setError(null)
 
-    if (error) {
-      const normalized = normalizeAuthError(error, "Signed out locally, but remote sign out failed.")
+    let signOutError: unknown = null
+    try {
+      const { error } = await supabase.auth.signOut()
+      signOutError = error
+    } catch (error) {
+      signOutError = error
+    } finally {
+      store.logoutCleanup()
+    }
+
+    if (signOutError) {
+      const normalized = normalizeAuthError(signOutError, "Signed out locally, but remote sign out failed.")
       store.setError(normalized)
       return { error: normalized }
     }

@@ -1,28 +1,148 @@
-import { render, screen } from "@testing-library/react"
+import { cleanup, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
+import { NormalizedApiError } from "@/lib/api-errors"
+import type { CredentialRecord } from "../credentials-api"
 import { CredentialManagement } from "./credential-management"
 
+const credentials: CredentialRecord[] = [
+  {
+    id: "key-1",
+    exchangeName: "binance_testnet",
+    providerLabel: "Binance Testnet",
+    label: "Binance testnet key",
+    maskedValue: "bnt_****_7K2A",
+    status: "connected",
+    permissions: ["read", "trade"],
+    updatedAt: "2026-06-02T00:00:00.000Z",
+  },
+  {
+    id: "key-2",
+    exchangeName: "binance",
+    providerLabel: "Binance",
+    label: "Binance fallback key",
+    maskedValue: "**** **** ****",
+    status: "disconnected",
+    permissions: ["read"],
+    updatedAt: "2026-06-01T00:00:00.000Z",
+  },
+  {
+    id: "key-3",
+    exchangeName: "coinbase",
+    providerLabel: "Coinbase",
+    label: "Unsupported provider key",
+    maskedValue: "cb_****_8AA1",
+    status: "error",
+    permissions: [],
+    updatedAt: "2026-05-30T00:00:00.000Z",
+  },
+]
+
 describe("CredentialManagement", () => {
-  it("masks credential values and requires delete confirmation", async () => {
+  afterEach(() => {
+    cleanup()
+  })
+
+  it("renders masked credential rows with provider, status, permissions, and actions", () => {
+    render(
+      <CredentialManagement
+        credentials={credentials}
+        onDelete={vi.fn()}
+        onRotate={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText("Binance Testnet")).toBeDefined()
+    expect(screen.getByText("bnt_****_7K2A")).toBeDefined()
+    expect(screen.getByText("connected")).toBeDefined()
+    expect(screen.getByText("disconnected")).toBeDefined()
+    expect(screen.getByText("error")).toBeDefined()
+    expect(screen.getAllByText("read").length).toBeGreaterThan(0)
+    expect(screen.getByText("trade")).toBeDefined()
+  })
+
+  it("opens confirmation dialogs for rotate and delete actions", async () => {
     const user = userEvent.setup()
+    render(
+      <CredentialManagement
+        credentials={[credentials[0]]}
+        onDelete={vi.fn()}
+        onRotate={vi.fn()}
+      />
+    )
+
+    await user.click(screen.getByRole("button", { name: /rotate binance testnet key/i }))
+    expect(screen.getByRole("alertdialog", { name: /rotate credential/i })).toBeDefined()
+    await user.click(screen.getByRole("button", { name: /cancel/i }))
+
+    await user.click(screen.getByRole("button", { name: /delete binance testnet key/i }))
+    expect(screen.getByRole("alertdialog", { name: /delete credential/i })).toBeDefined()
+  })
+
+  it("renders loading skeleton, empty, unauthorized, and retryable network states", async () => {
+    const user = userEvent.setup()
+    const onRetry = vi.fn()
+
+    const { container, rerender } = render(
+      <CredentialManagement credentials={[]} isLoading onDelete={vi.fn()} onRotate={vi.fn()} />,
+    )
+    expect(container.querySelector('[data-slot="skeleton"]')).not.toBeNull()
+
+    rerender(<CredentialManagement credentials={[]} onDelete={vi.fn()} onRotate={vi.fn()} />)
+    expect(screen.getByText("No exchange credentials connected")).toBeDefined()
+
+    rerender(
+      <CredentialManagement
+        credentials={[]}
+        error={
+          new NormalizedApiError({
+            code: "unauthorized",
+            message: "Sign in required.",
+            retryable: false,
+            status: 401,
+          })
+        }
+        onDelete={vi.fn()}
+        onRotate={vi.fn()}
+      />,
+    )
+    expect(screen.getByText("Credentials require authentication")).toBeDefined()
+
+    rerender(
+      <CredentialManagement
+        credentials={[]}
+        error={
+          new NormalizedApiError({
+            code: "network_error",
+            message: "Backend unreachable.",
+            retryable: true,
+          })
+        }
+        onDelete={vi.fn()}
+        onRetry={onRetry}
+        onRotate={vi.fn()}
+      />,
+    )
+    await user.click(screen.getByRole("button", { name: /retry/i }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
+  })
+
+  it("does not render raw credential fields accidentally attached to rows", () => {
     render(
       <CredentialManagement
         credentials={[
           {
-            id: "key-1",
-            label: "Binance API key",
-            maskedValue: "bin_****_7K2A",
-            updatedAt: "2026-06-02T00:00:00.000Z",
-          },
+            ...credentials[0],
+            apiKey: "SHOULD_NOT_RENDER",
+            secretKey: "SHOULD_NOT_RENDER",
+          } as CredentialRecord,
         ]}
+        onDelete={vi.fn()}
+        onRotate={vi.fn()}
       />,
     )
 
-    expect(screen.getByText("bin_****_7K2A")).toBeDefined()
-    await user.click(screen.getByRole("button", { name: /delete/i }))
-
-    expect(screen.getByRole("button", { name: /confirm delete/i })).toBeDefined()
+    expect(screen.queryByText("SHOULD_NOT_RENDER")).toBeNull()
   })
 })

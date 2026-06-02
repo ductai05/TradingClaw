@@ -17,7 +17,7 @@ export const AuthFormField = React.forwardRef<HTMLInputElement, AuthFormFieldPro
 
     return (
       <div className="grid gap-2">
-        <Label htmlFor={inputId} className="text-slate-100">
+        <Label htmlFor={inputId} className="text-sm font-medium text-slate-100">
           {label}
         </Label>
         <Input
@@ -26,7 +26,7 @@ export const AuthFormField = React.forwardRef<HTMLInputElement, AuthFormFieldPro
           aria-invalid={Boolean(error)}
           aria-describedby={error ? errorId : undefined}
           className={cn(
-            "border-white/15 bg-white/[0.06] text-white placeholder:text-slate-500 focus-visible:ring-emerald-300/30",
+            "h-9 border-white/15 bg-white/[0.07] text-white placeholder:text-slate-500 focus-visible:border-emerald-300/70 focus-visible:ring-emerald-300/30",
             className,
           )}
           {...props}

@@ -1,29 +1,55 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { cleanup, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { MemoryRouter } from "react-router-dom"
 
+import { installApiMock, restoreApiMock } from "@/test/api-test-utils"
 import { ThemeProvider } from "@/providers/theme-provider"
 import SettingsPage from "./settings-page"
 
 vi.mock("@/components/shared/toast-events", () => ({
+  notifySettingsFailed: vi.fn(),
+  notifySettingsSaved: vi.fn(),
   notifySuccess: vi.fn(),
   notifyWarning: vi.fn(),
+  notifyProfileSaved: vi.fn(),
 }))
+
+function createTestClient() {
+  return new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  })
+}
 
 function renderSettings(path: string) {
   return render(
     <ThemeProvider>
-      <MemoryRouter initialEntries={[path]}>
-        <SettingsPage />
-      </MemoryRouter>
+      <QueryClientProvider client={createTestClient()}>
+        <MemoryRouter initialEntries={[path]}>
+          <SettingsPage />
+        </MemoryRouter>
+      </QueryClientProvider>
     </ThemeProvider>,
   )
 }
 
 describe("SettingsPage states", () => {
+  beforeEach(() => {
+    restoreApiMock()
+    installApiMock(() => ({
+      full_name: "Settings User",
+      avatar_url: "",
+      risk_level: "medium",
+    }))
+  })
+
   afterEach(() => {
     cleanup()
+    restoreApiMock()
   })
 
   it("renders loading, empty, unauthorized, and validation states", () => {

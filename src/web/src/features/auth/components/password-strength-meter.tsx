@@ -16,7 +16,7 @@ export function PasswordStrengthMeter({ password }: PasswordStrengthMeterProps) 
         : "text-rose-300"
 
   return (
-    <div className="grid gap-2" aria-live="polite">
+    <div className="grid gap-2 rounded-lg border border-white/10 bg-white/[0.04] p-2" aria-live="polite">
       <Progress
         value={strength.percent}
         className="h-1.5 bg-white/10 [&>div]:bg-emerald-300"

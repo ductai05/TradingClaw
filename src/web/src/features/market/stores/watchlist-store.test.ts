@@ -39,4 +39,17 @@ describe("watchlist store", () => {
     expect(useWatchlistStore.getState().symbols).toContain("ADAUSDT")
     expect(useWatchlistStore.getState().error).toBe("Unable to save watchlist changes.")
   })
+
+  it("accepts backend stream updates and stale metadata", () => {
+    useWatchlistStore.getState().updateStream("btcusdt", {
+      lastPrice: 68420,
+      lastUpdatedAt: "2026-06-02T00:00:00.000Z",
+      status: "stale",
+    })
+
+    expect(useWatchlistStore.getState().streams.BTCUSDT).toMatchObject({
+      lastPrice: 68420,
+      status: "stale",
+    })
+  })
 })

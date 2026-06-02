@@ -13,11 +13,18 @@ import { LoadingSpinner } from '@/components/shared/loading-spinner'
 import { useCandles } from '../hooks/use-candles'
 
 interface CandlestickChartProps {
+  onStreamRetry?: () => void
   symbol: string
+  streamStatus?: string
   timeframe?: string
 }
 
-export function CandlestickChart({ symbol, timeframe = '1h' }: CandlestickChartProps) {
+export function CandlestickChart({
+  onStreamRetry,
+  streamStatus = 'idle',
+  symbol,
+  timeframe = '1h',
+}: CandlestickChartProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const candleSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
@@ -101,17 +108,27 @@ export function CandlestickChart({ symbol, timeframe = '1h' }: CandlestickChartP
   }, [candles])
 
   return (
-    <div className="relative w-full rounded-lg border border-border bg-card">
+    <div className="glass-surface relative w-full rounded-lg border-glass-border bg-card/70">
       {isLoading && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-background/60">
+        <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-background/70 backdrop-blur">
           <LoadingSpinner />
         </div>
       )}
       {isError && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-background/90 p-4">
+        <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-background/90 p-4 backdrop-blur">
           <ErrorState error={error} title="Chart data unavailable" onRetry={() => void refetch()} />
         </div>
       )}
+      {streamStatus === 'stale' || streamStatus === 'closed' || streamStatus === 'error' ? (
+        <div className="absolute bottom-3 left-3 z-10 rounded-lg border border-glass-border bg-background/90 px-3 py-2 text-xs text-muted-foreground shadow-lg backdrop-blur">
+          Chart stream {streamStatus}
+          {onStreamRetry ? (
+            <button className="ml-2 text-primary" type="button" onClick={onStreamRetry}>
+              Retry stream
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       <div ref={containerRef} className="h-[340px] w-full overflow-hidden rounded-lg" />
     </div>
   )

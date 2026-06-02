@@ -1,8 +1,6 @@
-import type { MonitorAlertList, MonitorStatus } from "@/types/monitor"
+import type { DashboardMonitorAlerts, DashboardMonitorStatus } from "./dashboard-api"
 import type {
-  AlertSeverity,
   BotStatus,
-  DashboardAlert,
   DashboardQuickAction,
   DashboardSummary,
   MarketOverview,
@@ -21,44 +19,7 @@ const quickActions: DashboardQuickAction[] = [
   { label: "Check alerts", to: "/alerts", description: "Inspect recent triggers" },
 ]
 
-function severityForAlert(alertType: string): AlertSeverity {
-  const normalized = alertType.toLowerCase()
-  if (normalized.includes("stop") || normalized.includes("risk")) return "high"
-  if (normalized.includes("trigger") || normalized.includes("take")) return "medium"
-  return "low"
-}
-
-function parsePrice(value: string | number | undefined) {
-  const parsed = typeof value === "number" ? value : Number(value)
-  return Number.isFinite(parsed) ? parsed : 0
-}
-
-function mapAlerts(alerts?: MonitorAlertList): DashboardAlert[] {
-  return (
-    alerts?.alerts.map((alert) => ({
-      id: alert.alert_id,
-      symbol: alert.tick.symbol,
-      alertType: alert.alert_type.replaceAll("_", " "),
-      severity: severityForAlert(alert.alert_type),
-      price: parsePrice(alert.trigger_price),
-      createdAt: alert.created_at,
-    })) ?? []
-  )
-}
-
-function mapMarketCards(alerts: DashboardAlert[]): MarketOverview[] {
-  if (alerts.length === 0) {
-    return [
-      {
-        symbol: "BTCUSDT",
-        price: null,
-        changePercent: null,
-        points: [],
-        state: "empty",
-      },
-    ]
-  }
-
+function mapMarketCards(alerts: DashboardMonitorAlerts["alerts"]): MarketOverview[] {
   return alerts.slice(0, 3).map((alert, index) => ({
     symbol: alert.symbol,
     price: alert.price,
@@ -68,34 +29,25 @@ function mapMarketCards(alerts: DashboardAlert[]): MarketOverview[] {
   }))
 }
 
-function mapBotStatuses(status?: MonitorStatus) {
+function mapBotStatuses(status?: DashboardMonitorStatus) {
   const statuses: BotStatus[] = ["running", "triggered", "stopped"]
-  if (!status) {
-    return [
-      ...statuses.map((botStatus) => ({
-        status: botStatus,
-        label: botStatusLabels[botStatus],
-        count: 0,
-      })),
-      { status: "unavailable" as const, label: botStatusLabels.unavailable, count: 1 },
-    ]
-  }
+  if (!status) return []
 
   return statuses.map((botStatus) => ({
     status: botStatus,
     label: botStatusLabels[botStatus],
-    count: status.by_status[botStatus] ?? 0,
+    count: status.byStatus[botStatus] ?? 0,
   }))
 }
 
 export function mapDashboardSummary(
-  status?: MonitorStatus,
-  alerts?: MonitorAlertList,
+  status?: DashboardMonitorStatus,
+  alerts?: DashboardMonitorAlerts,
 ): DashboardSummary {
-  const mappedAlerts = mapAlerts(alerts)
+  const mappedAlerts = alerts?.alerts ?? []
 
   return {
-    portfolio: {
+    portfolio: status?.portfolio ?? {
       value: null,
       changePercent: null,
       trend: [],
@@ -105,6 +57,6 @@ export function mapDashboardSummary(
     alerts: mappedAlerts,
     markets: mapMarketCards(mappedAlerts),
     quickActions,
-    updatedAt: status?.timestamp ?? null,
+    updatedAt: status?.updatedAt ?? null,
   }
 }

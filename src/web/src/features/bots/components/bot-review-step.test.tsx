@@ -18,7 +18,8 @@ describe("BotReviewStep", () => {
     )
 
     expect(screen.getByText("BTCUSDT")).toBeDefined()
-    expect(screen.getByText("Trailing stop")).toBeDefined()
+    expect(screen.getAllByText("Trailing stop").length).toBeGreaterThan(0)
+    expect(screen.getByText("Simulation API ready")).toBeDefined()
 
     await user.click(screen.getByRole("button", { name: /create bot/i }))
 

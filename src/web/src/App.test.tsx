@@ -1,14 +1,29 @@
-import { Suspense } from "react"
+import { Suspense, type ReactNode } from "react"
 import { cleanup, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { createMemoryRouter, RouterProvider } from "react-router-dom"
 
 import { appRoutes } from "./app-routes"
+import App from "./App"
 
 const useAuthMock = vi.hoisted(() => vi.fn())
+const toastProviderMock = vi.hoisted(() => vi.fn(() => <div data-testid="toast-provider" />))
 
 vi.mock("@/hooks/use-auth", () => ({
   useAuth: useAuthMock,
+}))
+
+vi.mock("@/providers/auth-provider", () => ({
+  AuthProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
+}))
+
+vi.mock("@/providers/theme-provider", () => ({
+  ThemeProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
+}))
+
+vi.mock("@/components/shared/toast-events", () => ({
+  ToastProvider: toastProviderMock,
+  notifyUnexpectedError: vi.fn(),
 }))
 
 vi.mock("@/layouts/root-layout", async () => {
@@ -100,5 +115,19 @@ describe("app routes", () => {
     renderRoute("/bots", false)
 
     expect(await screen.findByText("login route")).toBeDefined()
+  })
+
+  it("mounts exactly one global toast provider at app root", async () => {
+    useAuthMock.mockReturnValue({
+      initialized: true,
+      isAuthenticated: true,
+      loading: false,
+      session: { expiresAt: Math.floor(Date.now() / 1000) + 300 },
+    })
+
+    render(<App />)
+
+    expect(await screen.findAllByTestId("toast-provider")).toHaveLength(1)
+    expect(toastProviderMock).toHaveBeenCalledTimes(1)
   })
 })

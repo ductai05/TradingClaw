@@ -22,6 +22,13 @@
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: 'Geist Variable', sans-serif;
+  --color-glass: var(--glass);
+  --color-glass-strong: var(--glass-strong);
+  --color-glass-border: var(--glass-border);
+  --color-status-live: var(--status-live);
+  --color-status-data: var(--status-data);
+  --color-status-warning: var(--status-warning);
+  --color-status-critical: var(--status-critical);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -63,6 +70,21 @@
 }
 
 :root {
+  color-scheme: light;
+  --premium-bg-hsl: 220 30% 98%;
+  --premium-surface-hsl: 220 24% 96%;
+  --premium-emerald-hsl: 158 76% 42%;
+  --premium-cyan-hsl: 190 90% 46%;
+  --premium-amber-hsl: 42 92% 50%;
+  --premium-rose-hsl: 350 86% 56%;
+  --glass: hsl(0 0% 100% / 0.68);
+  --glass-strong: hsl(0 0% 100% / 0.84);
+  --glass-border: hsl(220 18% 30% / 0.14);
+  --glass-shadow: 0 18px 60px hsl(220 30% 10% / 0.1);
+  --status-live: hsl(var(--premium-emerald-hsl));
+  --status-data: hsl(var(--premium-cyan-hsl));
+  --status-warning: hsl(var(--premium-amber-hsl));
+  --status-critical: hsl(var(--premium-rose-hsl));
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -98,6 +120,21 @@
 }
 
 .dark {
+  color-scheme: dark;
+  --premium-bg-hsl: 222 47% 7%;
+  --premium-surface-hsl: 221 39% 12%;
+  --premium-emerald-hsl: 158 78% 52%;
+  --premium-cyan-hsl: 190 95% 58%;
+  --premium-amber-hsl: 42 95% 58%;
+  --premium-rose-hsl: 350 88% 62%;
+  --glass: hsl(220 36% 14% / 0.58);
+  --glass-strong: hsl(220 38% 16% / 0.78);
+  --glass-border: hsl(180 70% 80% / 0.14);
+  --glass-shadow: 0 24px 90px hsl(220 65% 2% / 0.55);
+  --status-live: hsl(var(--premium-emerald-hsl));
+  --status-data: hsl(var(--premium-cyan-hsl));
+  --status-warning: hsl(var(--premium-amber-hsl));
+  --status-critical: hsl(var(--premium-rose-hsl));
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -161,4 +198,97 @@
 
 .auth-logo-pulse {
   animation: auth-logo-pulse 2.8s ease-in-out infinite;
+}
+
+@keyframes glass-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes active-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 hsl(var(--premium-emerald-hsl) / 0.22);
+  }
+  50% {
+    box-shadow: 0 0 0 6px hsl(var(--premium-emerald-hsl) / 0);
+  }
+}
+
+@layer utilities {
+  .glass-surface {
+    border: 1px solid var(--glass-border);
+    background:
+      linear-gradient(145deg, hsl(0 0% 100% / 0.1), transparent 42%),
+      var(--glass);
+    box-shadow: var(--glass-shadow);
+    backdrop-filter: blur(18px) saturate(140%);
+  }
+
+  .glass-surface-strong {
+    background:
+      linear-gradient(145deg, hsl(var(--premium-emerald-hsl) / 0.1), transparent 45%),
+      var(--glass-strong);
+    box-shadow:
+      var(--glass-shadow),
+      inset 0 1px 0 hsl(0 0% 100% / 0.12);
+  }
+
+  .glass-surface-subtle {
+    background: hsl(var(--premium-surface-hsl) / 0.42);
+    box-shadow: 0 12px 40px hsl(220 45% 5% / 0.18);
+  }
+
+  .glass-surface-danger {
+    border-color: hsl(var(--premium-rose-hsl) / 0.42);
+    background:
+      linear-gradient(145deg, hsl(var(--premium-rose-hsl) / 0.14), transparent 46%),
+      var(--glass);
+  }
+
+  .focus-premium {
+    outline: 2px solid hsl(var(--premium-emerald-hsl) / 0.86);
+    outline-offset: 3px;
+  }
+
+  .interactive-lift {
+    transition:
+      transform 160ms ease,
+      border-color 160ms ease,
+      background-color 160ms ease,
+      box-shadow 160ms ease;
+  }
+
+  .interactive-lift:hover {
+    transform: translateY(-1px) scale(1.01);
+  }
+
+  .active-pulse {
+    animation: active-pulse 1.8s ease-in-out infinite;
+  }
+
+  .skeleton-shimmer {
+    background:
+      linear-gradient(90deg, transparent, hsl(0 0% 100% / 0.16), transparent),
+      hsl(var(--premium-surface-hsl) / 0.62);
+    background-size: 220% 100%;
+    animation: glass-shimmer 1.7s ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-screen,
+  .auth-logo-pulse,
+  .active-pulse,
+  .skeleton-shimmer {
+    animation: none;
+  }
+
+  .interactive-lift {
+    transition: none;
+  }
 }

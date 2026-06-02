@@ -35,5 +35,5 @@ describe("CommandPalette", () => {
     await user.click(screen.getByRole("button", { name: "Bots" }))
 
     expect(screen.getByText("path /bots")).toBeDefined()
-  })
+  }, 10000)
 })

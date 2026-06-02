@@ -48,11 +48,14 @@ describe("CredentialManagement", () => {
     render(
       <CredentialManagement
         credentials={credentials}
+        onAddCredential={vi.fn()}
         onDelete={vi.fn()}
         onRotate={vi.fn()}
       />,
     )
 
+    expect(screen.getByText("API Credentials")).toBeDefined()
+    expect(screen.getByRole("button", { name: /add credential/i })).toBeDefined()
     expect(screen.getByText("Binance Testnet")).toBeDefined()
     expect(screen.getByText("bnt_****_7K2A")).toBeDefined()
     expect(screen.getByText("connected")).toBeDefined()
@@ -60,6 +63,36 @@ describe("CredentialManagement", () => {
     expect(screen.getByText("error")).toBeDefined()
     expect(screen.getAllByText("read").length).toBeGreaterThan(0)
     expect(screen.getByText("trade")).toBeDefined()
+  })
+
+  it("emits the Add Credential action from populated and empty states", async () => {
+    const user = userEvent.setup()
+    const onAddCredential = vi.fn()
+
+    const { rerender } = render(
+      <CredentialManagement
+        credentials={[credentials[0]]}
+        onAddCredential={onAddCredential}
+        onDelete={vi.fn()}
+        onRotate={vi.fn()}
+      />,
+    )
+
+    await user.click(screen.getByRole("button", { name: /add credential/i }))
+    expect(onAddCredential).toHaveBeenCalledTimes(1)
+
+    rerender(
+      <CredentialManagement
+        credentials={[]}
+        onAddCredential={onAddCredential}
+        onDelete={vi.fn()}
+        onRotate={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText("No exchange credentials connected")).toBeDefined()
+    await user.click(screen.getByRole("button", { name: /add credential/i }))
+    expect(onAddCredential).toHaveBeenCalledTimes(2)
   })
 
   it("opens confirmation dialogs for rotate and delete actions", async () => {
@@ -89,8 +122,16 @@ describe("CredentialManagement", () => {
     )
     expect(container.querySelector('[data-slot="skeleton"]')).not.toBeNull()
 
-    rerender(<CredentialManagement credentials={[]} onDelete={vi.fn()} onRotate={vi.fn()} />)
+    rerender(
+      <CredentialManagement
+        credentials={[]}
+        onAddCredential={vi.fn()}
+        onDelete={vi.fn()}
+        onRotate={vi.fn()}
+      />,
+    )
     expect(screen.getByText("No exchange credentials connected")).toBeDefined()
+    expect(screen.getByRole("button", { name: /add credential/i })).toBeDefined()
 
     rerender(
       <CredentialManagement

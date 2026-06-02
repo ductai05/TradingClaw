@@ -56,13 +56,18 @@ describe("profile-api", () => {
       }),
     ).resolves.toMatchObject({ riskLevel: "medium" })
 
-    expect(seenRequests[0]).toMatchObject({ method: "get", url: API_ENDPOINTS.profile })
-    expect(seenRequests[1]).toMatchObject({ method: "patch", url: API_ENDPOINTS.profile })
+    expect(API_ENDPOINTS.profile).toBe("/profiles/me")
+    expect(seenRequests[0]).toMatchObject({ method: "get", url: "/profiles/me" })
+    expect(seenRequests[1]).toMatchObject({ method: "patch", url: "/profiles/me" })
     expect(JSON.parse(String(seenRequests[1].data))).toEqual({
       full_name: "Grace Risk",
       avatar_url: "",
       risk_level: "low",
     })
+  })
+
+  it("does not use the frontend /profile route as the current-user API contract", () => {
+    expect(API_ENDPOINTS.profile).not.toBe("/profile")
   })
 
   it("classifies validation, unauthorized, and network errors for protected workflow states", () => {

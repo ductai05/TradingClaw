@@ -69,7 +69,6 @@ export function createWebSocketClient<TMessage>(
     if (staleTimer !== undefined) window.clearTimeout(staleTimer)
     staleTimer = window.setTimeout(() => {
       options.onStatus("stale")
-      notifyStreamWarning("Market stream is stale.")
     }, staleAfterMs)
   }
 

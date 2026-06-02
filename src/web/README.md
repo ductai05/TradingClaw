@@ -53,11 +53,12 @@ If the remote sign-out call fails, the user is still signed out locally and sees
 a warning toast.
 
 Profile data is loaded and saved through the shared API client at the profile
-endpoint defined in `src/web/src/lib/api-contracts.ts`. Both `/profile` and the
-Settings profile tab use the same TanStack Query cache, so a successful save
-updates the shared profile state without creating isolated frontend fixtures.
-The profile UI renders explicit loading, empty, unauthorized, validation-error,
-network-error, retry, and save-success states.
+endpoint defined in `src/web/src/lib/api-contracts.ts`. The current-user
+backend contract is `/profiles/me`; `/profile` remains a frontend route only.
+Both `/profile` and the Settings profile tab use the same TanStack Query cache,
+so a successful save updates the shared profile state without creating isolated
+frontend fixtures. The profile UI renders explicit loading, empty,
+unauthorized, validation-error, network-error, retry, and save-success states.
 
 ## Dashboard and Observability Workflows
 
@@ -78,8 +79,9 @@ Centralized Sonner event helpers live in
 credential, dashboard alert, bot, market stream, and error-boundary workflows
 should emit toasts through those helpers so each workflow has one observable
 path. Dashboard alert toasts are deduplicated by alert id, and the shared
-WebSocket client emits warnings for stale streams, connection errors, and
-exhausted reconnect attempts.
+WebSocket client emits warnings for connection errors and exhausted reconnect
+attempts. Stale market stream timeout is inline-only and does not emit the
+`Market stream is stale.` toast.
 
 ## Bot Simulation Workflow
 
@@ -106,7 +108,7 @@ backend or Supabase project.
 
 ## Credential Workflow
 
-The Settings `Exchange API Credentials` tab loads real credential metadata
+The Settings `API Credentials` tab loads real credential metadata
 through `src/web/src/features/settings/credentials-api.ts` and the shared API
 client. The list call uses `GET /credentials`, delete uses
 `DELETE /credentials/{exchange_name}`, and rotate uses the documented backend
@@ -118,6 +120,10 @@ permission badges, updated timestamps, and rotate/delete actions. Delete and
 rotate both require a glass-styled confirmation dialog before the mutation is
 sent. Mutation success invalidates the credential query cache and emits the
 centralized Sonner credential toast helpers.
+
+The credential management header always exposes `Add Credential` for empty and
+populated lists. In this correction slice the action emits an informational
+toast only; backend credential creation remains outside this workflow.
 
 Secret safety rules:
 
@@ -150,6 +156,19 @@ Unit tests should fake the shared WebSocket client or the `useMarketStream`
 hook. Component tests must not construct raw `WebSocket` instances; static
 checks should continue to allow socket construction only inside
 `src/web/src/lib/websocket-client.ts`.
+
+The Market workspace no longer renders `WatchlistSidebar`. The active workspace
+uses the ticker, symbol controls, Candlestick Chart, and AI Signal Panel in a
+full-width responsive grid.
+
+## Notification Preferences
+
+Notification toggles persist in browser `localStorage` under
+`tradingclaw-notification-preferences`. Settings load merges stored boolean
+values with defaults and falls back to defaults when storage is missing,
+partial, or malformed. Notification storage must contain only UI preferences,
+never auth tokens, profile payloads, user ids, raw credentials, or exchange
+secrets.
 
 ## Premium Responsive UI
 

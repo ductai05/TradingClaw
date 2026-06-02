@@ -1,5 +1,5 @@
 export const API_ENDPOINTS = {
-  profile: "/profile",
+  profile: "/profiles/me",
   credentials: "/credentials",
   monitorStatus: "/monitor/status",
   monitorAlerts: "/monitor/alerts",

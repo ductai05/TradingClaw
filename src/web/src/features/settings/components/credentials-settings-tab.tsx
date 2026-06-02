@@ -1,6 +1,7 @@
 import { KeyRound } from "lucide-react"
 
 import { GlassSurface } from "@/components/shared/glass-surface"
+import { notifyCredentialAddUnavailable } from "@/components/shared/toast-events"
 import {
   CredentialManagement,
 } from "./credential-management"
@@ -34,7 +35,7 @@ export function CredentialsSettingsTab() {
       <GlassSurface className="flex flex-col gap-2 rounded-lg p-4" variant="subtle">
         <div className="flex items-center gap-2 text-sm font-semibold">
           <KeyRound className="h-4 w-4 text-primary" aria-hidden="true" />
-          Exchange API Credentials
+          API Credentials
         </div>
         <p className="max-w-2xl text-sm text-muted-foreground">
           Manage masked exchange credential metadata through the backend credential API.
@@ -49,6 +50,7 @@ export function CredentialsSettingsTab() {
         }
         error={credentialsQuery.isError ? credentialsQuery.error : null}
         isLoading={credentialsQuery.isPending}
+        onAddCredential={notifyCredentialAddUnavailable}
         onDelete={deleteCredential}
         onRetry={() => void credentialsQuery.refetch()}
         onRotate={rotateCredential}

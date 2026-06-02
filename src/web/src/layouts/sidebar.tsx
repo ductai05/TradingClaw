@@ -8,7 +8,6 @@ import {
   BarChart3,
   Settings,
   User,
-  Zap,
 } from 'lucide-react'
 import { LogoutControl } from '@/components/shared/logout-control'
 import { cn } from '@/lib/utils'

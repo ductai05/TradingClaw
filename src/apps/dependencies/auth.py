@@ -60,22 +60,65 @@ async def get_current_user(
             secret = signing_key.key
             algorithms = [alg]
         else:
-            secret = settings.SUPABASE_JWT_SECRET
-            if not secret:
+            secret_str = settings.SUPABASE_JWT_SECRET
+            if not secret_str:
                 raise credentials_exception
+            
+            # Try both the plain text string and its base64-decoded bytes
+            secrets_to_try = [secret_str]
+            import base64
+            try:
+                missing_padding = len(secret_str) % 4
+                padded_str = secret_str
+                if missing_padding:
+                    padded_str += '=' * (4 - missing_padding)
+                decoded = base64.b64decode(padded_str)
+                if len(decoded) >= 32:
+                    secrets_to_try.append(decoded)
+            except Exception:
+                pass
+                
             algorithms = ["HS256"]
 
-        payload = jwt.decode(
-            token,
-            secret,
-            algorithms=algorithms,
-            audience=settings.SUPABASE_JWT_AUDIENCE,
-            issuer=issuer,
-            options={
-                "require": ["sub", "exp"],
-                "verify_iss": bool(issuer),
-            },
-        )
+        payload = None
+        last_exception = None
+        if alg in ("RS256", "ES256"):
+            try:
+                payload = jwt.decode(
+                    token,
+                    secret,
+                    algorithms=algorithms,
+                    audience=settings.SUPABASE_JWT_AUDIENCE,
+                    issuer=issuer,
+                    options={
+                        "require": ["sub", "exp"],
+                        "verify_iss": bool(issuer),
+                    },
+                )
+            except Exception as e:
+                last_exception = e
+        else:
+            for key in secrets_to_try:
+                try:
+                    payload = jwt.decode(
+                        token,
+                        key,
+                        algorithms=algorithms,
+                        audience=settings.SUPABASE_JWT_AUDIENCE,
+                        issuer=issuer,
+                        options={
+                            "require": ["sub", "exp"],
+                            "verify_iss": bool(issuer),
+                        },
+                    )
+                    break
+                except Exception as e:
+                    last_exception = e
+
+        if payload is None:
+            if last_exception:
+                logger.debug("JWT validation failed: %s", last_exception)
+            raise credentials_exception
 
         sub: str | None = payload.get("sub")
         if sub is None:

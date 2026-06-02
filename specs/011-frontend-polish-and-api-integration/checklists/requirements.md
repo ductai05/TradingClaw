@@ -34,4 +34,5 @@
 ## Notes
 
 - The specification references concrete backend endpoints because the user named them as required integration contracts.
+- The specification references `WatchlistSidebar`, `Market stream is stale.`, `tradingclaw-notification-preferences`, and the API Credentials empty-state title because these are explicit compatibility and behavior contracts for the requested correction scope.
 - The implementation plan intentionally keeps backend runtime implementation out of scope unless the user explicitly expands scope after contract-gap discovery.

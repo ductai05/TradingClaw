@@ -10,8 +10,10 @@ import { CredentialsSettingsTab } from "./credentials-settings-tab"
 const notifyCredentialDeletedMock = vi.hoisted(() => vi.fn())
 const notifyCredentialFailedMock = vi.hoisted(() => vi.fn())
 const notifyCredentialRotatedMock = vi.hoisted(() => vi.fn())
+const notifyCredentialAddUnavailableMock = vi.hoisted(() => vi.fn())
 
 vi.mock("@/components/shared/toast-events", () => ({
+  notifyCredentialAddUnavailable: notifyCredentialAddUnavailableMock,
   notifyCredentialDeleted: notifyCredentialDeletedMock,
   notifyCredentialFailed: notifyCredentialFailedMock,
   notifyCredentialRotated: notifyCredentialRotatedMock,
@@ -42,6 +44,7 @@ describe("CredentialsSettingsTab", () => {
     notifyCredentialDeletedMock.mockReset()
     notifyCredentialFailedMock.mockReset()
     notifyCredentialRotatedMock.mockReset()
+    notifyCredentialAddUnavailableMock.mockReset()
   })
 
   afterEach(() => {
@@ -70,7 +73,7 @@ describe("CredentialsSettingsTab", () => {
 
     renderTab()
 
-    expect(await screen.findByText("Exchange API Credentials")).toBeDefined()
+    expect(await screen.findByText("API Credentials")).toBeDefined()
     expect(await screen.findByText("bnt_****_9K2A")).toBeDefined()
 
     await user.click(screen.getByRole("button", { name: /delete binance testnet key/i }))
@@ -78,6 +81,18 @@ describe("CredentialsSettingsTab", () => {
 
     await waitFor(() => expect(notifyCredentialDeletedMock).toHaveBeenCalledTimes(1))
     expect(requests).toContain("delete /credentials/binance_testnet")
+  })
+
+  it("emits an info toast when Add Credential is clicked", async () => {
+    const user = userEvent.setup()
+    installApiMock(() => [])
+
+    renderTab()
+
+    expect(await screen.findByText("No exchange credentials connected")).toBeDefined()
+    await user.click(screen.getByRole("button", { name: /add credential/i }))
+
+    expect(notifyCredentialAddUnavailableMock).toHaveBeenCalledTimes(1)
   })
 
   it("renders network retry state without exposing raw credential fields", async () => {

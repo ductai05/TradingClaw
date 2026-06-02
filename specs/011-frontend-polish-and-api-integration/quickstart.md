@@ -45,6 +45,18 @@ rg -n "LIVE_TRADING_ENABLED=false" .env.example docs src .specify specs
 git status --short -- src/web/src backend/app backend/migrations
 ```
 
+Correction-slice scans:
+
+```powershell
+rg -n 'profile:\s*"/profile"' src/web/src/lib/api-contracts.ts
+rg -n "Market stream is stale\\." src/web/src
+rg -n "Market stream is stale\\." src/web/src --glob "!**/*.test.*"
+rg -n "Exchange API Credentials" src/web/src
+rg -n "WatchlistSidebar" src/web/src/features/market
+rg -n "new WebSocket|WebSocket\\(" src/web/src --glob "!src/web/src/lib/websocket-client.ts" --glob "!src/web/src/test/**" --glob "!**/*.test.*"
+rg -n "LIVE_TRADING_ENABLED\\s*=\\s*true|backend/app|backend/migrations" src/web/src src/web/vite.config.ts
+```
+
 ## Validation Commands
 
 Run from `src/web` after each major implementation phase:
@@ -129,6 +141,42 @@ Static scans from repo root:
 - Path scope scan: PASS, frontend feature code remains under `src/web/src`; no `backend/app` or `backend/migrations` paths were created.
 - Trading safety scan: PASS, `LIVE_TRADING_ENABLED=false` remains in `.env.example` and backend documentation references.
 - Normal runtime fixture scan: PASS. Outside tests and `src/web/src/mocks`, matches are mock-mode wiring or ordinary state labels, not hardcoded dashboard, bot, credential, profile, or market success fixtures.
+
+## Correction Slice Close-out Evidence
+
+Implemented on 2026-06-02 for the narrowed correction scope:
+
+- Profile current-user API endpoint changed to `/profiles/me` in `src/web/src/lib/api-contracts.ts`; `/profile` remains a protected frontend route.
+- `WatchlistSidebar` runtime component and sidebar-specific test were removed; the Market workspace now renders ticker, symbol controls, Candlestick Chart, and AI Signal Panel in the primary grid.
+- `Market stream is stale.` no longer emits a runtime toast. The wording remains only in regression tests that prove the stale toast is not emitted.
+- Notification preferences persist to `localStorage` under `tradingclaw-notification-preferences`, with default merge and malformed storage fallback.
+- Settings use `API Credentials` terminology, keep `No exchange credentials connected`, and expose `Add Credential` for empty and populated lists with an informational toast.
+- `vite.config.ts` avoids import-time TailwindCSS plugin crashes during Vitest by dynamically importing the Tailwind plugin only outside `process.env.VITEST`.
+
+Targeted validation from `src/web`:
+
+- `npm test -- --run src/components/shared/toast-events.test.tsx src/features/profile/profile-api.test.ts src/App.test.tsx src/lib/websocket-client.test.ts src/features/market/components/market-workspace.test.tsx src/features/settings/settings-preferences.test.ts src/features/settings/settings-page.test.tsx src/features/settings/components/credential-management.test.tsx src/features/settings/components/credentials-settings-tab.test.tsx`: PASS, 9 files and 35 tests.
+- `npm test`: PASS, 69 files and 175 tests.
+- `npm run lint`: PASS with the existing generated `public/mockServiceWorker.js` unused eslint-disable warning.
+- `npm run build`: PASS.
+
+Correction static scans from repo root:
+
+- Obsolete profile endpoint contract scan: PASS, no matches.
+- Old credential UI label scan in `src/web/src`: PASS, no matches.
+- `WatchlistSidebar` scan in market runtime/tests: PASS, no matches.
+- Raw runtime WebSocket construction scan outside the shared client: PASS, no matches.
+- Stale stream wording runtime scan excluding tests: PASS, no matches.
+- Scope audit for `LIVE_TRADING_ENABLED=true`, `backend/app`, and `backend/migrations` in touched frontend runtime files: PASS, no matches.
+- Raw credential UI audit: PASS. Credential display components render masked metadata only; regression tests inject raw credential fields and assert `SHOULD_NOT_RENDER` is absent.
+
+Responsive market workspace validation:
+
+- Previewed the production build at `/market/BTCUSDT` with seeded local test auth storage.
+- 360 px: no horizontal overflow, no Watchlist text, symbol, chart, and AI signal content present.
+- 768 px: no horizontal overflow, no Watchlist text, symbol, chart, and AI signal content present.
+- 1440 px: no horizontal overflow, no Watchlist text, symbol, chart, and AI signal content present.
+- Console errors during preview were expected backend/WebSocket connection failures in a frontend-only validation run, not layout failures.
 
 ## Final Summary
 

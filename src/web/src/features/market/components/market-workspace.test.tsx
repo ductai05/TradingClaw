@@ -18,10 +18,15 @@ vi.mock("../hooks/use-market-stream", () => ({
 vi.mock("./candlestick-chart", () => ({
   CandlestickChart: ({ streamStatus }: { streamStatus?: string }) => (
     <div>
+      <div>Candlestick Chart</div>
       <div>Chart unavailable overlay</div>
       <div>chart stream {streamStatus}</div>
     </div>
   ),
+}))
+
+vi.mock("./ai-signal-panel", () => ({
+  AiSignalPanel: () => <div>AI Signal Panel</div>,
 }))
 
 vi.mock("./price-ticker-bar", () => ({
@@ -50,7 +55,10 @@ describe("MarketWorkspace", () => {
     )
 
     expect(screen.getByText("Selected stream stale")).toBeDefined()
+    expect(screen.getByText("Candlestick Chart")).toBeDefined()
+    expect(screen.getByText("AI Signal Panel")).toBeDefined()
     expect(screen.getByText("Chart unavailable overlay")).toBeDefined()
+    expect(screen.queryByText("Watchlist")).toBeNull()
 
     await user.type(screen.getByLabelText("Search symbols"), "sol")
 

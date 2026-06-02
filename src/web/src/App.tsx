@@ -12,7 +12,6 @@ import { ErrorBoundary } from '@/components/shared/error-boundary'
 const router = createBrowserRouter(appRoutes, {
   future: {
     v7_relativeSplatPath: true,
-    v7_startTransition: true,
   },
 })
 
@@ -32,4 +31,3 @@ export default function App() {
     </AuthProvider>
   )
 }
-

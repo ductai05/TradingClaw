@@ -1,3 +1,4 @@
+import { Fragment } from "react"
 import { Link, useLocation } from "react-router-dom"
 
 import {
@@ -34,16 +35,18 @@ export function AppBreadcrumbs() {
           const to = `/${segments.slice(0, index + 1).join("/")}`
           const current = index === segments.length - 1
           return (
-            <BreadcrumbItem key={to}>
+            <Fragment key={to}>
               <BreadcrumbSeparator />
-              {current ? (
-                <span className="font-medium text-foreground">{labelForSegment(segment)}</span>
-              ) : (
-                <Link className="transition hover:text-foreground" to={to}>
-                  {labelForSegment(segment)}
-                </Link>
-              )}
-            </BreadcrumbItem>
+              <BreadcrumbItem>
+                {current ? (
+                  <span className="font-medium text-foreground">{labelForSegment(segment)}</span>
+                ) : (
+                  <Link className="transition hover:text-foreground" to={to}>
+                    {labelForSegment(segment)}
+                  </Link>
+                )}
+              </BreadcrumbItem>
+            </Fragment>
           )
         })}
       </BreadcrumbList>

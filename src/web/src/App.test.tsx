@@ -111,6 +111,13 @@ describe("app routes", () => {
     expect(await screen.findByText("market route")).toBeDefined()
   })
 
+  it("keeps /profile as a protected frontend route", async () => {
+    renderRoute("/profile", true)
+
+    expect(await screen.findByText("root shell")).toBeDefined()
+    expect(await screen.findByText("profile route")).toBeDefined()
+  })
+
   it("redirects unauthenticated protected routes to login", async () => {
     renderRoute("/bots", false)
 

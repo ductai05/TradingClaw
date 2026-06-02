@@ -1,443 +1,227 @@
-# Tasks: Frontend Polish and API Integration
+﻿# Tasks: Frontend Correction Contracts
 
-**Input**: Design documents from `/specs/011-frontend-polish-and-api-integration/`
+**Input**: Design documents from `specs/011-frontend-polish-and-api-integration/`
 
-**Prerequisites**: `plan.md`, `spec.md`, approved visual mockups under `designs/`
+**Prerequisites**: `spec.md`, `implementation_plan.md`, `research.md`, `data-model.md`, `contracts/frontend-correction-contract.md`
 
-**Tests**: Required. Frontend tests must run offline and deterministically with mocked Supabase Auth, Axios HTTP, and WebSocket dependencies. No task may introduce real network calls in unit or integration tests.
+**Tests**: Required for each correction contract. All frontend tests must remain offline and deterministic with mocked HTTP, fake WebSocket, fake timers, jsdom localStorage, and mocked toast helpers.
 
-**Organization**: Tasks are grouped by user story to enable independent implementation and testing. P1 stories are ordered before P2 stories. Cross-cutting foundation tasks block all user-story work.
+**Organization**: Tasks are grouped by the correction-slice user stories in `spec.md`.
 
 ## Format: `[ID] [P?] [Story] Description`
 
-- **[P]**: Can run in parallel because it touches different files and has no dependency on an incomplete task.
-- **[Story]**: User story label from `spec.md`.
-- Every task includes an exact file path or validation command target.
-- Frontend application code must stay under `src/web/src`.
-- Do not add backend code unless a later approved remediation explicitly expands scope.
-- Do not create `backend/app` or `backend/migrations`.
+- **[P]**: Can run in parallel because it touches different files or only reads shared context.
+- **[Story]**: Maps to the relevant user story in `spec.md`.
+- Every task includes exact file paths.
+- Frontend application code stays under `src/web/src`.
+- No backend code, database scripts, legacy backend paths, or live-trading behavior are in scope.
+
+## Phase 1: Setup and Shared Test Harness
+
+**Purpose**: Establish shared helpers and validation references used by later story work.
+
+- [X] T001 [P] Add correction-slice validation commands and static scans to `specs/011-frontend-polish-and-api-integration/quickstart.md`
+- [X] T002 [P] Add correction-slice frontend contract notes to `src/web/README.md`
+- [X] T003 [P] Add `notifyCredentialAddUnavailable` or equivalent named info helper in `src/web/src/components/shared/toast-events.tsx`
+- [X] T004 [P] Add toast helper coverage for Add Credential informational feedback in `src/web/src/components/shared/toast-events.test.tsx`
 
 ---
 
-## Phase 1: Setup and Design Lock
+## Phase 2: Foundational Contract Guards
 
-**Purpose**: Confirm design inputs, environment boundaries, and validation assets before implementation work starts.
+**Purpose**: Add failing guard tests for cross-cutting contracts before implementation edits.
 
-- [x] T001 Verify all five approved mockup artifacts are present or referenced in `specs/011-frontend-polish-and-api-integration/designs/README.md`
-- [x] T002 [P] Add final visual direction notes for all five mockups to `specs/011-frontend-polish-and-api-integration/designs/README.md`
-- [x] T003 [P] Confirm frontend runtime variables are documented in `src/web/.env.development`, `src/web/.env.mock`, `src/web/.env.production`, `src/web/.env.test`, and `src/web/.env.example`
-- [x] T004 [P] Confirm `LIVE_TRADING_ENABLED=false` remains present in `.env.example`
-- [x] T005 [P] Confirm no feature tasks require code outside `src/web/src` by reviewing `specs/011-frontend-polish-and-api-integration/plan.md`
-- [x] T006 [P] Confirm no backend legacy paths `backend/app` or `backend/migrations` are planned in `specs/011-frontend-polish-and-api-integration/plan.md`
-- [x] T007 [P] Record the visual review approval and five-mockup lock in `specs/011-frontend-polish-and-api-integration/quickstart.md`
+**CRITICAL**: Complete these tests before implementation so regressions are visible.
 
----
+- [X] T005 [P] Add a profile endpoint contract assertion for `/profiles/me` in `src/web/src/features/profile/profile-api.test.ts`
+- [X] T006 [P] Add a stale stream no-toast regression assertion in `src/web/src/lib/websocket-client.test.ts`
+- [X] T007 [P] Add a no-`WatchlistSidebar` market workspace assertion in `src/web/src/features/market/components/market-workspace.test.tsx`
+- [X] T008 [P] Add notification preference storage key, load, save, and malformed fallback tests in `src/web/src/features/settings/settings-preferences.test.ts`
+- [X] T009 [P] Add API Credentials label and Add Credential button assertions in `src/web/src/features/settings/components/credential-management.test.tsx`
 
-## Phase 2: Foundational Frontend Infrastructure
-
-**Purpose**: Shared infrastructure that blocks all user stories. User-story implementation must not begin until this phase is complete.
-
-- [x] T008 [P] Add offline Axios test helpers for API client-backed feature tests in `src/web/src/test/api-test-utils.ts`
-- [x] T009 [P] Add offline Supabase auth test helpers for logout and auth lifecycle tests in `src/web/src/test/auth-test-utils.ts`
-- [x] T010 [P] Add offline WebSocket test helpers for stream integration tests in `src/web/src/test/websocket-test-utils.ts`
-- [x] T011 [P] Add shared protected-workflow state type definitions in `src/web/src/lib/protected-workflow-state.ts`
-- [x] T012 [P] Add shared API response mappers and endpoint constants for profile, credentials, monitor, alerts, and bot simulations in `src/web/src/lib/api-contracts.ts`
-- [x] T013 Add shared API client wrapper methods for authenticated GET, POST, PATCH, PUT, and DELETE feature calls in `src/web/src/lib/api-client.ts`
-- [x] T014 Add token redaction and raw credential redaction helpers for frontend API and UI boundaries in `src/web/src/lib/redaction.ts`
-- [x] T015 [P] Add redaction helper tests for bearer tokens, JWT-like values, and raw credential field suppression in `src/web/src/lib/redaction.test.ts`
-- [x] T016 [P] Add premium HSL theme variables, glassmorphism utilities, focus rings, motion tokens, reduced-motion guards, and skeleton shimmer utilities in `src/web/src/index.css`
-- [x] T017 [P] Add reusable glass surface component aligned to approved mockups in `src/web/src/components/shared/glass-surface.tsx`
-- [x] T018 [P] Add glass surface rendering tests for variants and accessible class output in `src/web/src/components/shared/glass-surface.test.tsx`
-- [x] T019 Add protected workflow state components for loading, empty, unauthorized, validation-error, network-error, and retry states in `src/web/src/components/shared/protected-workflow-state.tsx`
-- [x] T020 [P] Add protected workflow state component tests in `src/web/src/components/shared/protected-workflow-state.test.tsx`
-- [x] T021 Add centralized toast event helpers for signout, profile, credential, dashboard alert, bot, stream, and boundary events in `src/web/src/components/shared/toast-events.tsx`
-- [x] T022 [P] Add toast event tests proving one toast per workflow event in `src/web/src/components/shared/toast-events.test.tsx`
-- [x] T023 Add global ErrorBoundary toast hookup for unexpected network and rendering crashes in `src/web/src/components/shared/error-boundary.tsx`
-- [x] T024 [P] Add ErrorBoundary toast and fallback tests in `src/web/src/components/shared/error-boundary.test.tsx`
-- [x] T025 Add shared WebSocket client support for authenticated URL creation, malformed payload handling, unauthorized close codes, stale status, reconnect backoff, and clean teardown in `src/web/src/lib/websocket-client.ts`
-- [x] T026 [P] Add shared WebSocket client tests for malformed payload, unauthorized close, stale, reconnect, close, and no real network behavior in `src/web/src/lib/websocket-client.test.ts`
-- [x] T027 Add static scan script documentation for no raw `fetch(`, `axios.create(`, or raw `WebSocket(` outside shared clients in `specs/011-frontend-polish-and-api-integration/quickstart.md`
-
-**Checkpoint**: Shared clients, states, theme primitives, redaction, toast helpers, and offline test utilities are available.
+**Checkpoint**: Guard tests exist for every correction contract and should fail before implementation changes are complete.
 
 ---
 
-## Phase 3: US1 - Complete Auth Lifecycle and Account Operations (P1)
+## Phase 3: User Story 1 - Correct Profile API Contract (Priority: P1)
 
-**Goal**: Users can logout from sidebar, topbar, and mobile navigation and can read/update profile data through backend-connected profile flows.
+**Goal**: Profile read and update calls use the backend `/profiles/me` current-user contract while `/profile` remains only a frontend route.
 
-**Independent Test**: Mock Supabase Auth and API calls, execute logout from all navigation surfaces, verify remote signOut, localStorage and sessionStorage cleanup, toast, redirect to `/login`, and profile read/update states.
+**Independent Test**: Run `profile-api.test.ts` and confirm get and patch requests use `API_ENDPOINTS.profile` with `/profiles/me`, with no current-user API call targeting `/profile`.
 
-### Tests for US1
+### Tests for User Story 1
 
-- [x] T028 [P] [US1] Add logout control unit tests for success, remote failure, local cleanup, and redirect behavior in `src/web/src/components/shared/logout-control.test.tsx`
-- [x] T029 [P] [US1] Add sidebar logout integration tests in `src/web/src/layouts/sidebar.test.tsx`
-- [x] T030 [P] [US1] Add topbar logout integration tests in `src/web/src/layouts/topbar.test.tsx`
-- [x] T031 [P] [US1] Add mobile navigation logout tests at 360 px behavior in `src/web/src/components/shared/bottom-nav.test.tsx`
-- [x] T032 [P] [US1] Add profile API mapper tests for full name, avatar, risk level, validation errors, unauthorized errors, and network errors in `src/web/src/features/profile/profile-api.test.ts`
-- [x] T033 [P] [US1] Add profile page integration tests for loading, empty, unauthorized, validation-error, network-error, retry, save success, and save toast in `src/web/src/features/profile/profile-page.test.tsx`
-- [x] T034 [P] [US1] Add settings profile tab integration tests for read/update and shared profile cache refresh in `src/web/src/features/settings/components/profile-settings-tab.test.tsx`
-- [x] T035 [P] [US1] Add auth store cleanup regression tests proving logout prunes both localStorage and sessionStorage in `src/web/src/stores/auth-store.test.ts`
+- [X] T010 [P] [US1] Update recorded request expectations for get and patch profile calls in `src/web/src/features/profile/profile-api.test.ts`
+- [X] T011 [P] [US1] Add a regression assertion that `API_ENDPOINTS.profile` is not `/profile` in `src/web/src/features/profile/profile-api.test.ts`
+- [X] T012 [P] [US1] Confirm router tests still treat `/profile` as an app route in `src/web/src/App.test.tsx`
 
-### Implementation for US1
+### Implementation for User Story 1
 
-- [x] T036 [US1] Implement reusable LogoutControl component with icon, loading state, warning state, Sonner notifications, and redirect behavior in `src/web/src/components/shared/logout-control.tsx`
-- [x] T037 [US1] Wire LogoutControl into desktop sidebar account area in `src/web/src/layouts/sidebar.tsx`
-- [x] T038 [US1] Wire LogoutControl into topbar account menu or account area in `src/web/src/layouts/topbar.tsx`
-- [x] T039 [US1] Wire LogoutControl into mobile navigation surface in `src/web/src/components/shared/bottom-nav.tsx`
-- [x] T040 [US1] Strengthen auth logout cleanup to always call remote signOut then prune localStorage, sessionStorage, cached token, and remember-me marker in `src/web/src/hooks/use-auth.ts`
-- [x] T041 [US1] Add profile API client functions for get profile and update profile through shared API client in `src/web/src/features/profile/profile-api.ts`
-- [x] T042 [US1] Add profile TanStack Query hooks with mutation invalidation and normalized errors in `src/web/src/features/profile/use-profile.ts`
-- [x] T043 [US1] Replace profile page static state with backend-connected full name, avatar, risk level, loading, empty, unauthorized, validation-error, network-error, retry, and save success states in `src/web/src/features/profile/profile-page.tsx`
-- [x] T044 [US1] Add settings profile tab component reusing profile query and mutation state in `src/web/src/features/settings/components/profile-settings-tab.tsx`
-- [x] T045 [US1] Integrate profile tab into settings tabbed layout in `src/web/src/features/settings/settings-page.tsx`
-- [x] T046 [US1] Apply glass surface styling from `login_page_mockup` and `settings_credentials_mockup` to profile and settings account panels in `src/web/src/features/profile/profile-page.tsx`
-- [x] T047 [US1] Update profile and auth workflow documentation in `src/web/README.md`
+- [X] T013 [US1] Change `API_ENDPOINTS.profile` from `/profile` to `/profiles/me` in `src/web/src/lib/api-contracts.ts`
+- [X] T014 [US1] Verify `getProfile` and `updateProfile` still use `API_ENDPOINTS.profile` through the shared API client without literal endpoint strings in `src/web/src/features/profile/profile-api.ts`
+- [X] T015 [US1] Update any profile mock handler or API test fixture that hardcodes `/profile` in `src/web/src/test/api-test-utils.ts`
+- [X] T016 [US1] Run targeted profile contract tests from `src/web` with `npm test -- --run src/web/src/features/profile/profile-api.test.ts src/web/src/App.test.tsx`
 
-**Checkpoint**: Logout and profile update workflows are complete, backend-connected, testable offline, and visually aligned.
+**Checkpoint**: US1 is complete when profile API calls target `/profiles/me` and `/profile` route coverage still passes.
 
 ---
 
-## Phase 4: US2 - Manage Real Masked API Credentials (P1)
+## Phase 4: User Story 2 - Update API Credentials UI Contract (Priority: P1)
 
-**Goal**: Users can view masked credentials and execute confirmation-backed rotate/delete operations through backend credential APIs.
+**Goal**: Credential settings use API Credentials terminology, preserve the empty-state title, and expose an Add Credential action that emits an info toast.
 
-**Independent Test**: Mock credential API responses with masked values, verify list rendering, status indicators, confirm cancel, confirm rotate/delete, mutation loading, retry, no raw secret rendering, and toasts.
+**Independent Test**: Run credential and settings tests and confirm Add Credential is visible for empty and populated lists, emits one info toast, and does not replace rotate/delete confirmation behavior.
 
-### Tests for US2
+### Tests for User Story 2
 
-- [x] T048 [P] [US2] Add credential API mapper tests for masked values, raw secret redaction, status mapping, and endpoint payloads in `src/web/src/features/settings/credentials-api.test.ts`
-- [x] T049 [P] [US2] Add credential management component tests for connected, disconnected, error, loading skeleton, empty, unauthorized, network retry, and raw secret suppression in `src/web/src/features/settings/components/credential-management.test.tsx`
-- [x] T050 [P] [US2] Add confirmation dialog tests for delete cancel, delete confirm, rotate cancel, rotate confirm, mutation loading, and destructive action labeling in `src/web/src/features/settings/components/credential-confirm-dialog.test.tsx`
-- [x] T051 [P] [US2] Add settings credentials tab tests against `settings_credentials_mockup` states in `src/web/src/features/settings/components/credentials-settings-tab.test.tsx`
-- [x] T052 [P] [US2] Add credential toast tests for rotate/delete success, validation error, unauthorized error, and network error in `src/web/src/features/settings/credential-toasts.test.ts`
+- [X] T017 [P] [US2] Update populated credential list tests for `API Credentials` and Add Credential visibility in `src/web/src/features/settings/components/credential-management.test.tsx`
+- [X] T018 [P] [US2] Update empty credential state tests to preserve `No exchange credentials connected` and include Add Credential in `src/web/src/features/settings/components/credential-management.test.tsx`
+- [X] T019 [P] [US2] Add an Add Credential click test that expects the info toast helper in `src/web/src/features/settings/components/credential-management.test.tsx`
+- [X] T020 [P] [US2] Update credentials tab tests from `Exchange API Credentials` to `API Credentials` in `src/web/src/features/settings/components/credentials-settings-tab.test.tsx`
+- [X] T021 [P] [US2] Update settings page tab label expectations to `API Credentials` in `src/web/src/features/settings/settings-page.test.tsx`
 
-### Implementation for US2
+### Implementation for User Story 2
 
-- [x] T053 [US2] Add credential API client functions for list, rotate, and delete through shared API client in `src/web/src/features/settings/credentials-api.ts`
-- [x] T054 [US2] Add credential TanStack Query hooks with mutation invalidation and retry behavior in `src/web/src/features/settings/use-credentials.ts`
-- [x] T055 [US2] Replace static credential fixtures with backend-connected masked credential rows in `src/web/src/features/settings/components/credential-management.tsx`
-- [x] T056 [US2] Implement CredentialConfirmDialog with rotate/delete modes, context summary, glass modal styling, cancel, confirm, and loading states in `src/web/src/features/settings/components/credential-confirm-dialog.tsx`
-- [x] T057 [US2] Implement credentials settings tab layout matching `settings_credentials_mockup` in `src/web/src/features/settings/components/credentials-settings-tab.tsx`
-- [x] T058 [US2] Integrate credentials tab into settings tabbed layout with Profile, Exchange API Credentials, Notifications, and Appearance tabs in `src/web/src/features/settings/settings-page.tsx`
-- [x] T059 [US2] Add provider icons, status pills, permission badges, masked value display, retry chip, and skeleton row styling in `src/web/src/features/settings/components/credential-management.tsx`
-- [x] T060 [US2] Add raw-secret guard so credential UI ignores or redacts unexpected secret fields before rendering in `src/web/src/features/settings/credentials-api.ts`
-- [x] T061 [US2] Update settings credential workflow documentation and contract-gap notes in `src/web/README.md`
+- [X] T022 [US2] Rename the credentials tab label from `Exchange API Credentials` to `API Credentials` in `src/web/src/features/settings/settings-page.tsx`
+- [X] T023 [US2] Rename the credentials section heading and supporting copy to API Credentials terminology in `src/web/src/features/settings/components/credentials-settings-tab.tsx`
+- [X] T024 [US2] Add an `onAddCredential` prop to `CredentialManagementProps` in `src/web/src/features/settings/components/credential-management.tsx`
+- [X] T025 [US2] Render a header-level Add Credential button for populated credential lists in `src/web/src/features/settings/components/credential-management.tsx`
+- [X] T026 [US2] Restructure the empty credential state so the Add Credential button remains visible while preserving `No exchange credentials connected` in `src/web/src/features/settings/components/credential-management.tsx`
+- [X] T027 [US2] Wire `onAddCredential` from `CredentialsSettingsTab` to the shared info toast helper in `src/web/src/features/settings/components/credentials-settings-tab.tsx`
+- [X] T028 [US2] Run targeted credential tests from `src/web` with `npm test -- --run src/web/src/features/settings/components/credential-management.test.tsx src/web/src/features/settings/components/credentials-settings-tab.test.tsx src/web/src/features/settings/settings-page.test.tsx`
 
-**Checkpoint**: Credential list, rotate, delete, status, retry, and secret-safety behavior are complete.
+**Checkpoint**: US2 is complete when labels are standardized, Add Credential emits an info toast, and masked credential safety tests still pass.
 
 ---
 
-## Phase 5: US3 - View Real Dashboard and Alert Data (P1)
+## Phase 5: User Story 5 - Rework Market Workspace and Stale Stream Feedback (Priority: P2)
 
-**Goal**: Dashboard widgets read real monitor status and alerts independently from backend APIs and fail gracefully with retries and alert toasts.
+**Goal**: Market workspace removes the `WatchlistSidebar` panel, expands chart and AI Signal Panel, and keeps stale stream state inline without the stale toast.
 
-**Independent Test**: Mock monitor status and alert APIs, verify independent widget success/failure behavior, no hardcoded fallback data in normal runtime, retry buttons, and new-alert toast notification.
+**Independent Test**: Run market workspace and WebSocket tests and confirm stale status is reported without `Market stream is stale.` toast while chart and AI panel remain visible.
 
-### Tests for US3
+### Tests for User Story 5
 
-- [x] T062 [P] [US3] Add dashboard API mapper tests for `/api/v1/monitor/status` and `/api/v1/monitor/alerts` responses in `src/web/src/features/dashboard/dashboard-api.test.ts`
-- [x] T063 [P] [US3] Add dashboard query hook tests for independent monitor status and alert failures in `src/web/src/features/dashboard/use-dashboard-data.test.ts`
-- [x] T064 [P] [US3] Add portfolio summary bar tests for loading, ready, empty, unauthorized, network-error, and retry states in `src/web/src/features/dashboard/components/portfolio-summary-bar.test.tsx`
-- [x] T065 [P] [US3] Add active bot grid tests for backend statuses, status badges, skeletons, empty, and retry states in `src/web/src/features/dashboard/components/active-bots-grid.test.tsx`
-- [x] T066 [P] [US3] Add alerts timeline tests for severity categorization, timestamp grouping, retry, and new-alert toast dedupe in `src/web/src/features/dashboard/components/recent-alerts-timeline.test.tsx`
-- [x] T067 [P] [US3] Add dashboard page integration tests proving one failed widget does not block successful widgets in `src/web/src/features/dashboard/dashboard-page.test.tsx`
+- [X] T029 [P] [US5] Update WebSocket stale timer test to expect `stale` status and no `Market stream is stale.` toast in `src/web/src/lib/websocket-client.test.ts`
+- [X] T030 [P] [US5] Preserve socket error and exhausted reconnect warning toast tests in `src/web/src/lib/websocket-client.test.ts`
+- [X] T031 [P] [US5] Update market workspace tests to assert chart and AI Signal Panel regions are present in `src/web/src/features/market/components/market-workspace.test.tsx`
+- [X] T032 [P] [US5] Update market workspace tests to assert `WatchlistSidebar` content is absent in `src/web/src/features/market/components/market-workspace.test.tsx`
+- [X] T033 [P] [US5] Remove or retire sidebar-specific tests in `src/web/src/features/market/components/watchlist-sidebar.test.tsx` if the component is deleted
 
-### Implementation for US3
+### Implementation for User Story 5
 
-- [x] T068 [US3] Add monitor status and alerts API client functions through shared API client in `src/web/src/features/dashboard/dashboard-api.ts`
-- [x] T069 [US3] Replace or update dashboard query hooks to call monitor status and alerts endpoints independently in `src/web/src/features/dashboard/hooks/use-dashboard-data.ts`
-- [x] T070 [US3] Update dashboard summary mapper to consume backend monitor status and alerts without hardcoded normal-runtime fake data in `src/web/src/features/dashboard/dashboard-summary.ts`
-- [x] T071 [US3] Implement top portfolio trend summary bar matching `dashboard_mockup` in `src/web/src/features/dashboard/components/portfolio-summary-bar.tsx`
-- [x] T072 [US3] Update PortfolioValueCard to use glass styling, trend sparkline, loading skeleton, empty, unauthorized, network-error, and retry states in `src/web/src/features/dashboard/components/portfolio-value-card.tsx`
-- [x] T073 [US3] Update ActiveBotsGrid to render backend bot statuses, status badges, performance indicators, and retry state in `src/web/src/features/dashboard/components/active-bots-grid.tsx`
-- [x] T074 [US3] Update RecentAlertsTimeline to render severity categories, timestamp groups, new-alert toast triggers, and retry state in `src/web/src/features/dashboard/components/recent-alerts-timeline.tsx`
-- [x] T075 [US3] Update dashboard page composition so portfolio, active bots, market overview, and alerts fail independently in `src/web/src/features/dashboard/index.tsx`
-- [x] T076 [US3] Apply dashboard glassmorphism, HSL status tokens, and responsive 360/768/1440 layout from `dashboard_mockup` in `src/web/src/features/dashboard/index.tsx`
-- [x] T077 [US3] Update dashboard API integration notes in `src/web/README.md`
+- [X] T034 [US5] Remove `notifyStreamWarning("Market stream is stale.")` from stale timeout handling in `src/web/src/lib/websocket-client.ts`
+- [X] T035 [US5] Remove the `WatchlistSidebar` import and rendered panel from `src/web/src/features/market/components/market-workspace.tsx`
+- [X] T036 [US5] Update `MarketWorkspace` grid classes so `CandlestickChart` and `AiSignalPanel` fill the primary full-bleed layout in `src/web/src/features/market/components/market-workspace.tsx`
+- [X] T037 [US5] Keep `PriceTickerBar`, `SymbolSearch`, `SymbolInfoBar`, and `TimeframeSelector` working without sidebar layout dependencies in `src/web/src/features/market/components/market-workspace.tsx`
+- [X] T038 [US5] Delete `src/web/src/features/market/components/watchlist-sidebar.tsx` if `rg "WatchlistSidebar" src/web/src` shows no remaining runtime imports
+- [X] T039 [US5] Run targeted market tests from `src/web` with `npm test -- --run src/web/src/lib/websocket-client.test.ts src/web/src/features/market/components/market-workspace.test.tsx`
 
-**Checkpoint**: Dashboard uses backend monitor data, independent retries, alert toasts, and premium visual layout.
+**Checkpoint**: US5 is complete when stale stream timeout has no stale toast and market layout has no rendered sidebar panel.
 
 ---
 
-## Phase 6: US4 - Create and Manage Bots Through Backend Simulations (P1)
+## Phase 6: User Story 7 - Persist Notification Preferences (Priority: P1)
 
-**Goal**: Bot wizard creates backend simulations and bot management reflects persisted simulation state with premium wizard visuals.
+**Goal**: Settings notification preferences persist locally, recover safely from malformed storage, and avoid type/component naming conflicts.
 
-**Independent Test**: Mock `/api/v1/bots/simulations`, complete wizard steps, verify payload, persisted result, evaluating state, retry, validation warnings, cache refresh, and no frontend-only success.
+**Independent Test**: Run settings preference tests and settings page tests with jsdom localStorage to confirm hydration, persistence, fallback, and save feedback.
 
-### Tests for US4
+### Tests for User Story 7
 
-- [x] T078 [P] [US4] Add bot simulation API mapper tests for create, list, status, pending result, validation error, and network error in `src/web/src/features/bots/bot-simulations-api.test.ts`
-- [x] T079 [P] [US4] Add bot wizard state tests for strategy, parameters, review, outcome, preserved inputs, and validation blockers in `src/web/src/features/bots/bot-wizard.test.ts`
-- [x] T080 [P] [US4] Add strategy selection card tests matching `bot_wizard_mockup` active and disabled states in `src/web/src/features/bots/components/bot-strategy-step.test.tsx`
-- [x] T081 [P] [US4] Add price-level parameter tests for trailing stop distance, OCO take-profit, OCO stop-loss, allocation, symbol, and timeframe validation in `src/web/src/features/bots/components/bot-parameters-step.test.tsx`
-- [x] T082 [P] [US4] Add bot review sidebar tests for selected strategy, risk, price levels, estimated exposure, backend readiness, and skeleton row in `src/web/src/features/bots/components/bot-review-sidebar.test.tsx`
-- [x] T083 [P] [US4] Add bot creation wizard integration tests for backend simulation submit, pending/evaluating, success, retry, and toasts in `src/web/src/features/bots/components/bot-creation-wizard.test.tsx`
-- [x] T084 [P] [US4] Add bot management page tests for refreshing persisted simulations after create or retry in `src/web/src/features/bots/bots-page.test.tsx`
+- [X] T040 [P] [US7] Add tests for `tradingclaw-notification-preferences` storage key and default loading in `src/web/src/features/settings/settings-preferences.test.ts`
+- [X] T041 [P] [US7] Add tests for saving notification preferences to localStorage in `src/web/src/features/settings/settings-preferences.test.ts`
+- [X] T042 [P] [US7] Add tests for malformed and partial stored preference fallback in `src/web/src/features/settings/settings-preferences.test.ts`
+- [X] T043 [P] [US7] Add settings page tests for hydrating notification toggles from localStorage in `src/web/src/features/settings/settings-page.test.tsx`
+- [X] T044 [P] [US7] Add settings page tests for persisting changed notification toggles in `src/web/src/features/settings/settings-page.test.tsx`
 
-### Implementation for US4
+### Implementation for User Story 7
 
-- [x] T085 [US4] Add bot simulation API client functions for list, create, status refresh, and retry through shared API client in `src/web/src/features/bots/bot-simulations-api.ts`
-- [x] T086 [US4] Add bot simulation TanStack Query hooks with create mutation, pending status refresh, invalidation, and normalized errors in `src/web/src/features/bots/use-bot-simulations.ts`
-- [x] T087 [US4] Update bot wizard data model to include backend simulation IDs, pending/evaluating state, OCO price levels, and retry metadata in `src/web/src/features/bots/types.ts`
-- [x] T088 [US4] Update bot wizard reducer/helpers for four steps and preserved-input retry behavior in `src/web/src/features/bots/bot-wizard.ts`
-- [x] T089 [US4] Update strategy selection step visuals and active state from `bot_wizard_mockup` in `src/web/src/features/bots/components/bot-strategy-step.tsx`
-- [x] T090 [US4] Update parameters step with dark glass price-level panels for trailing stop, OCO take-profit, OCO stop-loss, allocation, symbol, and timeframe in `src/web/src/features/bots/components/bot-parameters-step.tsx`
-- [x] T091 [US4] Implement sticky bot preview/review sidebar in `src/web/src/features/bots/components/bot-review-sidebar.tsx`
-- [x] T092 [US4] Update review step to use backend readiness, editable sections, and simulation summary in `src/web/src/features/bots/components/bot-review-step.tsx`
-- [x] T093 [US4] Update outcome/result step to render persisted simulation success, pending/evaluating, retry, validation error, unauthorized, and network-error states in `src/web/src/features/bots/components/bot-create-result.tsx`
-- [x] T094 [US4] Wire bot creation wizard submit to `/api/v1/bots/simulations` through query mutation in `src/web/src/features/bots/components/bot-creation-wizard.tsx`
-- [x] T095 [US4] Update bots page and detail drawer to read persisted simulations and refresh after create/retry in `src/web/src/features/bots/index.tsx`
-- [x] T096 [US4] Apply premium wizard layout, stepper, glass panels, and responsive sidebar collapse from `bot_wizard_mockup` in `src/web/src/features/bots/components/bot-creation-wizard.tsx`
-- [x] T097 [US4] Update bot simulation API integration notes in `src/web/README.md`
+- [X] T045 [US7] Add `NOTIFICATION_PREFERENCES_STORAGE_KEY` to `src/web/src/features/settings/settings-schemas.ts`
+- [X] T046 [US7] Add `loadNotificationPreferences` and `saveNotificationPreferences` helpers with safe parsing in `src/web/src/features/settings/settings-schemas.ts`
+- [X] T047 [US7] Alias the notification preference type as `NotificationPreferenceValues` where needed in `src/web/src/features/settings/settings-schemas.ts`
+- [X] T048 [US7] Alias the notification preferences component import as `NotificationPreferencesPanel` in `src/web/src/features/settings/settings-page.tsx`
+- [X] T049 [US7] Initialize settings notification state from `loadNotificationPreferences` in `src/web/src/features/settings/settings-page.tsx`
+- [X] T050 [US7] Persist notification preference changes through `saveNotificationPreferences` in `src/web/src/features/settings/settings-page.tsx`
+- [X] T051 [US7] Preserve explicit Save Settings toast behavior without overwriting stored notification preferences in `src/web/src/features/settings/settings-page.tsx`
+- [X] T052 [US7] Run targeted settings preference tests from `src/web` with `npm test -- --run src/web/src/features/settings/settings-preferences.test.ts src/web/src/features/settings/settings-page.test.tsx`
 
-**Checkpoint**: Bot wizard and management are backend-connected and visually aligned to approved wizard mockup.
+**Checkpoint**: US7 is complete when notification preferences survive refresh, malformed storage falls back safely, and naming conflicts are resolved.
 
 ---
 
-## Phase 7: US7 - Toast and Boundary Observability (P1)
+## Phase 7: Documentation, Static Scans, and Final Validation
 
-**Goal**: All major workflows emit centralized Sonner toasts and robust protected-workflow states exactly once per event.
+**Purpose**: Prove the correction slice satisfies the feature contracts and constitution gates.
 
-**Independent Test**: Trigger success, warning, validation, unauthorized, network, retry, real-time alert, and unexpected boundary paths; verify single toast and scoped component state.
-
-### Tests for US7
-
-- [x] T098 [P] [US7] Add global toast provider wiring tests proving a single provider mount in `src/web/src/App.test.tsx`
-- [x] T099 [P] [US7] Add auth workflow toast tests for login failure, login success, signout success, and signout warning in `src/web/src/features/auth/auth-toasts.test.tsx`
-- [x] T100 [P] [US7] Add profile/settings workflow toast tests for save success, validation error, unauthorized, and network failure in `src/web/src/features/settings/settings-toasts.test.tsx`
-- [x] T101 [P] [US7] Add bot workflow toast tests for validation warning, create success, create failure, pending evaluation, and retry in `src/web/src/features/bots/bot-toasts.test.tsx`
-- [x] T102 [P] [US7] Add real-time alert toast tests for dashboard alerts and WebSocket stream alerts in `src/web/src/features/alerts/alert-toasts.test.tsx`
-- [x] T103 [P] [US7] Add protected-workflow state integration tests across dashboard, bots, settings, profile, and market in `src/web/src/components/shared/protected-workflow-state.integration.test.tsx`
-
-### Implementation for US7
-
-- [x] T104 [US7] Ensure ToastProvider is mounted exactly once at app root in `src/web/src/App.tsx`
-- [x] T105 [US7] Replace ad hoc toast calls with centralized event helpers for auth, profile, settings, credentials, dashboard alerts, bots, market streams, and boundary errors in `src/web/src/components/shared/toast-events.tsx`
-- [x] T106 [US7] Wire profile/settings save outcomes to centralized toast events in `src/web/src/features/profile/profile-page.tsx`
-- [x] T107 [US7] Wire credential rotate/delete outcomes to centralized toast events in `src/web/src/features/settings/components/credential-management.tsx`
-- [x] T108 [US7] Wire dashboard new-alert events to centralized toast events with dedupe in `src/web/src/features/dashboard/components/recent-alerts-timeline.tsx`
-- [x] T109 [US7] Wire bot creation outcomes and validation blockers to centralized toast events in `src/web/src/features/bots/components/bot-creation-wizard.tsx`
-- [x] T110 [US7] Wire market stream alerts, stale state, and unrecoverable stream errors to centralized toast events in `src/web/src/lib/websocket-client.ts`
-- [x] T111 [US7] Ensure ErrorBoundary emits unexpected-error toast before fallback UI in `src/web/src/components/shared/error-boundary.tsx`
-- [x] T112 [US7] Normalize protected-workflow states across dashboard, bots, settings, profile, and market components in `src/web/src/components/shared/protected-workflow-state.tsx`
-
-**Checkpoint**: Toast and boundary observability is centralized, deduplicated, and covered offline.
+- [X] T053 [P] Update correction implementation evidence in `specs/011-frontend-polish-and-api-integration/quickstart.md`
+- [X] T054 [P] Update frontend runtime notes for profile path, notification storage, and credential add action in `src/web/README.md`
+- [X] T055 [P] Run static scan for obsolete profile endpoint with `rg -n 'profile:\s*"/profile"' src/web/src/lib/api-contracts.ts`
+- [X] T056 [P] Run static scan for stale stream wording with `rg -n "Market stream is stale\\." src/web/src` and document any remaining matches as regression-test expectations only; runtime source must have no matches
+- [X] T057 [P] Run static scan for old credential label with `rg -n "Exchange API Credentials" src/web/src`
+- [X] T058 [P] Run static scan for runtime market sidebar imports with `rg -n "WatchlistSidebar" src/web/src/features/market`
+- [X] T059 [P] Run static scan for raw runtime WebSocket construction with `rg -n "new WebSocket|WebSocket\(" src/web/src --glob "!src/web/src/lib/websocket-client.ts" --glob "!src/web/src/test/**" --glob "!**/*.test.*"`
+- [X] T060 [P] Run market workspace responsive viewport validation at `360px`, `768px`, and `1440px`, confirming no horizontal scroll, no sidebar substitute, and usable Candlestick Chart plus AI Signal Panel
+- [X] T061 [P] Run raw credential rendering audit for settings credential UI and confirm only masked credential metadata is rendered, with no raw secrets, tokens, or exchange credential values
+- [X] T062 Run scope audit confirming the correction slice added no backend code, database scripts, legacy backend paths, or live-trading behavior
+- [X] T063 Run full frontend tests from `src/web` with `npm test`
+- [X] T064 Run frontend lint from `src/web` with `npm run lint`
+- [X] T065 Run production build from `src/web` with `npm run build`
+- [X] T066 Summarize files changed, docs updated, tests added, demo impact, and validation commands in `specs/011-frontend-polish-and-api-integration/quickstart.md`
 
 ---
 
-## Phase 8: US5 - Live Market Streaming Through Shared WebSocket (P2)
-
-**Goal**: Market ticker and watchlist use the shared WebSocket client connected to `VITE_WS_URL`, with clean stream states and no raw sockets in components.
-
-**Independent Test**: Fake WebSocket messages update ticker/watchlist, stale and reconnect states render, malformed payloads do not crash, and static scan finds no raw socket calls outside shared client.
-
-### Tests for US5
-
-- [x] T113 [P] [US5] Add market stream payload mapper tests for price, delta, volume, symbol, malformed payload, and stream alert messages in `src/web/src/features/market/market-stream.test.ts`
-- [x] T114 [P] [US5] Add price ticker bar stream integration tests for live, stale, reconnecting, closed, unauthorized, malformed, and retry states in `src/web/src/features/market/components/price-ticker-bar.test.tsx`
-- [x] T115 [P] [US5] Add watchlist sidebar stream integration tests for live row updates, drag handles, stale state, retry state, and no layout shift in `src/web/src/features/market/components/watchlist-sidebar.test.tsx`
-- [x] T116 [P] [US5] Add market workspace tests for search autocomplete overlay, chart unavailable overlay, and stream status display in `src/web/src/features/market/components/market-workspace.test.tsx`
-
-### Implementation for US5
-
-- [x] T117 [US5] Add market stream endpoint builder, payload parser, and type guards using `VITE_WS_URL` in `src/web/src/features/market/market-stream.ts`
-- [x] T118 [US5] Integrate shared WebSocket client into price ticker bar without raw component-level socket construction in `src/web/src/features/market/components/price-ticker-bar.tsx`
-- [x] T119 [US5] Integrate shared WebSocket client into watchlist sidebar after T117 and T118 in `src/web/src/features/market/components/watchlist-sidebar.tsx`
-- [x] T120 [US5] Update watchlist store to accept backend stream updates, stale timestamps, and retry metadata in `src/web/src/features/market/stores/watchlist-store.ts`
-- [x] T121 [US5] Update market workspace layout with full-bleed chart, ticker bar, search autocomplete overlay, watchlist drag handles, and stream overlays from `market_workspace_mockup` in `src/web/src/features/market/components/market-workspace.tsx`
-- [x] T122 [US5] Update candlestick chart overlay states for loading, unavailable, stale stream, and retry in `src/web/src/features/market/components/candlestick-chart.tsx`
-- [x] T123 [US5] Document WebSocket runtime config and fake WebSocket test mode in `src/web/README.md`
-
-**Checkpoint**: Shared WebSocket integration is complete before final market visual close-out.
-
----
-
-## Phase 9: US6 - Premium Responsive Interface (P2)
-
-**Goal**: The approved visual direction is implemented across auth, dashboard, market, bots, settings, and profile with responsive close-out screenshots.
-
-**Independent Test**: Run Playwright visual review at 360 px, 768 px, and 1440 px across target screens; verify no overlap, horizontal scroll, unreadable glass surfaces, or clipped controls.
-
-### Tests and Visual Checks for US6
-
-- [x] T124 [P] [US6] Add theme token tests for premium HSL variables and reduced-motion behavior in `src/web/src/providers/theme-provider.test.tsx`
-- [x] T125 [P] [US6] Add responsive shell tests for sidebar, topbar, and mobile nav stable layout in `src/web/src/layouts/root-layout.test.tsx`
-- [x] T126 [P] [US6] Add skeleton shimmer and glass surface visual-state tests in `src/web/src/components/shared/skeletons.test.tsx`
-- [x] T127 [P] [US6] Capture auth screens at 360 px, 768 px, and 1440 px with Playwright and save evidence under `output/playwright/011-auth/`
-- [x] T128 [P] [US6] Capture dashboard screens at 360 px, 768 px, and 1440 px with Playwright and save evidence under `output/playwright/011-dashboard/`
-- [x] T129 [P] [US6] Capture market workspace screens at 360 px, 768 px, and 1440 px with Playwright and save evidence under `output/playwright/011-market/`
-- [x] T130 [P] [US6] Capture bot wizard screens at 360 px, 768 px, and 1440 px with Playwright and save evidence under `output/playwright/011-bots/`
-- [x] T131 [P] [US6] Capture settings and profile screens at 360 px, 768 px, and 1440 px with Playwright and save evidence under `output/playwright/011-settings-profile/`
-
-### Implementation for US6
-
-- [x] T132 [US6] Apply login mockup glassmorphism, ambient dark background, password meter position, and OAuth placeholder styling in `src/web/src/features/auth/components/auth-layout.tsx`
-- [x] T133 [US6] Apply premium theme tokens and glass surfaces to auth form fields and actions in `src/web/src/features/auth/components/auth-form-field.tsx`
-- [x] T134 [US6] Apply dashboard mockup responsive grid, summary bar, bot card, and timeline visual hierarchy in `src/web/src/features/dashboard/index.tsx`
-- [x] T135 [US6] Apply market mockup full-bleed workspace, watchlist, ticker, and chart overlay styling in `src/web/src/features/market/index.tsx`
-- [x] T136 [US6] Apply bot wizard mockup stepper, panels, preview sidebar, and responsive collapse styling in `src/web/src/features/bots/components/bot-creation-wizard.tsx`
-- [x] T137 [US6] Apply settings credentials mockup tabs, glass table, modal overlay, status pills, and logout visual styling in `src/web/src/features/settings/settings-page.tsx`
-- [x] T138 [US6] Apply profile panel glass styling, avatar treatment, risk controls, and save feedback styling in `src/web/src/features/profile/profile-page.tsx`
-- [x] T139 [US6] Update global shell spacing, active states, focus outlines, and hover transitions in `src/web/src/layouts/sidebar.tsx`, `src/web/src/layouts/topbar.tsx`, and `src/web/src/components/shared/bottom-nav.tsx`
-- [x] T140 [US6] Record visual close-out results for all five mockups and responsive screenshots in `specs/011-frontend-polish-and-api-integration/quickstart.md`
-
-**Checkpoint**: Premium visual system is implemented and verified at required breakpoints.
-
----
-
-## Phase 10: Documentation, Quality Gates, and Final Verification
-
-**Purpose**: Complete documentation, safety scans, build, lint, tests, and Speckit evidence.
-
-- [x] T141 [P] Update frontend runbook with normal backend runtime, mock-mode boundary, shared API client, shared WebSocket client, logout cleanup, and validation commands in `src/web/README.md`
-- [x] T142 [P] Update root frontend summary and constitution notes for backend-connected premium UI in `README.md`
-- [x] T143 [P] Add final demo steps, backend contract gaps, visual evidence paths, and validation commands in `specs/011-frontend-polish-and-api-integration/quickstart.md`
-- [x] T144 [P] Run `npm run build` from `src/web` and record result in `specs/011-frontend-polish-and-api-integration/quickstart.md`
-- [x] T145 [P] Run `npm run lint` from `src/web` and record result in `specs/011-frontend-polish-and-api-integration/quickstart.md`
-- [x] T146 [P] Run `npm test` from `src/web` and record offline deterministic test result in `specs/011-frontend-polish-and-api-integration/quickstart.md`
-- [x] T147 [P] Run static scan for hardcoded Supabase keys, service-role keys, bearer tokens, JWT-like tokens, raw credentials, API URLs, WebSocket URLs, and token logging across `src/web/src`, frontend env files, and `.env.example`
-- [x] T148 [P] Run static scan for ad hoc `fetch(` and `axios.create(` outside `src/web/src/lib/api-client.ts`
-- [x] T149 [P] Run static scan for raw `new WebSocket` and `WebSocket(` outside `src/web/src/lib/websocket-client.ts`
-- [x] T150 [P] Verify frontend feature code remains under `src/web/src` and no `backend/app` or `backend/migrations` paths were created
-- [x] T151 [P] Verify `LIVE_TRADING_ENABLED=false` remains unchanged in `.env.example` and backend documentation references
-- [x] T152 [P] Verify normal runtime with `VITE_ENABLE_MOCKS=false` has no hardcoded dashboard, bot, credential, profile, or market success fixtures in `src/web/src`
-- [x] T153 Summarize files changed, dependencies added, docs updated, tests added, visual screenshots, known backend contract gaps, and validation commands in `specs/011-frontend-polish-and-api-integration/quickstart.md`
-
----
-
-## Dependencies & Execution Order
+## Dependencies and Execution Order
 
 ### Phase Dependencies
 
-- **Phase 1 Setup and Design Lock**: No dependencies.
-- **Phase 2 Foundational Frontend Infrastructure**: Depends on Phase 1 and blocks all user-story work.
-- **Phase 3 US1 Auth/Profile**: Depends on Phase 2.
-- **Phase 4 US2 Credentials**: Depends on Phase 2 and may reuse settings/profile shell from US1.
-- **Phase 5 US3 Dashboard**: Depends on Phase 2.
-- **Phase 6 US4 Bot Simulations**: Depends on Phase 2.
-- **Phase 7 US7 Observability**: Depends on Phase 2 and should complete before final integration polish.
-- **Phase 8 US5 Market Streaming**: Depends on Phase 2; T117 must complete before T118 and T119.
-- **Phase 9 US6 Premium Interface**: Depends on Phases 3 through 8 for final close-out surfaces.
-- **Phase 10 Verification**: Depends on all selected implementation phases.
+- **Setup and Shared Test Harness (Phase 1)**: No dependencies.
+- **Foundational Contract Guards (Phase 2)**: Depends on Phase 1 and blocks implementation.
+- **US1 Profile API Contract (Phase 3)**: Depends on Phase 2.
+- **US2 API Credentials UI (Phase 4)**: Depends on Phase 1 toast helper and Phase 2 tests.
+- **US5 Market Workspace and Stream (Phase 5)**: Depends on Phase 2 tests.
+- **US7 Notification Persistence (Phase 6)**: Depends on Phase 2 tests.
+- **Documentation, Static Scans, and Final Validation (Phase 7)**: Depends on all selected user story phases.
 
 ### User Story Dependencies
 
-- **US1 Auth/Profile (P1)**: Can start after Foundation.
-- **US2 Credentials (P1)**: Can start after Foundation; final settings shell integration is cleaner after US1 profile tab.
-- **US3 Dashboard (P1)**: Can start after Foundation.
-- **US4 Bot Simulations (P1)**: Can start after Foundation.
-- **US7 Observability (P1)**: Can start after Foundation; should finish before final visual close-out.
-- **US5 Market Streaming (P2)**: Can start after Foundation; shared WebSocket client T025/T026 must finish before T117 through T123.
-- **US6 Premium Interface (P2)**: Final visual close-out depends on the surfaces built by US1 through US5 and US7.
+- **US1**: Can start after Phase 2.
+- **US2**: Can start after Phase 1 toast helper and Phase 2.
+- **US5**: Can start after Phase 2.
+- **US7**: Can start after Phase 2.
 
-### Critical Ordering Notes
-
-- T013 and T012 must complete before backend API integration tasks T041, T053, T068, and T085.
-- T025 and T026 must complete before market stream tasks T117 through T123.
-- T036 must complete before sidebar, topbar, and mobile logout wiring tasks T037 through T039.
-- T053 and T054 must complete before credential UI mutation tasks T055 through T060.
-- T068 and T069 must complete before dashboard widget wiring tasks T070 through T075.
-- T085 and T086 must complete before bot wizard submit wiring tasks T092 through T095.
-- T104 and T105 must complete before workflow toast wiring tasks T106 through T111.
-- T127 through T131 should run after visual implementation tasks T132 through T139.
+US1, US5, and US7 can be implemented in parallel after Phase 2 because they touch mostly distinct files. US2 can run in parallel once the toast helper contract is in place.
 
 ### Parallel Opportunities
 
-- Setup verification tasks T002 through T007 can run in parallel.
-- Foundation test helpers T008 through T010 can run in parallel.
-- Foundation component tests T015, T018, T020, T022, T024, and T026 can run in parallel after their target files exist or as failing tests before implementation.
-- US1 tests T028 through T035 can run in parallel.
-- US2 tests T048 through T052 can run in parallel.
-- US3 tests T062 through T067 can run in parallel.
-- US4 tests T078 through T084 can run in parallel.
-- US7 tests T098 through T103 can run in parallel.
-- US5 tests T113 through T116 can run in parallel after shared WebSocket test utilities exist.
-- US6 screenshot captures T127 through T131 can run in parallel after the dev server is available and visual implementation is complete.
-- Final validation scans T144 through T152 can run in parallel after implementation is complete.
-
----
-
-## Parallel Execution Examples
-
-### US1 Auth/Profile
-
-```text
-Task: T028 logout control tests in src/web/src/components/shared/logout-control.test.tsx
-Task: T029 sidebar logout tests in src/web/src/layouts/sidebar.test.tsx
-Task: T030 topbar logout tests in src/web/src/layouts/topbar.test.tsx
-Task: T031 mobile logout tests in src/web/src/components/shared/bottom-nav.test.tsx
-Task: T032 profile API mapper tests in src/web/src/features/profile/profile-api.test.ts
-```
-
-### US2 Credentials
-
-```text
-Task: T048 credential API mapper tests in src/web/src/features/settings/credentials-api.test.ts
-Task: T049 credential management component tests in src/web/src/features/settings/components/credential-management.test.tsx
-Task: T050 confirmation dialog tests in src/web/src/features/settings/components/credential-confirm-dialog.test.tsx
-Task: T051 credentials tab tests in src/web/src/features/settings/components/credentials-settings-tab.test.tsx
-```
-
-### US3 Dashboard
-
-```text
-Task: T062 dashboard API mapper tests in src/web/src/features/dashboard/dashboard-api.test.ts
-Task: T064 portfolio summary bar tests in src/web/src/features/dashboard/components/portfolio-summary-bar.test.tsx
-Task: T065 active bot grid tests in src/web/src/features/dashboard/components/active-bots-grid.test.tsx
-Task: T066 alerts timeline tests in src/web/src/features/dashboard/components/recent-alerts-timeline.test.tsx
-```
-
-### US4 Bots
-
-```text
-Task: T078 bot simulation API mapper tests in src/web/src/features/bots/bot-simulations-api.test.ts
-Task: T080 strategy card tests in src/web/src/features/bots/components/bot-strategy-step.test.tsx
-Task: T081 price level parameter tests in src/web/src/features/bots/components/bot-parameters-step.test.tsx
-Task: T082 review sidebar tests in src/web/src/features/bots/components/bot-review-sidebar.test.tsx
-```
-
-### US5 Market Streaming
-
-```text
-Task: T113 market stream mapper tests in src/web/src/features/market/market-stream.test.ts
-Task: T114 price ticker stream tests in src/web/src/features/market/components/price-ticker-bar.test.tsx
-Task: T115 watchlist stream tests in src/web/src/features/market/components/watchlist-sidebar.test.tsx
-Task: T116 market workspace stream tests in src/web/src/features/market/components/market-workspace.test.tsx
-```
-
----
+- T001 through T004 can run in parallel.
+- T005 through T009 can run in parallel.
+- US1 tests T010 through T012 can run in parallel before T013 through T015.
+- US2 tests T017 through T021 can run in parallel before T022 through T027.
+- US5 tests T029 through T033 can run in parallel before T034 through T038.
+- US7 tests T040 through T044 can run in parallel before T045 through T051.
+- Static scans and audits T055 through T062 can run in parallel after implementation.
 
 ## Implementation Strategy
 
 ### MVP First
 
-1. Complete Phase 1 setup and design lock.
-2. Complete Phase 2 foundational shared clients, state primitives, redaction, theme tokens, and offline test helpers.
-3. Complete Phase 3 US1 Auth/Profile.
-4. Validate logout from sidebar, topbar, and mobile navigation plus backend-connected profile update.
+1. Complete Phase 1 and Phase 2.
+2. Complete US1 profile API contract.
+3. Run the US1 targeted tests.
+4. Stop if profile API path correction is the urgent 404 fix.
 
-### P1 Integration Increment
+### Incremental Delivery
 
-1. Complete US2 Credentials.
-2. Complete US3 Dashboard.
-3. Complete US4 Bot Simulations.
-4. Complete US7 Observability.
-5. Run build, lint, tests, and targeted static scans before starting P2 visual close-out.
+1. Complete Setup and Foundational tests.
+2. Implement US1 profile contract and validate.
+3. Implement US2 credential label and Add Credential behavior and validate.
+4. Implement US5 market layout and stale stream behavior and validate.
+5. Implement US7 notification persistence and validate.
+6. Run static scans, full tests, lint, build, and documentation close-out.
 
-### P2 Completion
+## Notes
 
-1. Complete US5 Market Streaming after shared WebSocket client dependencies are finished.
-2. Complete US6 Premium Responsive Interface using all five approved mockups.
-3. Run Playwright screenshots at 360 px, 768 px, and 1440 px.
-4. Complete Phase 10 final verification and documentation.
-
-### Constitution Notes
-
-- No frontend code outside `src/web/src`.
-- No hardcoded Supabase keys, API URLs, WebSocket URLs, service-role keys, raw tokens, or raw exchange credentials.
-- All HTTP calls must use `src/web/src/lib/api-client.ts`.
-- All WebSocket usage must use `src/web/src/lib/websocket-client.ts`.
-- Unit tests must mock Supabase Auth, Axios HTTP, and WebSocket dependencies with zero real network calls.
-- `LIVE_TRADING_ENABLED=false` remains default and this feature must not enable live trading.
+- Existing completed tasks from the broader `011` feature were replaced because this task list targets the correction-slice `implementation_plan.md`.
+- If `watchlist-sidebar.tsx` is deleted, remove only runtime code and tests tied to the panel. Do not remove watchlist symbol state that still supports ticker or search behavior.
+- Do not add backend code, database migrations, live-trading controls, raw credential rendering, or ad hoc HTTP/WebSocket clients.

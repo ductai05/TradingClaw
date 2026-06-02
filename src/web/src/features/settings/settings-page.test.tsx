@@ -6,6 +6,7 @@ import { MemoryRouter } from "react-router-dom"
 
 import { installApiMock, restoreApiMock } from "@/test/api-test-utils"
 import { ThemeProvider } from "@/providers/theme-provider"
+import { NOTIFICATION_PREFERENCES_STORAGE_KEY } from "./settings-schemas"
 import SettingsPage from "./settings-page"
 
 vi.mock("@/components/shared/toast-events", () => ({
@@ -39,6 +40,7 @@ function renderSettings(path: string) {
 
 describe("SettingsPage states", () => {
   beforeEach(() => {
+    window.localStorage.clear()
     restoreApiMock()
     installApiMock(() => ({
       full_name: "Settings User",
@@ -49,6 +51,7 @@ describe("SettingsPage states", () => {
 
   afterEach(() => {
     cleanup()
+    window.localStorage.clear()
     restoreApiMock()
   })
 
@@ -77,5 +80,44 @@ describe("SettingsPage states", () => {
     await user.click(screen.getByRole("button", { name: /retry/i }))
 
     expect(screen.getAllByText("Settings").length).toBeGreaterThan(0)
+  })
+
+  it("uses API Credentials terminology in the settings tab", async () => {
+    renderSettings("/settings")
+    const oldCredentialLabel = ["Exchange", "API", "Credentials"].join(" ")
+
+    expect(await screen.findByRole("button", { name: /api credentials/i })).toBeDefined()
+    expect(screen.queryByText(oldCredentialLabel)).toBeNull()
+  })
+
+  it("hydrates and persists notification preferences through localStorage", async () => {
+    const user = userEvent.setup()
+    window.localStorage.setItem(
+      NOTIFICATION_PREFERENCES_STORAGE_KEY,
+      JSON.stringify({
+        emailAlerts: false,
+        pushAlerts: true,
+        tradeConfirmations: false,
+      }),
+    )
+
+    renderSettings("/settings")
+    await user.click(await screen.findByRole("button", { name: /notifications/i }))
+
+    const emailAlerts = screen.getByRole("switch", { name: /email alerts/i })
+    const pushAlerts = screen.getByRole("switch", { name: /push alerts/i })
+    const tradeConfirmations = screen.getByRole("switch", { name: /trade confirmations/i })
+
+    expect(emailAlerts.getAttribute("aria-checked")).toBe("false")
+    expect(pushAlerts.getAttribute("aria-checked")).toBe("true")
+    expect(tradeConfirmations.getAttribute("aria-checked")).toBe("false")
+
+    await user.click(emailAlerts)
+
+    expect(JSON.parse(window.localStorage.getItem(NOTIFICATION_PREFERENCES_STORAGE_KEY) ?? "{}")).toEqual({
+      emailAlerts: true,
+      pushAlerts: true,
+      tradeConfirmations: false,
+    })
   })
 })

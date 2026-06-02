@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import {
   notifyBotCreated,
+  notifyCredentialAddUnavailable,
   notifyCredentialDeleted,
   notifyCredentialRotated,
   notifyDashboardAlert,
@@ -34,6 +35,14 @@ describe("toast workflow events", () => {
     notifyBotCreated("Momentum Breakout")
 
     expect(toastMock.success).toHaveBeenCalledTimes(5)
+  })
+
+  it("emits an info event when credential creation is unavailable", () => {
+    notifyCredentialAddUnavailable()
+
+    expect(toastMock.info).toHaveBeenCalledWith("Add credential", {
+      description: "Credential creation is not available in this flow yet.",
+    })
   })
 
   it("emits warning events for dashboard alerts and stream warnings", () => {

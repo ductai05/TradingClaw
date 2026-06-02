@@ -5,6 +5,7 @@ import {
   CircleOff,
   Clock3,
   KeyRound,
+  Plus,
   RefreshCw,
   RotateCcw,
   Trash2,
@@ -31,6 +32,7 @@ interface CredentialManagementProps {
   credentials: CredentialRecord[]
   deletingExchangeName?: string
   error?: Error | null
+  onAddCredential?: () => void
   isLoading?: boolean
   onDelete: (credential: CredentialRecord) => Promise<void> | void
   onRetry?: () => void
@@ -96,6 +98,7 @@ export function CredentialManagement({
   deletingExchangeName,
   error,
   isLoading = false,
+  onAddCredential,
   onDelete,
   onRetry,
   onRotate,
@@ -117,16 +120,6 @@ export function CredentialManagement({
         onRetry={copy.status === "network-error" ? onRetry : undefined}
         status={copy.status}
         title={copy.title}
-      />
-    )
-  }
-
-  if (credentials.length === 0) {
-    return (
-      <EmptyState
-        icon={KeyRound}
-        title="No exchange credentials connected"
-        description="Add credentials through the backend credential workflow to enable exchange-backed data."
       />
     )
   }
@@ -159,19 +152,35 @@ export function CredentialManagement({
         <div>
           <h2 className="flex items-center gap-2 text-sm font-semibold">
             <KeyRound className="h-4 w-4 text-primary" aria-hidden="true" />
-            Exchange API Credentials
+            API Credentials
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Masked credential metadata from the backend. Raw keys are never rendered.
           </p>
         </div>
-        {onRetry ? (
-          <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            Refresh
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {onAddCredential ? (
+            <Button type="button" variant="outline" size="sm" onClick={onAddCredential}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add Credential
+            </Button>
+          ) : null}
+          {onRetry ? (
+            <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              Refresh
+            </Button>
+          ) : null}
+        </div>
       </div>
+
+      {credentials.length === 0 ? (
+        <EmptyState
+          icon={KeyRound}
+          title="No exchange credentials connected"
+          description="Add credentials through the backend credential workflow to enable exchange-backed data."
+        />
+      ) : null}
 
       {operationError ? (
         <p
@@ -182,7 +191,7 @@ export function CredentialManagement({
         </p>
       ) : null}
 
-      <div className="grid gap-3">
+      {credentials.length > 0 ? <div className="grid gap-3">
         {credentials.map((credential) => {
           const status = statusCopy[credential.status]
           const StatusIcon = status.icon
@@ -266,7 +275,7 @@ export function CredentialManagement({
             </div>
           )
         })}
-      </div>
+      </div> : null}
 
       <CredentialConfirmDialog
         key={dialog ? `${dialog.mode}:${dialog.credential.id}` : "closed"}

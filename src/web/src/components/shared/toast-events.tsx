@@ -111,6 +111,10 @@ export function notifyCredentialDeleted() {
   notifySuccess("Credential deleted", "The exchange credential was removed.")
 }
 
+export function notifyCredentialAddUnavailable() {
+  notifyInfo("Add credential", "Credential creation is not available in this flow yet.")
+}
+
 export function notifyCredentialFailed(operation: "delete" | "rotate", error: Error) {
   const status = statusFromError(error)
   const title =

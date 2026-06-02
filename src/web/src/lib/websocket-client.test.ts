@@ -94,7 +94,7 @@ describe("websocket client", () => {
     expect(FakeWebSocket.instances).toHaveLength(2)
     expect(messages).toEqual([{ type: "alert" }])
     expect(notifyRealtimeAlert).toHaveBeenCalledWith("BTCUSDT stop loss triggered")
-    expect(notifyStreamWarning).toHaveBeenCalledWith("Market stream is stale.")
+    expect(notifyStreamWarning).not.toHaveBeenCalledWith("Market stream is stale.")
   })
 
   it("reports unauthorized close codes without reconnecting", () => {

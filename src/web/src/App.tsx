@@ -9,7 +9,12 @@ import { ThemeProvider } from '@/providers/theme-provider'
 import { ToastProvider } from '@/components/shared/toast-events'
 import { ErrorBoundary } from '@/components/shared/error-boundary'
 
-const router = createBrowserRouter(appRoutes)
+const router = createBrowserRouter(appRoutes, {
+  future: {
+    v7_relativeSplatPath: true,
+    v7_startTransition: true,
+  },
+})
 
 export default function App() {
   return (
@@ -19,7 +24,7 @@ export default function App() {
           <ToastProvider />
           <ErrorBoundary>
             <Suspense fallback={<LoadingSpinner fullPage />}>
-              <RouterProvider router={router} />
+              <RouterProvider router={router} future={{ v7_startTransition: true }} />
             </Suspense>
           </ErrorBoundary>
         </QueryClientProvider>
@@ -27,3 +32,4 @@ export default function App() {
     </AuthProvider>
   )
 }
+

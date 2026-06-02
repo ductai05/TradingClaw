@@ -1,0 +1,92 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+
+import { buildMarketStreamUrl } from "./ws-client"
+import {
+  createWebSocketClient,
+  redactWebSocketUrl,
+  type WebSocketClientStatus,
+} from "./websocket-client"
+import { notifyRealtimeAlert } from "@/components/shared/toast-events"
+
+const notifyRealtimeAlertMock = vi.hoisted(() => vi.fn())
+
+vi.mock("@/components/shared/toast-events", () => ({
+  notifyRealtimeAlert: notifyRealtimeAlertMock,
+}))
+
+class FakeWebSocket {
+  static instances: FakeWebSocket[] = []
+  onopen: (() => void) | null = null
+  onmessage: ((event: { data: string }) => void) | null = null
+  onerror: (() => void) | null = null
+  onclose: (() => void) | null = null
+  closed = false
+  url: string
+
+  constructor(url: string) {
+    this.url = url
+    FakeWebSocket.instances.push(this)
+  }
+
+  close() {
+    this.closed = true
+    this.onclose?.()
+  }
+}
+
+describe("websocket client", () => {
+  const originalWebSocket = globalThis.WebSocket
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    FakeWebSocket.instances = []
+    globalThis.WebSocket = FakeWebSocket as unknown as typeof WebSocket
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.clearAllMocks()
+    globalThis.WebSocket = originalWebSocket
+  })
+
+  it("builds env-derived market stream URLs and redacts tokens", () => {
+    expect(buildMarketStreamUrl("btcusdt", "ws://localhost:8000/ws/market")).toBe(
+      "ws://localhost:8000/ws/market/BTCUSDT",
+    )
+    expect(redactWebSocketUrl("wss://example.test?access_token=secret.jwt&x=1")).toBe(
+      "wss://example.test?access_token=[redacted]&x=1",
+    )
+  })
+
+  it("connects, receives messages, marks stale, reconnects, and closes", () => {
+    const statuses: WebSocketClientStatus[] = []
+    const messages: unknown[] = []
+    const client = createWebSocketClient({
+      url: "wss://example.test/stream",
+      staleAfterMs: 1000,
+      reconnectBaseMs: 100,
+      maxReconnects: 1,
+      onStatus: (status) => statuses.push(status),
+      onMessage: (message) => messages.push(message),
+      parseMessage: (value) => value,
+      realtimeAlertDescription: () => "BTCUSDT stop loss triggered",
+    })
+
+    client.connect()
+    const firstSocket = FakeWebSocket.instances[0]
+    firstSocket.onopen?.()
+    firstSocket.onmessage?.({ data: JSON.stringify({ type: "alert" }) })
+    vi.advanceTimersByTime(1000)
+    firstSocket.onclose?.()
+    vi.advanceTimersByTime(100)
+    client.close()
+
+    expect(statuses).toContain("connecting")
+    expect(statuses).toContain("open")
+    expect(statuses).toContain("stale")
+    expect(statuses).toContain("closed")
+    expect(FakeWebSocket.instances).toHaveLength(2)
+    expect(messages).toEqual([{ type: "alert" }])
+    expect(notifyRealtimeAlert).toHaveBeenCalledWith("BTCUSDT stop loss triggered")
+  })
+})

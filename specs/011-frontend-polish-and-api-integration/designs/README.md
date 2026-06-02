@@ -7,5 +7,7 @@ Expected artifacts:
 - `login_page_mockup`
 - `dashboard_mockup`
 - `market_workspace_mockup`
+- `bot_wizard_mockup`
+- `settings_credentials_mockup`
 
 The generated images should guide visual implementation before task checklist generation or code changes.

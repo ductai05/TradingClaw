@@ -20,7 +20,7 @@ This phase must happen before task checklist generation and before implementatio
 
 ### Required Mockup Artifacts
 
-Generate three high-fidelity mockups using the `generate_image` tool and save or reference them as design artifacts under `specs/011-frontend-polish-and-api-integration/designs/`:
+Generate five high-fidelity mockups using the `generate_image` tool and save or reference them as design artifacts under `specs/011-frontend-polish-and-api-integration/designs/`:
 
 1. **`login_page_mockup`**
    - High-fidelity glassmorphism dark-theme sign-in screen.
@@ -34,6 +34,14 @@ Generate three high-fidelity mockups using the `generate_image` tool and save or
    - High-fidelity live trading chart and watchlist sidebar workspace.
    - Full-bleed chart area, live ticker bar, watchlist with drag handles, search autocomplete overlay, timeframe controls, stream status indicators, and glass chart overlays.
 
+4. **`bot_wizard_mockup`**
+   - High-fidelity 4-step guided Bot Creation Wizard.
+   - Interactive strategy selection cards, stepper navigation, dark glassmorphic input panels for trailing stop distance and OCO take-profit/stop-loss fields, backend simulation readiness state, and polished preview/review sidebar.
+
+5. **`settings_credentials_mockup`**
+   - High-fidelity settings tabbed layout focused on Exchange API Credentials.
+   - Masked credential rows, connected/disconnected/error status indicators, rotate/delete actions, and confirmation modal overlays for credential deletion or rotation.
+
 ### Design Prompt Constraints
 
 - Use a dark-mode-first HSL palette with deep neutral surfaces, emerald primary accents, cyan data accents, amber warning states, and rose critical states.
@@ -41,6 +49,7 @@ Generate three high-fidelity mockups using the `generate_image` tool and save or
 - Avoid generic flat colors, decorative gradient orbs, stock-photo hero imagery, and marketing landing-page composition.
 - Screens should look like a premium operational trading product, not a decorative concept poster.
 - Include concrete UI widgets and realistic state indicators that implementation can reproduce.
+- Bot and credential mockups must show P1 workflow details clearly enough to guide task generation, including validation, destructive action confirmation, and mutation loading states.
 
 ### Review Gate
 

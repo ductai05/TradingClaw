@@ -173,6 +173,16 @@ This feature must include a dedicated UI/UX design and wireframing pass before t
 - **Responsive behavior**: At 360 px, watchlist collapses into a drawer or stacked panel; chart retains clear controls and no horizontal scroll.
 - **Stream states**: Live, stale, reconnecting, closed, unauthorized, malformed payload, and network-error states must be visually distinct.
 
+### Bot Creation Wizard
+
+- **Layout**: Four-step guided wizard with visible stepper navigation, primary content panel, and persistent preview/review sidebar.
+- **Strategy selection step**: Strategy cards show strategy name, intent, risk profile, market compatibility, status indicator, and selected active state.
+- **Parameter step**: Dark glassmorphic input panels group trailing stop distance, OCO take-profit, OCO stop-loss, allocation, symbol, and timeframe controls.
+- **Validation behavior**: Field-level validation messages appear directly below affected controls, with warning toasts only for workflow-level blockers.
+- **Preview sidebar**: Sticky review panel summarizes selected strategy, symbol, risk level, price levels, estimated exposure, and backend simulation readiness.
+- **Review and submit**: Final review step clearly separates editable summary sections, backend evaluation status, submit loading state, success state, and retry state.
+- **Responsive behavior**: At 360 px, the preview sidebar collapses below the active step and the stepper remains readable without horizontal scrolling.
+
 ### Settings & Profile Panel
 
 - **Layout**: Tabbed settings workspace that separates Profile details, Exchange API Credentials, Notification switches, and Appearance controls.
@@ -181,6 +191,13 @@ This feature must include a dedicated UI/UX design and wireframing pass before t
 - **Confirm dialogs**: Rotate and delete actions open confirmation dialogs with credential context, warning copy, cancel action, destructive or primary action, and loading state.
 - **Notification tab**: Switches use clear on/off labels, grouped categories, disabled/unavailable states, and save feedback.
 - **Responsive behavior**: Tabs collapse into segmented controls or stacked sections on mobile while preserving keyboard accessibility.
+
+### Settings Credentials Mockup Detail
+
+- **Credentials list**: Exchange credentials must render as masked rows with provider icon, masked API key label, connected/disconnected/error status indicator, last updated timestamp, and available rotate/delete actions.
+- **Status indicators**: Connected uses emerald, disconnected uses muted neutral, error uses rose, and pending/rotating uses amber or cyan with readable labels.
+- **Confirmation overlays**: Delete and rotate dialogs appear as focused glass modal overlays with dimmed background, credential context, risk warning, cancel action, confirm action, and mutation loading state.
+- **Secret safety**: Mockups and final UI must never display raw API secrets; all examples use masked values only.
 
 ### Visual Token and Interaction States
 
@@ -192,6 +209,16 @@ This feature must include a dedicated UI/UX design and wireframing pass before t
 - **Skeleton shimmer**: Shimmer is subtle, respects reduced-motion preferences, and does not dominate the dark theme.
 - **Responsive breakpoints**: Required review breakpoints are 360 px mobile, 768 px tablet, and 1440 px desktop.
 - **Accessibility**: Glass surfaces must maintain readable contrast for foreground text, icons, validation messages, badges, and disabled states.
+
+### Required High-Fidelity Mockups
+
+- **login_page_mockup**: Glassmorphic dark-theme sign-in screen.
+- **dashboard_mockup**: Premium trading dashboard with portfolio summary, bot grid, and alerts timeline.
+- **market_workspace_mockup**: Live market chart workspace with ticker bar, watchlist, and search overlay.
+- **bot_wizard_mockup**: Four-step bot creation wizard with strategy selection, price-level input panels, and preview/review sidebar.
+- **settings_credentials_mockup**: Tabbed settings credentials screen with masked credential rows, status indicators, and confirm rotate/delete modal overlay.
+
+The five mockups must be reviewed before task generation begins.
 
 ## Requirements *(mandatory)*
 

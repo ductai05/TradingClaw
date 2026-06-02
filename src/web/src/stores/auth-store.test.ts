@@ -31,12 +31,24 @@ describe("auth store", () => {
     window.localStorage.setItem(SUPABASE_STORAGE_KEY, "local-payload")
     window.sessionStorage.setItem(SUPABASE_STORAGE_KEY, "session-payload")
     window.localStorage.setItem(AUTH_STORAGE_MODE_KEY, "local")
+    useAuthStore.getState().setSession(
+      {
+        user: { id: "user-1", email: "user@example.com" },
+        rememberMe: true,
+        storageMode: "local",
+      },
+      "access-token-should-disappear",
+    )
 
     useAuthStore.getState().logoutCleanup()
 
     expect(window.localStorage.getItem(SUPABASE_STORAGE_KEY)).toBeNull()
     expect(window.sessionStorage.getItem(SUPABASE_STORAGE_KEY)).toBeNull()
     expect(window.localStorage.getItem(AUTH_STORAGE_MODE_KEY)).toBeNull()
+    expect(useAuthStore.getState().accessToken).toBeNull()
+    expect(useAuthStore.getState().rememberMe).toBe(false)
+    expect(useAuthStore.getState().storageMode).toBe("session")
+    expect(useAuthStore.getState().lastAuthEvent).toBe("signed_out")
   })
 
   it("redacts token-shaped values from auth messages", () => {

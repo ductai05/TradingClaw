@@ -23,13 +23,13 @@
 
 **Purpose**: Confirm design inputs, environment boundaries, and validation assets before implementation work starts.
 
-- [ ] T001 Verify all five approved mockup artifacts are present or referenced in `specs/011-frontend-polish-and-api-integration/designs/README.md`
-- [ ] T002 [P] Add final visual direction notes for all five mockups to `specs/011-frontend-polish-and-api-integration/designs/README.md`
-- [ ] T003 [P] Confirm frontend runtime variables are documented in `src/web/.env.development`, `src/web/.env.mock`, `src/web/.env.production`, `src/web/.env.test`, and `src/web/.env.example`
-- [ ] T004 [P] Confirm `LIVE_TRADING_ENABLED=false` remains present in `.env.example`
-- [ ] T005 [P] Confirm no feature tasks require code outside `src/web/src` by reviewing `specs/011-frontend-polish-and-api-integration/plan.md`
-- [ ] T006 [P] Confirm no backend legacy paths `backend/app` or `backend/migrations` are planned in `specs/011-frontend-polish-and-api-integration/plan.md`
-- [ ] T007 [P] Record the visual review approval and five-mockup lock in `specs/011-frontend-polish-and-api-integration/quickstart.md`
+- [x] T001 Verify all five approved mockup artifacts are present or referenced in `specs/011-frontend-polish-and-api-integration/designs/README.md`
+- [x] T002 [P] Add final visual direction notes for all five mockups to `specs/011-frontend-polish-and-api-integration/designs/README.md`
+- [x] T003 [P] Confirm frontend runtime variables are documented in `src/web/.env.development`, `src/web/.env.mock`, `src/web/.env.production`, `src/web/.env.test`, and `src/web/.env.example`
+- [x] T004 [P] Confirm `LIVE_TRADING_ENABLED=false` remains present in `.env.example`
+- [x] T005 [P] Confirm no feature tasks require code outside `src/web/src` by reviewing `specs/011-frontend-polish-and-api-integration/plan.md`
+- [x] T006 [P] Confirm no backend legacy paths `backend/app` or `backend/migrations` are planned in `specs/011-frontend-polish-and-api-integration/plan.md`
+- [x] T007 [P] Record the visual review approval and five-mockup lock in `specs/011-frontend-polish-and-api-integration/quickstart.md`
 
 ---
 
@@ -37,26 +37,26 @@
 
 **Purpose**: Shared infrastructure that blocks all user stories. User-story implementation must not begin until this phase is complete.
 
-- [ ] T008 [P] Add offline Axios test helpers for API client-backed feature tests in `src/web/src/test/api-test-utils.ts`
-- [ ] T009 [P] Add offline Supabase auth test helpers for logout and auth lifecycle tests in `src/web/src/test/auth-test-utils.ts`
-- [ ] T010 [P] Add offline WebSocket test helpers for stream integration tests in `src/web/src/test/websocket-test-utils.ts`
-- [ ] T011 [P] Add shared protected-workflow state type definitions in `src/web/src/lib/protected-workflow-state.ts`
-- [ ] T012 [P] Add shared API response mappers and endpoint constants for profile, credentials, monitor, alerts, and bot simulations in `src/web/src/lib/api-contracts.ts`
-- [ ] T013 Add shared API client wrapper methods for authenticated GET, POST, PATCH, PUT, and DELETE feature calls in `src/web/src/lib/api-client.ts`
-- [ ] T014 Add token redaction and raw credential redaction helpers for frontend API and UI boundaries in `src/web/src/lib/redaction.ts`
-- [ ] T015 [P] Add redaction helper tests for bearer tokens, JWT-like values, and raw credential field suppression in `src/web/src/lib/redaction.test.ts`
-- [ ] T016 [P] Add premium HSL theme variables, glassmorphism utilities, focus rings, motion tokens, reduced-motion guards, and skeleton shimmer utilities in `src/web/src/index.css`
-- [ ] T017 [P] Add reusable glass surface component aligned to approved mockups in `src/web/src/components/shared/glass-surface.tsx`
-- [ ] T018 [P] Add glass surface rendering tests for variants and accessible class output in `src/web/src/components/shared/glass-surface.test.tsx`
-- [ ] T019 Add protected workflow state components for loading, empty, unauthorized, validation-error, network-error, and retry states in `src/web/src/components/shared/protected-workflow-state.tsx`
-- [ ] T020 [P] Add protected workflow state component tests in `src/web/src/components/shared/protected-workflow-state.test.tsx`
-- [ ] T021 Add centralized toast event helpers for signout, profile, credential, dashboard alert, bot, stream, and boundary events in `src/web/src/components/shared/toast-events.tsx`
-- [ ] T022 [P] Add toast event tests proving one toast per workflow event in `src/web/src/components/shared/toast-events.test.tsx`
-- [ ] T023 Add global ErrorBoundary toast hookup for unexpected network and rendering crashes in `src/web/src/components/shared/error-boundary.tsx`
-- [ ] T024 [P] Add ErrorBoundary toast and fallback tests in `src/web/src/components/shared/error-boundary.test.tsx`
-- [ ] T025 Add shared WebSocket client support for authenticated URL creation, malformed payload handling, unauthorized close codes, stale status, reconnect backoff, and clean teardown in `src/web/src/lib/websocket-client.ts`
-- [ ] T026 [P] Add shared WebSocket client tests for malformed payload, unauthorized close, stale, reconnect, close, and no real network behavior in `src/web/src/lib/websocket-client.test.ts`
-- [ ] T027 Add static scan script documentation for no raw `fetch(`, `axios.create(`, or raw `WebSocket(` outside shared clients in `specs/011-frontend-polish-and-api-integration/quickstart.md`
+- [x] T008 [P] Add offline Axios test helpers for API client-backed feature tests in `src/web/src/test/api-test-utils.ts`
+- [x] T009 [P] Add offline Supabase auth test helpers for logout and auth lifecycle tests in `src/web/src/test/auth-test-utils.ts`
+- [x] T010 [P] Add offline WebSocket test helpers for stream integration tests in `src/web/src/test/websocket-test-utils.ts`
+- [x] T011 [P] Add shared protected-workflow state type definitions in `src/web/src/lib/protected-workflow-state.ts`
+- [x] T012 [P] Add shared API response mappers and endpoint constants for profile, credentials, monitor, alerts, and bot simulations in `src/web/src/lib/api-contracts.ts`
+- [x] T013 Add shared API client wrapper methods for authenticated GET, POST, PATCH, PUT, and DELETE feature calls in `src/web/src/lib/api-client.ts`
+- [x] T014 Add token redaction and raw credential redaction helpers for frontend API and UI boundaries in `src/web/src/lib/redaction.ts`
+- [x] T015 [P] Add redaction helper tests for bearer tokens, JWT-like values, and raw credential field suppression in `src/web/src/lib/redaction.test.ts`
+- [x] T016 [P] Add premium HSL theme variables, glassmorphism utilities, focus rings, motion tokens, reduced-motion guards, and skeleton shimmer utilities in `src/web/src/index.css`
+- [x] T017 [P] Add reusable glass surface component aligned to approved mockups in `src/web/src/components/shared/glass-surface.tsx`
+- [x] T018 [P] Add glass surface rendering tests for variants and accessible class output in `src/web/src/components/shared/glass-surface.test.tsx`
+- [x] T019 Add protected workflow state components for loading, empty, unauthorized, validation-error, network-error, and retry states in `src/web/src/components/shared/protected-workflow-state.tsx`
+- [x] T020 [P] Add protected workflow state component tests in `src/web/src/components/shared/protected-workflow-state.test.tsx`
+- [x] T021 Add centralized toast event helpers for signout, profile, credential, dashboard alert, bot, stream, and boundary events in `src/web/src/components/shared/toast-events.tsx`
+- [x] T022 [P] Add toast event tests proving one toast per workflow event in `src/web/src/components/shared/toast-events.test.tsx`
+- [x] T023 Add global ErrorBoundary toast hookup for unexpected network and rendering crashes in `src/web/src/components/shared/error-boundary.tsx`
+- [x] T024 [P] Add ErrorBoundary toast and fallback tests in `src/web/src/components/shared/error-boundary.test.tsx`
+- [x] T025 Add shared WebSocket client support for authenticated URL creation, malformed payload handling, unauthorized close codes, stale status, reconnect backoff, and clean teardown in `src/web/src/lib/websocket-client.ts`
+- [x] T026 [P] Add shared WebSocket client tests for malformed payload, unauthorized close, stale, reconnect, close, and no real network behavior in `src/web/src/lib/websocket-client.test.ts`
+- [x] T027 Add static scan script documentation for no raw `fetch(`, `axios.create(`, or raw `WebSocket(` outside shared clients in `specs/011-frontend-polish-and-api-integration/quickstart.md`
 
 **Checkpoint**: Shared clients, states, theme primitives, redaction, toast helpers, and offline test utilities are available.
 
@@ -70,29 +70,29 @@
 
 ### Tests for US1
 
-- [ ] T028 [P] [US1] Add logout control unit tests for success, remote failure, local cleanup, and redirect behavior in `src/web/src/components/shared/logout-control.test.tsx`
-- [ ] T029 [P] [US1] Add sidebar logout integration tests in `src/web/src/layouts/sidebar.test.tsx`
-- [ ] T030 [P] [US1] Add topbar logout integration tests in `src/web/src/layouts/topbar.test.tsx`
-- [ ] T031 [P] [US1] Add mobile navigation logout tests at 360 px behavior in `src/web/src/components/shared/bottom-nav.test.tsx`
-- [ ] T032 [P] [US1] Add profile API mapper tests for full name, avatar, risk level, validation errors, unauthorized errors, and network errors in `src/web/src/features/profile/profile-api.test.ts`
-- [ ] T033 [P] [US1] Add profile page integration tests for loading, empty, unauthorized, validation-error, network-error, retry, save success, and save toast in `src/web/src/features/profile/profile-page.test.tsx`
-- [ ] T034 [P] [US1] Add settings profile tab integration tests for read/update and shared profile cache refresh in `src/web/src/features/settings/components/profile-settings-tab.test.tsx`
-- [ ] T035 [P] [US1] Add auth store cleanup regression tests proving logout prunes both localStorage and sessionStorage in `src/web/src/stores/auth-store.test.ts`
+- [x] T028 [P] [US1] Add logout control unit tests for success, remote failure, local cleanup, and redirect behavior in `src/web/src/components/shared/logout-control.test.tsx`
+- [x] T029 [P] [US1] Add sidebar logout integration tests in `src/web/src/layouts/sidebar.test.tsx`
+- [x] T030 [P] [US1] Add topbar logout integration tests in `src/web/src/layouts/topbar.test.tsx`
+- [x] T031 [P] [US1] Add mobile navigation logout tests at 360 px behavior in `src/web/src/components/shared/bottom-nav.test.tsx`
+- [x] T032 [P] [US1] Add profile API mapper tests for full name, avatar, risk level, validation errors, unauthorized errors, and network errors in `src/web/src/features/profile/profile-api.test.ts`
+- [x] T033 [P] [US1] Add profile page integration tests for loading, empty, unauthorized, validation-error, network-error, retry, save success, and save toast in `src/web/src/features/profile/profile-page.test.tsx`
+- [x] T034 [P] [US1] Add settings profile tab integration tests for read/update and shared profile cache refresh in `src/web/src/features/settings/components/profile-settings-tab.test.tsx`
+- [x] T035 [P] [US1] Add auth store cleanup regression tests proving logout prunes both localStorage and sessionStorage in `src/web/src/stores/auth-store.test.ts`
 
 ### Implementation for US1
 
-- [ ] T036 [US1] Implement reusable LogoutControl component with icon, loading state, warning state, Sonner notifications, and redirect behavior in `src/web/src/components/shared/logout-control.tsx`
-- [ ] T037 [US1] Wire LogoutControl into desktop sidebar account area in `src/web/src/layouts/sidebar.tsx`
-- [ ] T038 [US1] Wire LogoutControl into topbar account menu or account area in `src/web/src/layouts/topbar.tsx`
-- [ ] T039 [US1] Wire LogoutControl into mobile navigation surface in `src/web/src/components/shared/bottom-nav.tsx`
-- [ ] T040 [US1] Strengthen auth logout cleanup to always call remote signOut then prune localStorage, sessionStorage, cached token, and remember-me marker in `src/web/src/hooks/use-auth.ts`
-- [ ] T041 [US1] Add profile API client functions for get profile and update profile through shared API client in `src/web/src/features/profile/profile-api.ts`
-- [ ] T042 [US1] Add profile TanStack Query hooks with mutation invalidation and normalized errors in `src/web/src/features/profile/use-profile.ts`
-- [ ] T043 [US1] Replace profile page static state with backend-connected full name, avatar, risk level, loading, empty, unauthorized, validation-error, network-error, retry, and save success states in `src/web/src/features/profile/profile-page.tsx`
-- [ ] T044 [US1] Add settings profile tab component reusing profile query and mutation state in `src/web/src/features/settings/components/profile-settings-tab.tsx`
-- [ ] T045 [US1] Integrate profile tab into settings tabbed layout in `src/web/src/features/settings/settings-page.tsx`
-- [ ] T046 [US1] Apply glass surface styling from `login_page_mockup` and `settings_credentials_mockup` to profile and settings account panels in `src/web/src/features/profile/profile-page.tsx`
-- [ ] T047 [US1] Update profile and auth workflow documentation in `src/web/README.md`
+- [x] T036 [US1] Implement reusable LogoutControl component with icon, loading state, warning state, Sonner notifications, and redirect behavior in `src/web/src/components/shared/logout-control.tsx`
+- [x] T037 [US1] Wire LogoutControl into desktop sidebar account area in `src/web/src/layouts/sidebar.tsx`
+- [x] T038 [US1] Wire LogoutControl into topbar account menu or account area in `src/web/src/layouts/topbar.tsx`
+- [x] T039 [US1] Wire LogoutControl into mobile navigation surface in `src/web/src/components/shared/bottom-nav.tsx`
+- [x] T040 [US1] Strengthen auth logout cleanup to always call remote signOut then prune localStorage, sessionStorage, cached token, and remember-me marker in `src/web/src/hooks/use-auth.ts`
+- [x] T041 [US1] Add profile API client functions for get profile and update profile through shared API client in `src/web/src/features/profile/profile-api.ts`
+- [x] T042 [US1] Add profile TanStack Query hooks with mutation invalidation and normalized errors in `src/web/src/features/profile/use-profile.ts`
+- [x] T043 [US1] Replace profile page static state with backend-connected full name, avatar, risk level, loading, empty, unauthorized, validation-error, network-error, retry, and save success states in `src/web/src/features/profile/profile-page.tsx`
+- [x] T044 [US1] Add settings profile tab component reusing profile query and mutation state in `src/web/src/features/settings/components/profile-settings-tab.tsx`
+- [x] T045 [US1] Integrate profile tab into settings tabbed layout in `src/web/src/features/settings/settings-page.tsx`
+- [x] T046 [US1] Apply glass surface styling from `login_page_mockup` and `settings_credentials_mockup` to profile and settings account panels in `src/web/src/features/profile/profile-page.tsx`
+- [x] T047 [US1] Update profile and auth workflow documentation in `src/web/README.md`
 
 **Checkpoint**: Logout and profile update workflows are complete, backend-connected, testable offline, and visually aligned.
 

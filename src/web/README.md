@@ -36,6 +36,26 @@ Auth persistence is controlled by the remember-me toggle. Remembered sessions
 use the custom local-storage Supabase adapter; non-remembered sessions use the
 custom session-storage adapter. Logout must prune both storage locations.
 
+## Auth and Profile Workflows
+
+Logout is available from the desktop sidebar, the topbar account area, and the
+mobile bottom navigation. Each surface uses `LogoutControl`, which calls the
+shared auth hook, triggers the Supabase `auth.signOut()` call, emits a Sonner
+toast, and redirects to `/login`.
+
+The auth hook always clears local auth state after the remote sign-out attempt.
+Cleanup removes the active token from Zustand, clears the remember-me marker,
+and prunes both the localStorage and sessionStorage Supabase session adapters.
+If the remote sign-out call fails, the user is still signed out locally and sees
+a warning toast.
+
+Profile data is loaded and saved through the shared API client at the profile
+endpoint defined in `src/web/src/lib/api-contracts.ts`. Both `/profile` and the
+Settings profile tab use the same TanStack Query cache, so a successful save
+updates the shared profile state without creating isolated frontend fixtures.
+The profile UI renders explicit loading, empty, unauthorized, validation-error,
+network-error, retry, and save-success states.
+
 Market ticker and watchlist streaming must go through
 `src/web/src/lib/websocket-client.ts`. Do not create raw component-level
 `WebSocket` instances.

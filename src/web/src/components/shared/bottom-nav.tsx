@@ -2,6 +2,7 @@ import { Bell, Bot, CandlestickChart, LayoutDashboard, Settings } from "lucide-r
 import { NavLink } from "react-router-dom"
 
 import { cn } from "@/lib/utils"
+import { LogoutControl } from "./logout-control"
 
 const items = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -13,7 +14,7 @@ const items = [
 
 export function BottomNav() {
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-card md:hidden">
+    <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-border bg-card md:hidden">
       {items.map(({ end, icon: Icon, label, to }) => (
         <NavLink
           key={to}
@@ -30,6 +31,7 @@ export function BottomNav() {
           {label}
         </NavLink>
       ))}
+      <LogoutControl mobile label="Log out" />
     </nav>
   )
 }

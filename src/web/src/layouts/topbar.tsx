@@ -1,6 +1,7 @@
 import { Search } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useState, type FormEvent } from 'react'
+import { LogoutControl } from '@/components/shared/logout-control'
 import { ThemeToggle } from '@/components/shared/theme-toggle'
 
 export function Topbar() {
@@ -42,6 +43,7 @@ export function Topbar() {
         >
           TC
         </Link>
+        <LogoutControl compact className="hidden sm:inline-flex" />
       </div>
     </header>
   )

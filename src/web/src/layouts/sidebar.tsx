@@ -10,6 +10,7 @@ import {
   User,
   Zap,
 } from 'lucide-react'
+import { LogoutControl } from '@/components/shared/logout-control'
 import { cn } from '@/lib/utils'
 
 const navItems = [
@@ -55,7 +56,8 @@ export function Sidebar() {
       </nav>
 
       {/* Footer */}
-      <div className="px-4 py-3 border-t border-border">
+      <div className="space-y-3 px-4 py-3 border-t border-border">
+        <LogoutControl className="-mx-2" />
         <p className="text-xs text-muted-foreground">CSC10011 · AI23@HCMUS</p>
       </div>
     </aside>

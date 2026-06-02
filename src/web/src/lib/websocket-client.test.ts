@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { buildMarketStreamUrl } from "./ws-client"
 import {
+  createAuthenticatedWebSocketUrl,
   createWebSocketClient,
   redactWebSocketUrl,
   type WebSocketClientStatus,
@@ -19,7 +20,7 @@ class FakeWebSocket {
   onopen: (() => void) | null = null
   onmessage: ((event: { data: string }) => void) | null = null
   onerror: (() => void) | null = null
-  onclose: (() => void) | null = null
+  onclose: ((event: { code: number }) => void) | null = null
   closed = false
   url: string
 
@@ -30,7 +31,7 @@ class FakeWebSocket {
 
   close() {
     this.closed = true
-    this.onclose?.()
+    this.onclose?.({ code: 1000 })
   }
 }
 
@@ -56,6 +57,9 @@ describe("websocket client", () => {
     expect(redactWebSocketUrl("wss://example.test?access_token=secret.jwt&x=1")).toBe(
       "wss://example.test?access_token=[redacted]&x=1",
     )
+    expect(createAuthenticatedWebSocketUrl("wss://example.test/stream", "token-123")).toBe(
+      "wss://example.test/stream?access_token=token-123",
+    )
   })
 
   it("connects, receives messages, marks stale, reconnects, and closes", () => {
@@ -77,7 +81,7 @@ describe("websocket client", () => {
     firstSocket.onopen?.()
     firstSocket.onmessage?.({ data: JSON.stringify({ type: "alert" }) })
     vi.advanceTimersByTime(1000)
-    firstSocket.onclose?.()
+    firstSocket.onclose?.({ code: 1006 })
     vi.advanceTimersByTime(100)
     client.close()
 
@@ -88,5 +92,40 @@ describe("websocket client", () => {
     expect(FakeWebSocket.instances).toHaveLength(2)
     expect(messages).toEqual([{ type: "alert" }])
     expect(notifyRealtimeAlert).toHaveBeenCalledWith("BTCUSDT stop loss triggered")
+  })
+
+  it("reports unauthorized close codes without reconnecting", () => {
+    const statuses: WebSocketClientStatus[] = []
+    const errors: string[] = []
+    const client = createWebSocketClient({
+      url: "wss://example.test/stream",
+      onStatus: (status) => statuses.push(status),
+      onMessage: vi.fn(),
+      onError: (message) => errors.push(message),
+      parseMessage: (value) => value,
+    })
+
+    client.connect()
+    FakeWebSocket.instances[0].onclose?.({ code: 4401 })
+
+    expect(statuses).toContain("unauthorized")
+    expect(errors).toContain("WebSocket authentication failed.")
+    expect(FakeWebSocket.instances).toHaveLength(1)
+  })
+
+  it("surfaces malformed payloads without crashing", () => {
+    const errors: string[] = []
+    const client = createWebSocketClient({
+      url: "wss://example.test/stream",
+      onStatus: vi.fn(),
+      onMessage: vi.fn(),
+      onError: (message) => errors.push(message),
+      parseMessage: (value) => value,
+    })
+
+    client.connect()
+    FakeWebSocket.instances[0].onmessage?.({ data: "not json" })
+
+    expect(errors).toContain("WebSocket sent an unreadable message.")
   })
 })

@@ -1,6 +1,13 @@
 import { notifyRealtimeAlert } from "@/components/shared/toast-events"
 
-export type WebSocketClientStatus = "idle" | "connecting" | "open" | "stale" | "closed" | "error"
+export type WebSocketClientStatus =
+  | "idle"
+  | "connecting"
+  | "open"
+  | "stale"
+  | "closed"
+  | "error"
+  | "unauthorized"
 
 export interface WebSocketClientOptions<TMessage> {
   url: string
@@ -12,6 +19,7 @@ export interface WebSocketClientOptions<TMessage> {
   staleAfterMs?: number
   reconnectBaseMs?: number
   realtimeAlertDescription?: (message: TMessage) => string | null
+  unauthorizedCloseCodes?: number[]
 }
 
 export interface WebSocketClient {
@@ -30,6 +38,13 @@ export function redactWebSocketUrl(url: string) {
     .replace(/(Bearer\s+)[A-Za-z0-9._-]+/gi, "$1[redacted]")
 }
 
+export function createAuthenticatedWebSocketUrl(url: string, token?: string | null) {
+  if (!token?.trim()) return url
+  const target = new URL(url)
+  target.searchParams.set("access_token", token.trim())
+  return target.toString()
+}
+
 export function createWebSocketClient<TMessage>(
   options: WebSocketClientOptions<TMessage>,
 ): WebSocketClient {
@@ -41,6 +56,7 @@ export function createWebSocketClient<TMessage>(
   const maxReconnects = options.maxReconnects ?? 3
   const staleAfterMs = options.staleAfterMs ?? 5000
   const reconnectBaseMs = options.reconnectBaseMs ?? 1000
+  const unauthorizedCloseCodes = options.unauthorizedCloseCodes ?? [4001, 4401, 4403]
 
   function clearTimers() {
     if (reconnectTimer !== undefined) window.clearTimeout(reconnectTimer)
@@ -87,9 +103,14 @@ export function createWebSocketClient<TMessage>(
       options.onError?.("WebSocket connection failed.")
     }
 
-    socket.onclose = () => {
+    socket.onclose = (event) => {
       if (closedByClient) {
         options.onStatus("closed")
+        return
+      }
+      if (unauthorizedCloseCodes.includes(event.code)) {
+        options.onStatus("unauthorized")
+        options.onError?.("WebSocket authentication failed.")
         return
       }
       if (reconnects >= maxReconnects) {

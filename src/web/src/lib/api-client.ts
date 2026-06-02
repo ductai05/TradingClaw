@@ -53,6 +53,10 @@ apiClient.interceptors.response.use(
 )
 
 export const api = {
+  async request<T>(config: AxiosRequestConfig) {
+    const response = await apiClient.request<T>(config)
+    return response.data
+  },
   async get<T>(url: string, config?: AxiosRequestConfig) {
     const response = await apiClient.get<T>(url, config)
     return response.data

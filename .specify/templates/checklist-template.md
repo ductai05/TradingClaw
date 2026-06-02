@@ -28,19 +28,25 @@
 - [ ] CHK003 No new code or migrations use `backend/app` or `backend/migrations`
 - [ ] CHK004 `LIVE_TRADING_ENABLED=false` remains the default in config, examples, tests, and docs
 - [ ] CHK005 No raw API keys, secret keys, JWT secrets, Fernet keys, exchange credentials, or tokens appear in source, responses, logs, docs, demos, or collections
+- [ ] CHK006 Frontend application code, if any, is under `src/web/src`
+- [ ] CHK007 Frontend Supabase keys, API URLs, WebSocket URLs, and exposed configuration come from `VITE_*` environment variables
+- [ ] CHK008 Frontend auth tokens are not logged in production builds
+- [ ] CHK009 Frontend API calls use the shared API client with proper loading and error states
+- [ ] CHK010 Frontend UI changes use shadcn/ui, Radix UI, and TailwindCSS
 
 ## Testing and API Documentation
 
-- [ ] CHK006 Comprehensive unit tests cover service logic, validation, errors, and safety boundaries
-- [ ] CHK007 HTTP features include route or contract tests
-- [ ] CHK008 FastAPI OpenAPI schema includes request models, response models, error responses, examples, and auth requirements
-- [ ] CHK009 External providers are mocked or faked in unit tests
+- [ ] CHK011 Comprehensive unit tests cover service logic, validation, errors, and safety boundaries
+- [ ] CHK012 HTTP features include route or contract tests
+- [ ] CHK013 FastAPI OpenAPI schema includes request models, response models, error responses, examples, and auth requirements
+- [ ] CHK014 External providers are mocked or faked in unit tests
+- [ ] CHK015 Frontend build or tests validate frontend changes
 
 ## Documentation and Demo
 
-- [ ] CHK010 Relevant `docs/backend` pages are updated
-- [ ] CHK011 Demo or minimal runnable example is added or updated
-- [ ] CHK012 Validation commands and outcomes are recorded
+- [ ] CHK016 Relevant `docs/backend` pages are updated
+- [ ] CHK017 Demo or minimal runnable example is added or updated
+- [ ] CHK018 Validation commands and outcomes are recorded
 
 ## Notes
 

@@ -6,7 +6,7 @@
 
 ## Summary
 
-Develop the integration work on `009-fullstack-api-integration`, prepare `develop` as the final unified merge target, and replace frontend mock-backed data access with real backend API and WebSocket contracts for dashboard, market, bot simulation, and alerts workflows. The implementation keeps backend code under `src/apps`, database files under `src/db`, frontend code under `src/web`, preserves MSW handlers for explicit test or storybook-style use, and verifies the integrated local application with backend tests and the frontend build.
+Develop the integration work on `009-fullstack-api-integration`, prepare `develop` as the final unified merge target, and replace frontend mock-backed data access with real backend API and WebSocket contracts for dashboard, market, bot simulation, and alerts workflows. The implementation keeps backend code under `src/apps`, database files under `src/db`, frontend application code under `src/web/src`, preserves MSW handlers for explicit test or storybook-style use, and verifies the integrated local application with backend tests and the frontend build.
 
 ## Technical Context
 
@@ -33,7 +33,7 @@ Develop the integration work on `009-fullstack-api-integration`, prepare `develo
 
 - Integration work is developed on `009-fullstack-api-integration`; `develop` is the final target branch for the completed unified merge.
 - Merge strategy must incorporate backend first, then frontend, and preserve `develop` as the final merge target.
-- Backend application code remains under `src/apps`; database files remain under `src/db`; frontend code remains under `src/web`.
+- Backend application code remains under `src/apps`; database files remain under `src/db`; frontend application code remains under `src/web/src`.
 - No `backend/app` or `backend/migrations` directories may be recreated.
 - No raw API keys, secret keys, JWT secrets, Fernet keys, exchange credentials, provider tokens, prompts, completions, or signed exchange payloads may be committed or exposed.
 - MSW mocks must remain in the repository but must not activate during normal local development or production-like runtime.
@@ -72,9 +72,13 @@ Develop the integration work on `009-fullstack-api-integration`, prepare `develo
 | FastAPI OpenAPI docs planned | PASS | Required for any changed or newly exposed HTTP backend contract. Existing consumed endpoints must remain documented. |
 | Backend docs update planned | PASS | Update backend docs only if backend behavior or verification procedure changes. Feature quickstart documents full-stack operation. |
 | Demo or minimal runnable example planned | PASS | `quickstart.md` defines local backend plus frontend verification. |
-| Frontend code path discipline | ADVISORY GAP | Current constitution is backend-only. Prompt C should amend or add frontend path discipline for `src/web` before implementation governance is considered complete. |
+| Frontend code path discipline | PASS | Frontend application code stays under `src/web/src` per Constitution Principle VII. |
+| Frontend config from `VITE_*` env vars | PASS | API, WebSocket, and mock-mode settings use `VITE_API_URL`, `VITE_WS_URL`, and `VITE_ENABLE_MOCKS`. |
+| No production auth token logging | PASS | Shared client auth handling must not log bearer tokens or auth payloads. |
+| Frontend uses shared API client | PASS | HTTP and WebSocket integration is planned through shared clients under `src/web/src/lib`. |
+| Frontend uses established UI library | PASS | Loading, error, and empty states use the existing shadcn/ui, Radix UI, and TailwindCSS stack. |
 
-No gate fails. The frontend path discipline gap is recorded as an advisory governance issue because the current constitution does not yet regulate frontend changes.
+No gate fails. Frontend discipline is now an enforceable constitution gate through Principle VII.
 
 ## Phase 0 Research
 
@@ -188,7 +192,7 @@ src/web/
 `-- src/mocks/                     # Preserved, explicit mock mode only
 ```
 
-**Structure Decision**: Backend and database path discipline remain unchanged. Frontend integration code belongs under `src/web`; mock handlers remain under `src/web/src/mocks`; shared frontend clients belong under `src/web/src/lib`.
+**Structure Decision**: Backend and database path discipline remain unchanged. Frontend application code belongs under `src/web/src`; mock handlers remain under `src/web/src/mocks`; shared frontend clients belong under `src/web/src/lib`.
 
 ## Implementation Strategy
 
@@ -215,8 +219,12 @@ src/web/
 | FastAPI OpenAPI docs planned | PASS | Existing docs must stay valid; new backend HTTP contracts require OpenAPI tests, including `GET /api/v1/bots/simulations` if that route is added. |
 | Backend docs update planned | PASS | Backend docs update only if backend surface changes; feature quickstart covers full-stack validation. |
 | Demo or minimal runnable example planned | PASS | Quickstart covers local run and verification. |
-| Frontend code path discipline | ADVISORY GAP | Prompt C should amend the constitution to make `src/web` the approved frontend root. |
+| Frontend code path discipline | PASS | Constitution Principle VII requires frontend application code under `src/web/src`. |
+| Frontend config from `VITE_*` env vars | PASS | Runtime API, WebSocket, and mock-mode configuration use `VITE_API_URL`, `VITE_WS_URL`, and `VITE_ENABLE_MOCKS`. |
+| No production auth token logging | PASS | Shared auth handling must avoid logging bearer tokens in production builds. |
+| Frontend uses shared API client | PASS | Design creates and consumes shared HTTP and WebSocket clients under `src/web/src/lib`. |
+| Frontend uses established UI library | PASS | Frontend state presentation remains on shadcn/ui, Radix UI, and TailwindCSS conventions. |
 
 ## Complexity Tracking
 
-No constitution gate fails. The frontend path discipline gap does not block planning, but it should be addressed by a constitution amendment before implementation if frontend governance is expected to be enforceable.
+No constitution gate fails. Frontend discipline is enforceable through Constitution Principle VII.

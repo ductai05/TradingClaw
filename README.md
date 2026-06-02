@@ -14,7 +14,7 @@ Course: CSC10011 - Software Engineering for Artificial Intelligence, AI23@HCMUS,
 
 ## Architecture: Web Frontend
 
-The TradingClaw web application (`src/web`) acts as a realistic clickable prototype that currently uses mocked data via Mock Service Worker (MSW). It focuses on high performance and clean SaaS data density.
+The TradingClaw web application (`src/web`) is the Vite React client for the local FastAPI backend. Normal development uses the shared API client, the shared WebSocket client, and browser-safe `VITE_*` runtime configuration. MSW remains available only for explicit mock-mode visual checks and deterministic tests.
 
 ### Tech Stack
 
@@ -22,7 +22,8 @@ The TradingClaw web application (`src/web`) acts as a realistic clickable protot
 - **Styling**: Tailwind CSS v4, `shadcn/ui` for primitives
 - **Routing**: React Router v6
 - **State**: TanStack Query v5 (server state), Zustand (UI state)
-- **API Mocking**: MSW v2 (network-level interception, easily swappable with real backend)
+- **Auth**: Supabase browser client SDK with custom local/session storage adapters
+- **API Mocking**: MSW v2 for explicit mock mode and offline tests
 - **Data Validation**: Zod
 - **Networking**: Axios client
 - **Charts**: TradingView Lightweight Charts
@@ -36,16 +37,30 @@ cd src/web
 # Install dependencies
 npm install
 
-# Start the development server (uses MSW mock handlers)
+# Start the development server against the local backend
 npm run dev
+
+# Optional deterministic mock mode
+npm run dev -- --mode mock
 ```
 
 ### Module Structure overview
 
-- `src/features`: Domain-specific components, hooks, and API interactions (dashboard, bots, market, journal).
-- `src/components`: Reusable shared UI components and shadcn generic elements.
-- `src/mocks`: Local browser MSW initialization mapping to domain handlers to supply realistic API responses.
-- `src/layouts`: Responsive wrapper frameworks encompassing Navigation elements and Shells.
+- `src/web/src/features`: Domain-specific components, hooks, and API interactions (dashboard, bots, market, journal).
+- `src/web/src/components`: Reusable shared UI components and shadcn generic elements.
+- `src/web/src/lib`: Shared API and WebSocket clients.
+- `src/web/src/mocks`: Local browser MSW initialization mapping to domain handlers to supply realistic API responses.
+- `src/web/src/layouts`: Responsive wrapper frameworks encompassing Navigation elements and Shells.
+
+Frontend constitution rules:
+
+- Frontend application code must live under `src/web/src/`.
+- Supabase keys, API URLs, WebSocket URLs, and browser-exposed secrets must come from `VITE_*` environment variables.
+- Auth tokens must not be logged to the console in production builds.
+- UI must use the established shadcn/ui, Radix UI, and TailwindCSS component stack.
+- API calls must go through the shared API client with explicit loading and error states.
+- WebSocket streaming must go through `src/web/src/lib/websocket-client.ts`.
+- Frontend tests must mock Supabase Auth, HTTP requests, and WebSocket connections locally.
 
 ## Backend
 

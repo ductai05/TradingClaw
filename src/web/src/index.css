@@ -130,3 +130,35 @@
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
 }
+
+@keyframes auth-grid-shift {
+  from {
+    background-position: 0 0, 0 0;
+  }
+  to {
+    background-position: 56px 56px, 0 0;
+  }
+}
+
+@keyframes auth-logo-pulse {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+.auth-screen {
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(140deg, rgb(15 23 42) 0%, rgb(2 6 23) 58%, rgb(6 78 59) 130%);
+  background-size: 56px 56px, 56px 56px, auto;
+  animation: auth-grid-shift 28s linear infinite;
+}
+
+.auth-logo-pulse {
+  animation: auth-logo-pulse 2.8s ease-in-out infinite;
+}

@@ -1,4 +1,4 @@
-# TradingClaw Backend Constitution
+# TradingClaw Engineering Constitution
 
 ## Core Principles
 
@@ -45,28 +45,44 @@ be mocked or replaced with local fakes in unit tests. Unit tests MUST run
 offline, deterministically, and without real Binance, VN Direct, Supabase, LLM,
 or other external network calls.
 
+### VII. Frontend Code Discipline
+All frontend application code MUST live under `src/web/src/`. Frontend code
+MUST NOT contain hardcoded Supabase keys, API URLs, or secrets. These values
+MUST come from `VITE_*` environment variables. Auth tokens MUST NOT be logged to
+console in production builds. Frontend UI MUST use the established component
+library: shadcn/ui, Radix UI, and TailwindCSS. All API calls MUST go through the
+shared API client with proper error handling and loading states.
+
 ## Technical Constraints & Security
 
 - Backend services use Python 3.12+ and FastAPI.
+- Frontend uses Vite, React, TypeScript, shadcn/ui, Radix UI, and TailwindCSS.
 - Application code lives under `src/apps`.
 - Database scripts live under `src/db`.
+- Frontend application code lives under `src/web/src`.
 - New backend code MUST NOT use `backend/app` or `backend/migrations`.
+- Frontend Supabase keys, API URLs, WebSocket URLs, and exposed configuration
+  MUST come from `VITE_*` environment variables.
+- Frontend API calls MUST go through the shared API client with loading and
+  error states.
 - HTTP features MUST define explicit request and response models for FastAPI OpenAPI generation.
 - Logs MUST support debugging without exposing raw secrets, tokens, credentials, or exchange request signatures.
 
 ## Development Workflow & Quality Gates
 
-1. **Specify**: Define value, scope, safety boundaries, secret-handling expectations, tests, docs, and demo requirements.
+The Spec Kit feature lifecycle consists of:
+
+1. **Specify**: Define value, scope, safety boundaries, secret-handling expectations, frontend boundaries if applicable, tests, docs, and demo requirements.
 2. **Plan**: Perform a Constitution Check before research and after design.
-3. **Tasks**: Include unit tests, OpenAPI contract checks, docs, demo, and safety audits.
+3. **Tasks**: Include unit tests, OpenAPI contract checks, frontend client and UI checks when applicable, docs, demo, and safety audits.
 4. **Implement**: Implement under approved paths only.
-5. **Verify**: Run tests, inspect OpenAPI, audit for forbidden paths and secret exposure, and summarize validation.
+5. **Verify**: Run tests, inspect OpenAPI, audit for forbidden paths, frontend client discipline, and secret exposure, and summarize validation.
 
 ## Governance
 
-- This constitution supersedes conflicting templates, plans, tasks, and legacy documentation for backend work.
+- This constitution supersedes conflicting templates, plans, tasks, and legacy documentation for backend and frontend work.
 - Amendments MUST update this file, record a Sync Impact Report, update dependent templates, and state the version bump rationale.
 - Versioning follows semantic versioning: MAJOR for incompatible governance changes, MINOR for new principles or required gates, PATCH for clarifications.
-- Every backend review MUST verify path discipline, trading safety, secret hygiene, comprehensive tests, FastAPI/OpenAPI documentation, docs updates, and demos.
+- Every backend or frontend review MUST verify applicable path discipline, trading safety, secret hygiene, test coverage, API contract documentation, frontend client discipline, docs updates, and demos.
 
 **Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]

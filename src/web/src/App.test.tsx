@@ -1,0 +1,104 @@
+import { Suspense } from "react"
+import { cleanup, render, screen } from "@testing-library/react"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { createMemoryRouter, RouterProvider } from "react-router-dom"
+
+import { appRoutes } from "./app-routes"
+
+const useAuthMock = vi.hoisted(() => vi.fn())
+
+vi.mock("@/hooks/use-auth", () => ({
+  useAuth: useAuthMock,
+}))
+
+vi.mock("@/layouts/root-layout", async () => {
+  const { Outlet } = await vi.importActual<typeof import("react-router-dom")>("react-router-dom")
+  return {
+    default: () => (
+      <div>
+        <div>root shell</div>
+        <Outlet />
+      </div>
+    ),
+  }
+})
+
+vi.mock("@/features/auth/pages/login-page", () => ({
+  default: () => <div>login route</div>,
+}))
+vi.mock("@/features/auth/pages/register-page", () => ({
+  default: () => <div>register route</div>,
+}))
+vi.mock("@/features/auth/pages/forgot-password-page", () => ({
+  default: () => <div>forgot route</div>,
+}))
+vi.mock("@/features/auth/pages/reset-password-page", () => ({
+  default: () => <div>reset route</div>,
+}))
+vi.mock("@/features/dashboard", () => ({
+  default: () => <div>dashboard route</div>,
+}))
+vi.mock("@/features/market", () => ({
+  default: () => <div>market route</div>,
+}))
+vi.mock("@/features/bots", () => ({
+  default: () => <div>bots route</div>,
+}))
+vi.mock("@/features/alerts", () => ({
+  default: () => <div>alerts route</div>,
+}))
+vi.mock("@/features/journal", () => ({
+  default: () => <div>journal route</div>,
+}))
+vi.mock("@/features/reports", () => ({
+  default: () => <div>reports route</div>,
+}))
+vi.mock("@/features/settings", () => ({
+  default: () => <div>settings route</div>,
+}))
+vi.mock("@/features/profile", () => ({
+  default: () => <div>profile route</div>,
+}))
+
+function renderRoute(path: string, isAuthenticated: boolean) {
+  useAuthMock.mockReturnValue({
+    initialized: true,
+    isAuthenticated,
+    loading: false,
+    session: { expiresAt: Math.floor(Date.now() / 1000) + 300 },
+  })
+  const router = createMemoryRouter(appRoutes, { initialEntries: [path] })
+
+  return render(
+    <Suspense fallback={<div>loading</div>}>
+      <RouterProvider router={router} />
+    </Suspense>,
+  )
+}
+
+describe("app routes", () => {
+  afterEach(() => {
+    cleanup()
+    vi.clearAllMocks()
+  })
+
+  it("renders public auth routes without app shell", async () => {
+    renderRoute("/login", false)
+
+    expect(await screen.findByText("login route")).toBeDefined()
+    expect(screen.queryByText("root shell")).toBeNull()
+  })
+
+  it("renders protected app routes for authenticated users", async () => {
+    renderRoute("/market", true)
+
+    expect(await screen.findByText("root shell")).toBeDefined()
+    expect(await screen.findByText("market route")).toBeDefined()
+  })
+
+  it("redirects unauthenticated protected routes to login", async () => {
+    renderRoute("/bots", false)
+
+    expect(await screen.findByText("login route")).toBeDefined()
+  })
+})

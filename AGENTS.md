@@ -1,7 +1,7 @@
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan:
-specs/009-fullstack-api-integration/plan.md
+specs/010-auth-ui-enhancements/plan.md
 <!-- SPECKIT END -->
 
 ## Source of Truth
@@ -38,6 +38,15 @@ Do not use legacy docs as implementation source unless explicitly asked. Legacy 
   - unit tests
   - documentation updates under `docs/backend`
   - a demo or minimal runnable example
+
+## Frontend Implementation Rules
+
+- Frontend application code must be implemented under `src/web/src`.
+- Do not hardcode Supabase keys, API URLs, WebSocket URLs, or browser-exposed secrets.
+- Frontend runtime configuration must come from `VITE_*` environment variables.
+- Auth tokens must not be logged to console in production builds.
+- Use the established shadcn/ui, Radix UI, and TailwindCSS component stack.
+- All frontend API calls must go through the shared API client with proper error handling and loading states.
 
 ## Validation
 

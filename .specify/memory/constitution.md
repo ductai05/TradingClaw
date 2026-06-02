@@ -1,15 +1,13 @@
 <!--
 SYNC IMPACT REPORT
-- Version change: 1.0.0 -> 1.1.0
-- Modified principles:
-  - I. Backend Code Isolation -> I. Backend and Database Path Discipline
-  - III. Rigorous Test and Demo Discipline -> III. Tests, Demos, and FastAPI Contracts
-  - IV. Credential and Secret Security -> IV. Secret Handling and Response Hygiene
-  - V. Trading Safety and Dry Runs -> V. Trading Safety and Sandbox Defaults
+- Version change: 1.1.0 -> 1.2.0
+- Modified principles: None.
+- Modified sections:
+  - Title broadened from backend constitution to engineering constitution.
+  - Governance authority and compliance review broadened from backend scope to backend and frontend work.
 - Added sections:
-  - Explicit automated FastAPI/OpenAPI documentation gate.
-  - Explicit database script location gate for `src/db`.
-  - Explicit ban on raw secrets in source code, responses, logs, docs, and test collections.
+  - VII. Frontend Code Discipline.
+  - Explicit frontend root, environment-variable, token logging, component-library, and shared API client gates.
 - Removed sections: None.
 - Templates requiring updates:
   - .specify/templates/plan-template.md (updated)
@@ -19,11 +17,13 @@ SYNC IMPACT REPORT
   - .specify/templates/constitution-template.md (updated)
 - Runtime guidance requiring updates:
   - README.md (updated)
-  - docs/backend/README.md (updated)
+  - AGENTS.md (updated)
+  - docs/README.md (updated)
+  - specs/009-fullstack-api-integration/plan.md (updated)
 - Follow-up TODOs: None.
 -->
 
-# TradingClaw Backend Constitution
+# TradingClaw Engineering Constitution
 
 ## Core Principles
 
@@ -89,13 +89,35 @@ MUST be clearly labeled and excluded from the default unit-test path.
 Rationale: Deterministic tests keep safety gates reliable and prevent accidental
 network or credential use during routine development.
 
+### VII. Frontend Code Discipline
+All frontend application code MUST live under `src/web/src/`. Frontend code
+MUST NOT contain hardcoded Supabase keys, API URLs, or secrets. These values
+MUST come from `VITE_*` environment variables. Auth tokens MUST NOT be logged to
+console in production builds. Frontend UI MUST use the established component
+library: shadcn/ui, Radix UI, and TailwindCSS. All API calls MUST go through the
+shared API client with proper error handling and loading states.
+
+Rationale: Frontend code is shipped to browsers. Environment-backed
+configuration, consistent UI primitives, shared client behavior, and explicit
+loading and error states keep the application auditable and reduce integration
+drift.
+
 ## Technical Constraints & Security
 
 - **Runtime**: Backend services use Python 3.12+ and FastAPI.
+- **Frontend runtime**: Frontend uses Vite, React, TypeScript, shadcn/ui, Radix
+  UI, and TailwindCSS.
 - **Approved backend roots**: Application code under `src/apps`; database scripts
   under `src/db`.
+- **Approved frontend root**: Frontend application code under `src/web/src/`.
 - **Forbidden legacy roots**: New code MUST NOT use `backend/app` or
   `backend/migrations`.
+- **Frontend configuration**: Supabase keys, API URLs, WebSocket URLs, and other
+  frontend-exposed configuration MUST be read from `VITE_*` environment
+  variables.
+- **Frontend data access**: Browser HTTP and WebSocket calls MUST use the shared
+  API or WebSocket client layer, not ad hoc fetch or Axios instances in feature
+  components.
 - **Credential storage**: Exchange credentials MUST be encrypted before database
   persistence and MUST be masked in all output.
 - **OpenAPI**: HTTP features MUST define explicit request and response models so
@@ -105,17 +127,21 @@ network or credential use during routine development.
 
 ## Development Workflow & Quality Gates
 
-The Spec Kit backend lifecycle consists of:
+The Spec Kit feature lifecycle consists of:
 
 1. **Specify**: Define user value, scope, safety boundaries, secret-handling
-   expectations, tests, docs, and demo requirements.
+   expectations, frontend integration boundaries if applicable, tests, docs,
+   and demo requirements.
 2. **Plan**: Perform a Constitution Check before research and again after
    design. Plans MUST list backend paths, database paths if applicable,
-   live-trading controls, secret controls, test strategy, OpenAPI contract
-   checks, docs updates, and demo updates.
+   frontend paths if applicable, live-trading controls, secret controls, test
+   strategy, OpenAPI contract checks, frontend client usage, docs updates, and
+   demo updates.
 3. **Tasks**: Generate tasks that include unit tests, route or contract tests
    for HTTP features, docs updates, demo or quickstart updates, and safety
-   audits before implementation is complete.
+   audits before implementation is complete. Frontend tasks MUST include shared
+   client usage, environment-variable configuration, loading states, error
+   states, and established component-library usage when applicable.
 4. **Implement**: Implement under approved paths only. Write tests before or
    alongside the code they validate. Do not add live trading, network, or secret
    behavior outside the feature scope.
@@ -126,7 +152,7 @@ The Spec Kit backend lifecycle consists of:
 ## Governance
 
 - **Authority**: This constitution supersedes conflicting templates, plans,
-  tasks, and legacy documentation for backend work.
+  tasks, and legacy documentation for backend and frontend work.
 - **Amendment Procedure**: Amendments MUST update this file, record a Sync Impact
   Report, update dependent templates, and state the version bump rationale.
 - **Versioning Policy**:
@@ -136,8 +162,9 @@ The Spec Kit backend lifecycle consists of:
     guidance.
   - **PATCH**: Wording changes, clarifications, typo fixes, or non-semantic
     refinements.
-- **Compliance Review**: Every backend spec, plan, task list, implementation,
-  and review MUST verify path discipline, trading safety, secret hygiene,
-  comprehensive tests, FastAPI/OpenAPI documentation, docs updates, and demos.
+- **Compliance Review**: Every backend or frontend spec, plan, task list,
+  implementation, and review MUST verify applicable path discipline, trading
+  safety, secret hygiene, test coverage, API contract documentation, frontend
+  client discipline, docs updates, and demos.
 
-**Version**: 1.1.0 | **Ratified**: 2026-05-23 | **Last Amended**: 2026-05-29
+**Version**: 1.2.0 | **Ratified**: 2026-05-23 | **Last Amended**: 2026-06-01

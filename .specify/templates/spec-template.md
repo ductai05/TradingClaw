@@ -73,6 +73,12 @@
   - sandbox, dry-run, or paper-trading boundaries before any live behavior
   - no raw secrets in responses, logs, source code, demos, or collections
   - provider outage and no unsafe fallback behavior
+
+  Frontend features must explicitly address:
+  - frontend application code remains under src/web/src
+  - Supabase keys, API URLs, WebSocket URLs, and secrets come from VITE_* env vars
+  - auth tokens are not logged in production builds
+  - API failure, unauthorized, loading, empty, and retry states
 -->
 
 - What happens when [boundary condition]?
@@ -92,6 +98,13 @@
   - FastAPI OpenAPI request and response documentation for HTTP endpoints
   - docs/backend updates
   - demo or minimal runnable example
+
+  Frontend features must include requirements for:
+  - application code under src/web/src
+  - VITE_* configuration for Supabase, API, WebSocket, or other exposed values
+  - shared API client usage for all API calls
+  - proper loading and error states
+  - shadcn/ui, Radix UI, and TailwindCSS component usage
 -->
 
 ### Functional Requirements
@@ -117,7 +130,9 @@
 <!--
   ACTION REQUIRED: Define measurable, user-focused outcomes.
   Include criteria proving tests, OpenAPI docs, backend docs, and demos are
-  complete for backend features.
+  complete for backend features. Include criteria proving frontend build or
+  tests, loading states, error states, and shared API client usage for frontend
+  features.
 -->
 
 ### Measurable Outcomes
@@ -133,6 +148,9 @@
   ACTION REQUIRED: Document reasonable defaults and dependencies.
   For backend work, state whether database changes are required, whether live
   trading is out of scope, and what external services are mocked in unit tests.
+  For frontend work, state the default VITE_* API and WebSocket URLs, whether
+  MSW/mock mode is in scope, and which existing shared client and UI components
+  are reused.
 -->
 
 - [Assumption about target users, e.g., "Users have stable internet connectivity"]

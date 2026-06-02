@@ -1,33 +1,43 @@
 import * as React from "react"
-import { Check } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
-type CheckboxProps = Omit<React.ComponentProps<"input">, "type"> & {
-  label?: string
-}
-
-function Checkbox({ className, label, id, ...props }: CheckboxProps) {
+function Checkbox({
+  className,
+  label,
+  id: providedId,
+  ...props
+}: React.InputHTMLAttributes<HTMLInputElement> & { label?: string }) {
   const generatedId = React.useId()
-  const inputId = id ?? generatedId
+  const id = providedId || generatedId
 
-  return (
-    <label className="inline-flex items-center gap-2 text-sm">
-      <span className="relative inline-flex size-4 items-center justify-center">
-        <input
-          id={inputId}
-          type="checkbox"
-          className={cn(
-            "peer size-4 appearance-none rounded border border-input bg-background outline-none transition focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 checked:border-primary checked:bg-primary",
-            className
-          )}
-          {...props}
-        />
-        <Check className="pointer-events-none absolute size-3 text-primary-foreground opacity-0 peer-checked:opacity-100" />
-      </span>
-      {label ? <span>{label}</span> : null}
-    </label>
+  const input = (
+    <input
+      type="checkbox"
+      id={id}
+      className={cn(
+        "peer size-4 shrink-0 rounded-[4px] border border-white/25 bg-white/[0.05] accent-emerald-300 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-emerald-300/30 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer",
+        className
+      )}
+      {...props}
+    />
   )
+
+  if (label) {
+    return (
+      <div className="flex items-center gap-2">
+        {input}
+        <label
+          htmlFor={id}
+          className="text-sm font-medium leading-none text-slate-300 select-none cursor-pointer peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+        >
+          {label}
+        </label>
+      </div>
+    )
+  }
+
+  return input
 }
 
 export { Checkbox }

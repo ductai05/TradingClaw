@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils'
+import { PageSkeleton } from './skeletons'
 
 interface LoadingSpinnerProps {
   fullPage?: boolean
@@ -17,8 +18,8 @@ export function LoadingSpinner({ fullPage, className }: LoadingSpinnerProps) {
 
   if (fullPage) {
     return (
-      <div className="fixed inset-0 flex items-center justify-center bg-background/60 backdrop-blur-sm">
-        {spinner}
+      <div className="fixed inset-0 bg-background/80 p-6 backdrop-blur-sm">
+        <PageSkeleton />
       </div>
     )
   }

@@ -14,14 +14,15 @@ import { useCandles } from '../hooks/use-candles'
 
 interface CandlestickChartProps {
   symbol: string
+  timeframe?: string
 }
 
-export function CandlestickChart({ symbol }: CandlestickChartProps) {
+export function CandlestickChart({ symbol, timeframe = '1h' }: CandlestickChartProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const candleSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
   const volumeSeriesRef = useRef<ISeriesApi<'Histogram'> | null>(null)
-  const { data: candles, error, isError, isLoading, refetch } = useCandles(symbol)
+  const { data: candles, error, isError, isLoading, refetch } = useCandles(symbol, 'binance', timeframe)
 
   useEffect(() => {
     if (!containerRef.current) return

@@ -6,22 +6,26 @@ import {
   Bell,
   BookOpen,
   BarChart3,
+  Settings,
+  User,
   Zap,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const navItems = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/market/BTCUSDT', label: 'Market', icon: CandlestickChart },
+  { to: '/market', label: 'Market', icon: CandlestickChart },
   { to: '/bots', label: 'Bots', icon: Bot },
   { to: '/alerts', label: 'Alerts', icon: Bell },
   { to: '/journal', label: 'Journal', icon: BookOpen },
   { to: '/reports', label: 'Reports', icon: BarChart3 },
+  { to: '/settings', label: 'Settings', icon: Settings },
+  { to: '/profile', label: 'Profile', icon: User },
 ]
 
 export function Sidebar() {
   return (
-    <aside className="flex flex-col w-56 min-h-screen border-r border-border bg-card shrink-0">
+    <aside className="hidden flex-col w-56 min-h-screen border-r border-border bg-card shrink-0 md:flex">
       {/* Logo */}
       <div className="flex items-center gap-2 px-4 py-5 border-b border-border">
         <Zap className="h-6 w-6 text-primary" />

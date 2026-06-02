@@ -1,0 +1,35 @@
+import { Bell, Bot, CandlestickChart, LayoutDashboard, Settings } from "lucide-react"
+import { NavLink } from "react-router-dom"
+
+import { cn } from "@/lib/utils"
+
+const items = [
+  { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
+  { to: "/market", label: "Market", icon: CandlestickChart },
+  { to: "/bots", label: "Bots", icon: Bot },
+  { to: "/alerts", label: "Alerts", icon: Bell },
+  { to: "/settings", label: "Settings", icon: Settings },
+]
+
+export function BottomNav() {
+  return (
+    <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-card md:hidden">
+      {items.map(({ end, icon: Icon, label, to }) => (
+        <NavLink
+          key={to}
+          to={to}
+          end={end}
+          className={({ isActive }) =>
+            cn(
+              "flex h-14 flex-col items-center justify-center gap-1 text-[11px]",
+              isActive ? "text-primary" : "text-muted-foreground",
+            )
+          }
+        >
+          <Icon className="h-4 w-4" aria-hidden="true" />
+          {label}
+        </NavLink>
+      ))}
+    </nav>
+  )
+}

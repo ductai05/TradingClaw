@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { PageHeader } from '@/components/shared/page-header'
 import { EmptyState } from '@/components/shared/empty-state'
 import { ErrorState } from '@/components/shared/error-state'
@@ -8,10 +8,25 @@ import { summarizeAlert } from '@/lib/api-mappers'
 import { Bell } from 'lucide-react'
 import { AlertLimitControls } from './components/alert-limit-controls'
 import { useAlerts } from './hooks/use-alerts'
+import { notifyRealtimeAlert } from '@/components/shared/toast-events'
 
 export default function Alerts() {
   const [limit, setLimit] = useState(50)
+  const latestAlertId = useRef<string | null>(null)
   const { data, error, isError, isLoading, refetch } = useAlerts(limit)
+
+  useEffect(() => {
+    const newest = data?.alerts[0]
+    if (!newest) return
+    if (!latestAlertId.current) {
+      latestAlertId.current = newest.alert_id
+      return
+    }
+    if (latestAlertId.current !== newest.alert_id) {
+      latestAlertId.current = newest.alert_id
+      notifyRealtimeAlert(summarizeAlert(newest))
+    }
+  }, [data])
 
   return (
     <div className="space-y-4">

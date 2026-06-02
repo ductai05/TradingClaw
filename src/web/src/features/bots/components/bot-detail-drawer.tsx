@@ -12,6 +12,11 @@ import { type Bot } from '@/types/bot'
 import { cn } from '@/lib/utils'
 import { isApiError } from '@/lib/api-errors'
 import { useProcessBotTick, useStopBotSimulation } from '../hooks/use-bots'
+import { simulationEventsFromAlerts } from '../bot-wizard'
+import type { PriceLevel } from '../types'
+import { BotPerformanceSummary } from './bot-performance-summary'
+import { BotPriceLevels } from './bot-price-levels'
+import { SimulationHistoryTimeline } from './simulation-history-timeline'
 
 interface BotDetailDrawerProps {
   bot: Bot | null
@@ -22,6 +27,22 @@ const statusStyle: Record<Bot['status'], string> = {
   active: 'bg-green-500/15 text-green-400 border-green-500/30',
   triggered: 'bg-yellow-500/15 text-yellow-400 border-yellow-500/30',
   stopped: 'bg-muted text-muted-foreground border-border',
+}
+
+function priceLevelsFromBot(bot: Bot): PriceLevel[] {
+  const config = bot.simulation.config as Record<string, unknown>
+  const entry = String(config.entry_price ?? 'n/a')
+  if (bot.simulation.simulation_type === 'trailing_stop') {
+    return [
+      { label: 'Entry', value: entry, tone: 'entry' },
+      { label: 'Trail', value: String(config.trailing_distance ?? 'n/a'), tone: 'risk' },
+    ]
+  }
+  return [
+    { label: 'Entry', value: entry, tone: 'entry' },
+    { label: 'Take profit', value: String(config.take_profit_price ?? 'n/a'), tone: 'profit' },
+    { label: 'Stop loss', value: String(config.stop_loss_price ?? 'n/a'), tone: 'risk' },
+  ]
 }
 
 export function BotDetailDrawer({ bot, onClose }: BotDetailDrawerProps) {
@@ -75,6 +96,18 @@ export function BotDetailDrawer({ bot, onClose }: BotDetailDrawerProps) {
                   {JSON.stringify(bot.simulation.config, null, 2)}
                 </pre>
               </div>
+
+              <BotPriceLevels levels={priceLevelsFromBot(bot)} />
+              <BotPerformanceSummary
+                performance={{
+                  alertCount: bot.alertCount,
+                  lastTickAt: bot.lastTickAt,
+                  status: bot.status,
+                }}
+              />
+              <SimulationHistoryTimeline
+                events={simulationEventsFromAlerts(bot.simulation.alerts)}
+              />
 
               <form className="rounded-lg border border-border p-3" onSubmit={handleTick}>
                 <label className="text-sm">

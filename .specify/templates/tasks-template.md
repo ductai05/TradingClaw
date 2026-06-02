@@ -1,6 +1,6 @@
 ---
 
-description: "Task list template for TradingClaw backend feature implementation"
+description: "Task list template for TradingClaw feature implementation"
 ---
 
 # Tasks: [FEATURE NAME]
@@ -9,7 +9,7 @@ description: "Task list template for TradingClaw backend feature implementation"
 
 **Prerequisites**: plan.md (required), spec.md (required for user stories), research.md, data-model.md, contracts/
 
-**Tests**: Tests are REQUIRED for every backend feature. Include unit tests for service logic, validation, error handling, and safety boundaries. HTTP features also require route or contract tests that verify FastAPI OpenAPI request and response documentation.
+**Tests**: Tests are REQUIRED for every backend feature. Include unit tests for service logic, validation, error handling, and safety boundaries. HTTP features also require route or contract tests that verify FastAPI OpenAPI request and response documentation. Frontend features require build or test validation plus coverage of loading and error states.
 
 **Organization**: Tasks are grouped by user story to enable independent implementation and testing of each story.
 
@@ -20,7 +20,9 @@ description: "Task list template for TradingClaw backend feature implementation"
 - Include exact file paths in descriptions
 - Backend code paths must be under `src/apps`
 - Database scripts must be under `src/db`
+- Frontend application code paths must be under `src/web/src`
 - Backend documentation must be under `docs/backend`
+- Frontend run or integration documentation must be in the relevant README or feature quickstart
 
 ## Path Conventions
 
@@ -31,7 +33,12 @@ description: "Task list template for TradingClaw backend feature implementation"
 - **External adapters**: `src/apps/external/`
 - **Backend tests**: `src/apps/tests/`
 - **Database scripts**: `src/db/`
+- **Frontend application code**: `src/web/src/`
+- **Frontend shared clients**: `src/web/src/lib/`
+- **Frontend feature code**: `src/web/src/features/`
+- **Frontend UI components**: `src/web/src/components/`
 - **Backend docs**: `docs/backend/`
+- **Frontend docs**: `src/web/README.md`, root `README.md`, or feature quickstart
 - **Forbidden new paths**: `backend/app/`, `backend/migrations/`
 
 <!--
@@ -57,6 +64,8 @@ description: "Task list template for TradingClaw backend feature implementation"
 - [ ] T002 Confirm database scripts, if any, will be under `src/db`
 - [ ] T003 [P] Confirm `LIVE_TRADING_ENABLED=false` remains the default in config and examples
 - [ ] T004 [P] Confirm no raw secrets are present in planned examples, docs, demos, or collections
+- [ ] T005 [P] Confirm frontend application paths, if any, are under `src/web/src`
+- [ ] T006 [P] Confirm frontend API URLs, WebSocket URLs, Supabase keys, and exposed config use `VITE_*` environment variables
 
 ---
 
@@ -68,12 +77,14 @@ description: "Task list template for TradingClaw backend feature implementation"
 
 Examples of foundational tasks (adjust based on the plan):
 
-- [ ] T005 [P] Define request and response models in `src/apps/schemas/[feature].py`
-- [ ] T006 [P] Add unit tests for validation and safety boundaries in `src/apps/tests/test_[feature].py`
-- [ ] T007 Implement service boundary in `src/apps/services/[feature].py`
-- [ ] T008 Add FastAPI route skeleton in `src/apps/api/routes/[feature].py`
-- [ ] T009 Add OpenAPI tags, summaries, response models, and error response documentation
-- [ ] T010 Add logging that excludes raw secrets and tokens
+- [ ] T007 [P] Define request and response models in `src/apps/schemas/[feature].py`
+- [ ] T008 [P] Add unit tests for validation and safety boundaries in `src/apps/tests/test_[feature].py`
+- [ ] T009 Implement service boundary in `src/apps/services/[feature].py`
+- [ ] T010 Add FastAPI route skeleton in `src/apps/api/routes/[feature].py`
+- [ ] T011 Add OpenAPI tags, summaries, response models, and error response documentation
+- [ ] T012 Add logging that excludes raw secrets and tokens
+- [ ] T013 [P] Wire frontend data access through the shared API client in `src/web/src/lib/[client].ts`
+- [ ] T014 [P] Add frontend loading and error state primitives using shadcn/ui, Radix UI, and TailwindCSS components
 
 **Checkpoint**: Foundation ready. Tests for the foundational behavior exist and fail before implementation completion.
 
@@ -89,17 +100,17 @@ Examples of foundational tasks (adjust based on the plan):
 
 > Write these tests before or alongside implementation and ensure they fail before the behavior is complete.
 
-- [ ] T011 [P] [US1] Unit test for [service behavior] in `src/apps/tests/test_[feature].py`
-- [ ] T012 [P] [US1] Route or contract test for [endpoint] and OpenAPI schema in `src/apps/tests/test_[feature]_routes.py`
-- [ ] T013 [P] [US1] Safety test for no live trading or raw secret exposure in `src/apps/tests/test_[feature]_safety.py`
+- [ ] T015 [P] [US1] Unit test for [service behavior] in `src/apps/tests/test_[feature].py`
+- [ ] T016 [P] [US1] Route or contract test for [endpoint] and OpenAPI schema in `src/apps/tests/test_[feature]_routes.py`
+- [ ] T017 [P] [US1] Safety test for no live trading or raw secret exposure in `src/apps/tests/test_[feature]_safety.py`
 
 ### Implementation for User Story 1
 
-- [ ] T014 [P] [US1] Implement [schema/model] in `src/apps/schemas/[feature].py`
-- [ ] T015 [US1] Implement [service behavior] in `src/apps/services/[feature].py`
-- [ ] T016 [US1] Implement [endpoint/feature] in `src/apps/api/routes/[feature].py`
-- [ ] T017 [US1] Add validation and structured error handling
-- [ ] T018 [US1] Update OpenAPI examples and response model declarations
+- [ ] T018 [P] [US1] Implement [schema/model] in `src/apps/schemas/[feature].py`
+- [ ] T019 [US1] Implement [service behavior] in `src/apps/services/[feature].py`
+- [ ] T020 [US1] Implement [endpoint/feature] in `src/apps/api/routes/[feature].py`
+- [ ] T021 [US1] Add validation and structured error handling
+- [ ] T022 [US1] Update OpenAPI examples and response model declarations
 
 **Checkpoint**: User Story 1 is fully functional, testable independently, and documented in OpenAPI.
 
@@ -113,15 +124,15 @@ Examples of foundational tasks (adjust based on the plan):
 
 ### Tests for User Story 2
 
-- [ ] T019 [P] [US2] Unit test for [service behavior] in `src/apps/tests/test_[feature].py`
-- [ ] T020 [P] [US2] Route or contract test for [endpoint] and OpenAPI schema in `src/apps/tests/test_[feature]_routes.py`
+- [ ] T023 [P] [US2] Unit test for [service behavior] in `src/apps/tests/test_[feature].py`
+- [ ] T024 [P] [US2] Route or contract test for [endpoint] and OpenAPI schema in `src/apps/tests/test_[feature]_routes.py`
 
 ### Implementation for User Story 2
 
-- [ ] T021 [P] [US2] Implement [schema/model] in `src/apps/schemas/[feature].py`
-- [ ] T022 [US2] Implement [service behavior] in `src/apps/services/[feature].py`
-- [ ] T023 [US2] Implement [endpoint/feature] in `src/apps/api/routes/[feature].py`
-- [ ] T024 [US2] Update OpenAPI examples and response model declarations
+- [ ] T025 [P] [US2] Implement [schema/model] in `src/apps/schemas/[feature].py`
+- [ ] T026 [US2] Implement [service behavior] in `src/apps/services/[feature].py`
+- [ ] T027 [US2] Implement [endpoint/feature] in `src/apps/api/routes/[feature].py`
+- [ ] T028 [US2] Update OpenAPI examples and response model declarations
 
 **Checkpoint**: User Stories 1 and 2 work independently.
 
@@ -135,14 +146,14 @@ Examples of foundational tasks (adjust based on the plan):
 
 ### Tests for User Story 3
 
-- [ ] T025 [P] [US3] Unit test for [service behavior] in `src/apps/tests/test_[feature].py`
-- [ ] T026 [P] [US3] Route or contract test for [endpoint] and OpenAPI schema in `src/apps/tests/test_[feature]_routes.py`
+- [ ] T029 [P] [US3] Unit test for [service behavior] in `src/apps/tests/test_[feature].py`
+- [ ] T030 [P] [US3] Route or contract test for [endpoint] and OpenAPI schema in `src/apps/tests/test_[feature]_routes.py`
 
 ### Implementation for User Story 3
 
-- [ ] T027 [P] [US3] Implement [schema/model] in `src/apps/schemas/[feature].py`
-- [ ] T028 [US3] Implement [service behavior] in `src/apps/services/[feature].py`
-- [ ] T029 [US3] Implement [endpoint/feature] in `src/apps/api/routes/[feature].py`
+- [ ] T031 [P] [US3] Implement [schema/model] in `src/apps/schemas/[feature].py`
+- [ ] T032 [US3] Implement [service behavior] in `src/apps/services/[feature].py`
+- [ ] T033 [US3] Implement [endpoint/feature] in `src/apps/api/routes/[feature].py`
 
 **Checkpoint**: All requested user stories work independently.
 
@@ -161,8 +172,13 @@ Examples of foundational tasks (adjust based on the plan):
 - [ ] TXXX [P] Verify FastAPI OpenAPI schema includes all new request and response models
 - [ ] TXXX [P] Audit for raw secrets in source, logs, docs, demos, Bruno/test collections
 - [ ] TXXX [P] Audit for forbidden paths: no new `backend/app` or `backend/migrations`
+- [ ] TXXX [P] Audit frontend paths: application code stays under `src/web/src`
+- [ ] TXXX [P] Audit frontend config: no hardcoded Supabase keys, API URLs, WebSocket URLs, secrets, or production token logging
+- [ ] TXXX [P] Audit frontend data access: all API calls go through the shared API client with loading and error states
+- [ ] TXXX [P] Audit frontend UI: new UI uses shadcn/ui, Radix UI, and TailwindCSS conventions
 - [ ] TXXX [P] Audit trading safety: `LIVE_TRADING_ENABLED=false` default preserved
 - [ ] TXXX Run relevant unit, route, and contract tests
+- [ ] TXXX Run relevant frontend build or test validation for frontend changes
 - [ ] TXXX Summarize files changed, docs updated, tests added, demo added, and validation commands
 
 ---
@@ -226,3 +242,4 @@ Examples of foundational tasks (adjust based on the plan):
 - [Story] label maps task to a specific user story for traceability.
 - Each user story must be independently completable and testable.
 - Avoid vague tasks, forbidden paths, raw secret examples, and live-trading behavior outside a dedicated approved spec.
+- Avoid ad hoc frontend API calls, hardcoded frontend runtime configuration, production token logging, and UI outside the established component library.

@@ -170,6 +170,11 @@ src/apps/
 1. `wireframes.md` for layout and expected payloads.
 2. `backend-endpoints.md` / OpenAPI for typed clients.
 3. `data-contracts.md` for response shapes that must stay aligned with the backend.
+4. Implement frontend application code under `src/web/src`.
+5. Read Supabase keys, API URLs, WebSocket URLs, and browser-exposed configuration from `VITE_*` environment variables.
+6. Use the shared API client for all API calls and implement loading and error states.
+7. Use shadcn/ui, Radix UI, and TailwindCSS for UI consistency.
+8. Do not log auth tokens in production builds.
 
 ### 3.3 Use an AI Agent (Cursor) Effectively
 
@@ -200,6 +205,9 @@ You do not need to feed the agent a large Mermaid diagram. Prioritize contracts 
 | LLM goes through `AgentOrchestrator`, with cache + `api_usage_logs` | `llm-providers.md` |
 | Migrations are forward-only; do not modify merged `001`/`002` files | `database-design.md` Section 4 |
 | Documentation is included in the same PR when API/schema changes | `backend-endpoints.md`, `database-design.md` |
+| Frontend code stays under `src/web/src` and uses shared API clients | Constitution Section VII |
+| Frontend runtime config comes from `VITE_*` variables, with no production token logging | Constitution Section VII |
+| Frontend UI uses shadcn/ui, Radix UI, and TailwindCSS | Constitution Section VII |
 | Backend coverage is >= 80% on services/routes (NFR-M-01) | CI `pytest --cov` |
 | PR description cites verified NFR IDs | Constitution Quality Gates |
 

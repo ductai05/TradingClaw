@@ -18,17 +18,17 @@
   for the project. The structure here guides the planning process.
 -->
 
-**Language/Version**: [Python 3.12+ or NEEDS CLARIFICATION]
+**Language/Version**: [Python 3.12+, TypeScript/React/Vite, or NEEDS CLARIFICATION]
 
-**Primary Dependencies**: [FastAPI, Pydantic, pytest, provider libraries, or NEEDS CLARIFICATION]
+**Primary Dependencies**: [FastAPI, Pydantic, pytest, React, Vite, shadcn/ui, Radix UI, TailwindCSS, provider libraries, or NEEDS CLARIFICATION]
 
 **Storage**: [PostgreSQL/Supabase, in-memory, files, or N/A]
 
-**Testing**: [pytest unit tests, route or contract tests, OpenAPI assertions, or NEEDS CLARIFICATION]
+**Testing**: [pytest unit tests, route or contract tests, OpenAPI assertions, frontend build/tests, or NEEDS CLARIFICATION]
 
-**Target Platform**: [backend service, local dev, deployment target, or NEEDS CLARIFICATION]
+**Target Platform**: [backend service, frontend app, full-stack local dev, deployment target, or NEEDS CLARIFICATION]
 
-**Project Type**: Backend service
+**Project Type**: [backend service, frontend app, full-stack web application, or NEEDS CLARIFICATION]
 
 **Performance Goals**: [domain-specific target or NEEDS CLARIFICATION]
 
@@ -42,6 +42,8 @@
 
 **FastAPI/OpenAPI Contract**: For HTTP features, list request models, response models, error models, auth requirements, and OpenAPI examples to add or update.
 
+**Frontend Discipline**: For frontend features, confirm application code stays under `src/web/src/`, API and Supabase configuration comes from `VITE_*` environment variables, UI uses shadcn/ui, Radix UI, and TailwindCSS, auth tokens are not logged in production builds, and all API calls use the shared API client with loading and error states.
+
 ## Constitution Check
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
@@ -52,9 +54,14 @@
 | Database scripts under `src/db` | [PASS/FAIL/N/A] | No `backend/migrations` usage |
 | `LIVE_TRADING_ENABLED=false` default preserved | [PASS/FAIL] | Live trading remains disabled by default |
 | No raw secrets exposed | [PASS/FAIL] | Covers source, responses, logs, docs, demos, Bruno/test collections |
+| Frontend code under `src/web/src` | [PASS/FAIL/N/A] | Required for frontend application code |
+| Frontend config from `VITE_*` env vars | [PASS/FAIL/N/A] | No hardcoded Supabase keys, API URLs, WebSocket URLs, or secrets |
+| No production auth token logging | [PASS/FAIL/N/A] | Frontend production builds must not log auth tokens |
+| Frontend uses shared API client | [PASS/FAIL/N/A] | API calls include proper error handling and loading states |
+| Frontend uses established UI library | [PASS/FAIL/N/A] | shadcn/ui, Radix UI, and TailwindCSS |
 | Unit tests planned | [PASS/FAIL] | Comprehensive service, validation, error, and safety-boundary tests |
 | FastAPI OpenAPI docs planned | [PASS/FAIL/N/A] | Required for all HTTP endpoints |
-| Backend docs update planned | [PASS/FAIL] | Updates under `docs/backend` |
+| Docs update planned | [PASS/FAIL] | Backend behavior updates under `docs/backend`; frontend run or integration updates in relevant README or quickstart |
 | Demo or minimal runnable example planned | [PASS/FAIL] | Demo guide or feature quickstart |
 
 Any FAIL requires a Complexity Tracking entry and must be resolved before implementation.
@@ -78,7 +85,8 @@ specs/[###-feature]/
 <!--
   ACTION REQUIRED: Replace or expand this tree with the concrete layout for
   the feature. New backend code must stay under src/apps. New database scripts
-  must stay under src/db.
+  must stay under src/db. New frontend application code must stay under
+  src/web/src.
 -->
 
 ```text
@@ -90,6 +98,7 @@ src/apps/
 `-- tests/               # Unit, route, and contract tests
 
 src/db/                  # Database scripts, migrations, seed SQL, if needed
+src/web/src/             # Frontend application code, shared API client, UI
 docs/backend/            # Backend documentation updates
 ```
 

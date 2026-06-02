@@ -4,7 +4,7 @@ import { LoadingSpinner } from '@/components/shared/loading-spinner'
 import { EmptyState } from '@/components/shared/empty-state'
 import { ErrorState } from '@/components/shared/error-state'
 import { BotCard } from './components/bot-card'
-import { BotCreateForm } from './components/bot-create-form'
+import { BotCreationWizard } from './components/bot-creation-wizard'
 import { BotDetailDrawer } from './components/bot-detail-drawer'
 import { useBots } from './hooks/use-bots'
 import { type Bot } from '@/types/bot'
@@ -27,7 +27,7 @@ export default function Bots() {
     <div className="space-y-4">
       <PageHeader title="Bots" subtitle="Create and monitor backend bot simulations" />
 
-      <BotCreateForm onCreated={setSelected} />
+      <BotCreationWizard onCreated={setSelected} />
 
       {isError && <ErrorState error={error} title="Bot simulations unavailable" onRetry={() => void refetch()} />}
 

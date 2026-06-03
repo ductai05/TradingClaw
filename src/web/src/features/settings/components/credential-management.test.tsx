@@ -15,6 +15,7 @@ const credentials: CredentialRecord[] = [
     maskedValue: "bnt_****_7K2A",
     status: "connected",
     permissions: ["read", "trade"],
+    createdAt: "2026-06-01T00:00:00.000Z",
     updatedAt: "2026-06-02T00:00:00.000Z",
   },
   {
@@ -58,6 +59,8 @@ describe("CredentialManagement", () => {
     expect(screen.getByRole("button", { name: /add credential/i })).toBeDefined()
     expect(screen.getByText("Binance Testnet")).toBeDefined()
     expect(screen.getByText("bnt_****_7K2A")).toBeDefined()
+    expect(screen.getByText(/created 2026-06-01/i)).toBeDefined()
+    expect(screen.getByText(/updated 2026-06-02/i)).toBeDefined()
     expect(screen.getByText("connected")).toBeDefined()
     expect(screen.getByText("disconnected")).toBeDefined()
     expect(screen.getByText("error")).toBeDefined()
@@ -105,7 +108,7 @@ describe("CredentialManagement", () => {
       />
     )
 
-    await user.click(screen.getByRole("button", { name: /rotate binance testnet key/i }))
+    await user.click(screen.getByRole("button", { name: /edit binance testnet key/i }))
     expect(screen.getByRole("alertdialog", { name: /rotate credential/i })).toBeDefined()
     await user.click(screen.getByRole("button", { name: /cancel/i }))
 

@@ -759,6 +759,13 @@ const gridCols = {
 - [x] LoadingSpinner
 - [x] GlassSurface
 
+#### Reports API Integration Notes
+- Reports uses feature-local real data hooks under `src/web/src/features/reports/api/` for OHLCV candles, monitor alerts, bot simulations, and sentiment placeholder state.
+- The Reports period selector supports This Week, Last Week, This Month, and Custom, with the selected period driving the candle query settings and visible period context.
+- Reports panels render loading skeletons for chart and table surfaces while API requests are pending.
+- Reports panels render empty states for no candles, no monitor alerts, no bot simulations, and no real sentiment API.
+- `VITE_USE_MOCK_DATA=true` enables the Reports demo fallback from `reports-mock-data.ts`; real-mode API failures are shown as panel states instead of silently substituting demo data.
+
 ### B. Missing Components
 - [ ] FilterBar
 - [ ] DataTable
@@ -768,6 +775,10 @@ const gridCols = {
 - [ ] Chart components
 - [ ] Wizard
 - [ ] Timeline
+
+#### Reports API Follow-up Notes
+- A reusable calendar component is still missing for future custom date-range input; the current Reports Custom period uses a deterministic default range.
+- A real sentiment API remains unavailable; the Reports sentiment panel intentionally shows an empty state in real data mode.
 
 ### C. References
 - TailwindCSS documentation

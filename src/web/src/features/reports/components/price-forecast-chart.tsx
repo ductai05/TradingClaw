@@ -1,17 +1,35 @@
 import { useEffect, useRef } from "react"
 import { createChart, ColorType, type IChartApi, LineSeries, type Time } from "lightweight-charts"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
+import { EmptyState } from "@/components/shared/empty-state"
+import { ErrorState } from "@/components/shared/error-state"
 import { TrendingUp } from "lucide-react"
-import { MOCK_FORECAST } from "../reports-mock-data"
 import { useTheme } from "@/hooks/use-theme"
+import type { PriceForecast } from "../types"
 
-export function PriceForecastChart() {
+interface PriceForecastChartProps {
+  data: PriceForecast[]
+  error?: unknown
+  isLoading?: boolean
+  isMock?: boolean
+  onRetry?: () => void
+  periodLabel?: string
+}
+
+export function PriceForecastChart({
+  data,
+  error,
+  isLoading,
+  onRetry,
+  periodLabel,
+}: PriceForecastChartProps) {
   const chartContainerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const { theme } = useTheme()
 
   useEffect(() => {
-    if (!chartContainerRef.current) return
+    if (!chartContainerRef.current || isLoading || error || data.length === 0) return
 
     const handleResize = () => {
       chartRef.current?.applyOptions({ width: chartContainerRef.current?.clientWidth })
@@ -38,11 +56,11 @@ export function PriceForecastChart() {
 
     // Actual price line
     const actualSeries = chart.addSeries(LineSeries, { color: "#3b82f6", lineWidth: 2 })
-    actualSeries.setData(MOCK_FORECAST.filter(d => d.price > 0).map(d => ({ time: d.time as Time, value: d.price })))
+    actualSeries.setData(data.filter(d => d.price > 0).map(d => ({ time: d.time as Time, value: d.price })))
 
     // Predicted price line
     const predictedSeries = chart.addSeries(LineSeries, { color: "#8b5cf6", lineWidth: 2, lineStyle: 2 })
-    predictedSeries.setData(MOCK_FORECAST.map(d => ({ time: d.time as Time, value: d.predictedPrice })))
+    predictedSeries.setData(data.map(d => ({ time: d.time as Time, value: d.predictedPrice })))
 
     chart.timeScale().fitContent()
 
@@ -51,7 +69,7 @@ export function PriceForecastChart() {
       window.removeEventListener("resize", handleResize)
       chart.remove()
     }
-  }, [theme])
+  }, [data, error, isLoading, theme])
 
   return (
     <Card className="shadow-sm border-glass-border">
@@ -60,9 +78,24 @@ export function PriceForecastChart() {
           <TrendingUp className="h-4 w-4 text-primary" />
           Price Forecast (Kronos)
         </CardTitle>
+        {periodLabel && <p className="text-xs text-muted-foreground">{periodLabel}</p>}
       </CardHeader>
       <CardContent className="px-1 pb-1">
-        <div ref={chartContainerRef} className="w-full h-[300px]" />
+        {isLoading ? (
+          <Skeleton className="mx-3 h-[300px] w-[calc(100%-1.5rem)]" />
+        ) : error ? (
+          <div className="px-3 pb-3">
+            <ErrorState error={error} title="Forecast data unavailable" onRetry={onRetry} />
+          </div>
+        ) : data.length === 0 ? (
+          <EmptyState
+            icon={TrendingUp}
+            title="No forecast candles available"
+            description="No candle data was returned for the selected report period."
+          />
+        ) : (
+          <div ref={chartContainerRef} className="w-full h-[300px]" />
+        )}
       </CardContent>
     </Card>
   )

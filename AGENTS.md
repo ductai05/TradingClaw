@@ -54,6 +54,7 @@ Before finishing implementation, run the relevant tests and summarize:
 - commands used for validation
 
 <!-- SPECKIT START -->
-For additional context about technologies to be used, project structure,
-shell commands, and other important information, read the current plan
+For the current F-REPORTS-API implementation plan, read:
+
+- `specs/014-reports-api/plan.md`
 <!-- SPECKIT END -->

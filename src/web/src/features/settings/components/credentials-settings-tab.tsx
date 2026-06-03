@@ -1,4 +1,4 @@
-import { KeyRound } from "lucide-react"
+import { Database, ShieldCheck } from "lucide-react"
 
 import { GlassSurface } from "@/components/shared/glass-surface"
 import { notifyCredentialAddUnavailable } from "@/components/shared/toast-events"
@@ -32,16 +32,34 @@ export function CredentialsSettingsTab() {
 
   return (
     <div className="grid gap-4">
-      <GlassSurface className="flex flex-col gap-2 rounded-lg p-4" variant="subtle">
-        <div className="flex items-center gap-2 text-sm font-semibold">
-          <KeyRound className="h-4 w-4 text-primary" aria-hidden="true" />
-          API Credentials
-        </div>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Manage masked exchange credential metadata through the backend credential API.
-          Rotation requires replacement key values and never displays existing raw secrets.
-        </p>
-      </GlassSurface>
+      <div className="grid gap-3 md:grid-cols-2">
+        <GlassSurface className="rounded-lg p-4" variant="subtle">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 text-primary">
+              <Database className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold">Credential storage</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Existing rows stay backed by the credential API and shared query cache.
+              </p>
+            </div>
+          </div>
+        </GlassSurface>
+        <GlassSurface className="rounded-lg p-4" variant="subtle">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-emerald-500/25 bg-emerald-500/10 text-emerald-300">
+              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold">Masked secrets only</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Raw API keys remain hidden. Add Credential still uses the existing unavailable-flow toast.
+              </p>
+            </div>
+          </div>
+        </GlassSurface>
+      </div>
 
       <CredentialManagement
         credentials={credentialsQuery.data ?? []}

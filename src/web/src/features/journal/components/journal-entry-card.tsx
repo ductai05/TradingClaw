@@ -1,9 +1,8 @@
-import { useState } from "react"
-import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { GraduationCap, Loader2, Trash2 } from "lucide-react"
+import { Card, CardContent } from "@/components/ui/card"
+import { GraduationCap, Trash2 } from "lucide-react"
+
 import type { JournalEntry } from "../types"
-import { getAiCoaching } from "../journal-ai"
 
 interface JournalEntryCardProps {
   entry: JournalEntry
@@ -11,77 +10,73 @@ interface JournalEntryCardProps {
   onUpdate: (entry: JournalEntry) => void
 }
 
-const emotionEmoji: Record<string, string> = {
-  confident: "😎", fearful: "😨", greedy: "🤑", neutral: "😐", frustrated: "😤"
-}
-const outcomeColors: Record<string, string> = {
-  profit: "text-emerald-500 bg-emerald-500/10",
-  loss: "text-rose-500 bg-rose-500/10",
+const outcomeColors: Record<JournalEntry["outcome"], string> = {
   breakeven: "text-amber-500 bg-amber-500/10",
-  pending: "text-muted-foreground bg-muted"
+  loss: "text-rose-500 bg-rose-500/10",
+  pending: "text-muted-foreground bg-muted",
+  profit: "text-emerald-500 bg-emerald-500/10",
 }
 
-export function JournalEntryCard({ entry, onDelete, onUpdate }: JournalEntryCardProps) {
-  const [loadingAi, setLoadingAi] = useState(false)
+function formatNumber(value: number | null) {
+  if (value === null || !Number.isFinite(value)) return "--"
+  return value.toLocaleString(undefined, { maximumFractionDigits: 2 })
+}
 
-  const handleGetCoaching = async () => {
-    if (entry.aiCoaching) return
-    setLoadingAi(true)
-    const coaching = await getAiCoaching(entry)
-    onUpdate({ ...entry, aiCoaching: coaching, updatedAt: new Date().toISOString() })
-    setLoadingAi(false)
-  }
+function tutorFeedback(entry: JournalEntry) {
+  return entry.aiCoaching ?? `Review ${entry.symbol} ${entry.tradeType} against the original plan. Tags: ${entry.tags.length > 0 ? entry.tags.join(", ") : "none"}.`
+}
 
+export function JournalEntryCard({ entry, onDelete }: JournalEntryCardProps) {
   return (
-    <Card className="hover:border-primary/20 transition-colors shadow-sm">
-      <CardContent className="p-5 space-y-4">
-        <div className="flex justify-between items-start gap-4">
-          <div>
+    <Card className="border border-glass-border bg-card/80 shadow-sm transition-colors hover:border-primary/25">
+      <CardContent className="space-y-4 p-5">
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
             <h3 className="font-semibold">{entry.title}</h3>
-            <p className="text-xs text-muted-foreground mt-1">
-              {new Date(entry.createdAt).toLocaleString()}
-            </p>
+            <p className="mt-1 text-xs text-muted-foreground">{entry.date}</p>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-lg" title={entry.emotion}>{emotionEmoji[entry.emotion]}</span>
-            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${outcomeColors[entry.outcome]}`}>
+            <span className="text-xs capitalize text-muted-foreground">{entry.tradeType}</span>
+            <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${outcomeColors[entry.outcome]}`}>
               {entry.outcome.toUpperCase()}
             </span>
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-rose-500" onClick={() => onDelete(entry.id)}>
-              <Trash2 className="h-4 w-4" />
+            <Button
+              aria-label={`Delete ${entry.title}`}
+              className="h-8 w-8 text-muted-foreground hover:text-rose-500"
+              onClick={() => onDelete(entry.id)}
+              size="icon"
+              type="button"
+              variant="ghost"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
         </div>
 
-        {entry.notes && (
-          <p className="text-sm text-muted-foreground whitespace-pre-wrap">{entry.notes}</p>
-        )}
+        <p className="whitespace-pre-wrap text-sm text-muted-foreground">{entry.notes}</p>
 
-        <div className="pt-2">
-          {!entry.aiCoaching && (
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={handleGetCoaching} 
-              disabled={loadingAi}
-              className="gap-2"
-            >
-              {loadingAi ? <Loader2 className="h-3 w-3 animate-spin" /> : <GraduationCap className="h-3 w-3 text-primary" />}
-              Get Tutor Coaching
-            </Button>
-          )}
+        <div className="grid gap-2 rounded-lg border border-border/70 bg-background/50 p-3 text-sm sm:grid-cols-3">
+          <div><span className="text-muted-foreground">Entry</span><p>{formatNumber(entry.entryPrice)}</p></div>
+          <div><span className="text-muted-foreground">Exit</span><p>{formatNumber(entry.exitPrice)}</p></div>
+          <div><span className="text-muted-foreground">PnL</span><p>{formatNumber(entry.pnl)}</p></div>
+        </div>
 
-          {entry.aiCoaching && (
-            <div className="mt-2 p-4 bg-muted/30 border border-border rounded-lg">
-              <div className="flex items-start gap-3">
-                <GraduationCap className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-                <div className="space-y-1 flex-1">
-                  <h4 className="text-sm font-semibold">Tutor Feedback</h4>
-                  <p className="text-sm text-muted-foreground leading-relaxed">{entry.aiCoaching}</p>
-                </div>
-              </div>
+        {entry.tags.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {entry.tags.map((tag) => (
+              <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-xs" key={tag}>{tag}</span>
+            ))}
+          </div>
+        ) : null}
+
+        <div className="rounded-lg border border-border bg-muted/30 p-4">
+          <div className="flex items-start gap-3">
+            <GraduationCap className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+            <div className="space-y-1">
+              <h4 className="text-sm font-semibold">Tutor Feedback</h4>
+              <p className="text-sm leading-relaxed text-muted-foreground">{tutorFeedback(entry)}</p>
             </div>
-          )}
+          </div>
         </div>
       </CardContent>
     </Card>

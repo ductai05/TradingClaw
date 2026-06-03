@@ -758,16 +758,27 @@ const gridCols = {
 - [x] ErrorState
 - [x] LoadingSpinner
 - [x] GlassSurface
+- [x] FilterBar
+- [x] DataTable
+- [x] StatusBadge
+- [x] ViewModeToggle
+- [x] CardSkeleton
+
+#### Tier 2 UI Redesign Page Updates
+- [x] Bots: status, strategy, symbol, and search filters with grid/list view modes.
+- [x] Alerts: severity, type, symbol, and date filters with counts, bulk actions, and pagination.
+- [x] Journal: local entry form, marked-date sidebar, searchable entries, and AI Tutor feedback panels.
+- [x] Settings: Profile, API Credentials, Notifications, and Appearance tab polish without AI/LLM settings or credential creation dialog scope.
 
 ### B. Missing Components
-- [ ] FilterBar
-- [ ] DataTable
 - [ ] Panel (resizable)
-- [ ] Calendar
+- [ ] Calendar reusable component
 - [ ] RichTextEditor
 - [ ] Chart components
-- [ ] Wizard
+- [ ] Wizard reusable component
 - [ ] Timeline
+- [ ] AI/LLM settings tab
+- [ ] Add Credential dialog
 
 ### C. References
 - TailwindCSS documentation

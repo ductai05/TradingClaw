@@ -5,11 +5,25 @@ import { MemoryRouter } from "react-router-dom"
 
 import { API_ENDPOINTS } from "@/lib/api-contracts"
 import { NormalizedApiError } from "@/lib/api-errors"
+import { ThemeProvider } from "@/providers/theme-provider"
 import { installApiMock, restoreApiMock } from "@/test/api-test-utils"
 import Dashboard from "."
 
 vi.mock("@/components/shared/toast-events", () => ({
   notifyDashboardAlert: vi.fn(),
+}))
+
+vi.mock("lightweight-charts", () => ({
+  CandlestickSeries: "CandlestickSeries",
+  ColorType: { Solid: "solid" },
+  HistogramSeries: "HistogramSeries",
+  createChart: vi.fn(() => ({
+    addSeries: vi.fn(() => ({ setData: vi.fn() })),
+    applyOptions: vi.fn(),
+    priceScale: vi.fn(() => ({ applyOptions: vi.fn() })),
+    remove: vi.fn(),
+    timeScale: vi.fn(() => ({ fitContent: vi.fn() })),
+  })),
 }))
 
 function createTestClient() {
@@ -23,16 +37,28 @@ function createTestClient() {
 
 function renderDashboard() {
   return render(
-    <QueryClientProvider client={createTestClient()}>
-      <MemoryRouter>
-        <Dashboard />
-      </MemoryRouter>
-    </QueryClientProvider>,
+    <ThemeProvider>
+      <QueryClientProvider client={createTestClient()}>
+        <MemoryRouter>
+          <Dashboard />
+        </MemoryRouter>
+      </QueryClientProvider>
+    </ThemeProvider>,
   )
 }
 
 describe("Dashboard page", () => {
   beforeEach(() => {
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      value: vi.fn(() => ({
+        addListener: vi.fn(),
+        addEventListener: vi.fn(),
+        matches: false,
+        removeListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    })
     restoreApiMock()
   })
 

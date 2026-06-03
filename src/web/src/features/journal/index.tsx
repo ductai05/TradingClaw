@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { PageHeader } from '@/components/shared/page-header'
 import { Button } from '@/components/ui/button'
 import { Plus } from 'lucide-react'
@@ -8,12 +8,8 @@ import { getJournalEntries, saveJournalEntry, deleteJournalEntry } from './journ
 import type { JournalEntry } from './types'
 
 export default function Journal() {
-  const [entries, setEntries] = useState<JournalEntry[]>([])
+  const [entries, setEntries] = useState<JournalEntry[]>(() => getJournalEntries())
   const [isCreating, setIsCreating] = useState(false)
-
-  useEffect(() => {
-    setEntries(getJournalEntries())
-  }, [])
 
   const handleCreate = (partialEntry: Partial<JournalEntry>) => {
     const newEntry: JournalEntry = {

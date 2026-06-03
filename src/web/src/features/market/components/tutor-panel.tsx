@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button"
 import { GraduationCap, Loader2, BookOpen } from "lucide-react"
 import { apiClient } from "@/lib/api-client"
 import { API_ENDPOINTS } from "@/lib/api-contracts"
-import type { TutorExplanation } from "../features/alerts/types"
+import type { TutorExplanation } from "@/features/alerts/types"
 import { Link } from "react-router-dom"
 
 export function TutorPanel({ symbol }: { symbol: string }) {
@@ -34,8 +34,8 @@ export function TutorPanel({ symbol }: { symbol: string }) {
         })
         setExplanation(response.data)
       }
-    } catch (err: any) {
-      setError(err)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err : new Error("Unable to load analysis."))
     } finally {
       setLoading(false)
     }

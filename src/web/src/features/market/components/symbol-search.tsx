@@ -7,11 +7,11 @@ import { Input } from "@/components/ui/input"
 import type { SymbolSearchItem } from "../types"
 
 export const defaultSymbols: SymbolSearchItem[] = [
-  { symbol: "BTCUSDT", name: "Bitcoin", market: "Binance" },
-  { symbol: "ETHUSDT", name: "Ethereum", market: "Binance" },
-  { symbol: "SOLUSDT", name: "Solana", market: "Binance" },
-  { symbol: "ADAUSDT", name: "Cardano", market: "Binance" },
-  { symbol: "BNBUSDT", name: "BNB", market: "Binance" },
+  { symbol: "BTCUSDT", baseAsset: "BTC", quoteAsset: "USDT", name: "Bitcoin", market: "Binance" },
+  { symbol: "ETHUSDT", baseAsset: "ETH", quoteAsset: "USDT", name: "Ethereum", market: "Binance" },
+  { symbol: "SOLUSDT", baseAsset: "SOL", quoteAsset: "USDT", name: "Solana", market: "Binance" },
+  { symbol: "ADAUSDT", baseAsset: "ADA", quoteAsset: "USDT", name: "Cardano", market: "Binance" },
+  { symbol: "BNBUSDT", baseAsset: "BNB", quoteAsset: "USDT", name: "BNB", market: "Binance" },
 ]
 
 interface SymbolSearchProps {
@@ -27,7 +27,7 @@ export function SymbolSearch({ onSelect, symbols = defaultSymbols }: SymbolSearc
     return symbols.filter(
       (item) =>
         item.symbol.toLowerCase().includes(normalized) ||
-        item.name.toLowerCase().includes(normalized),
+        (item.name ?? item.baseAsset).toLowerCase().includes(normalized),
     )
   }, [query, symbols])
 
@@ -63,7 +63,7 @@ export function SymbolSearch({ onSelect, symbols = defaultSymbols }: SymbolSearc
                 <span className="grid text-left">
                   <span className="font-medium">{item.symbol}</span>
                   <span className="text-xs text-muted-foreground">
-                    {item.name} - {item.market}
+                    {item.name ?? item.baseAsset} - {item.market ?? `${item.baseAsset}/${item.quoteAsset}`}
                   </span>
                 </span>
               </Button>

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react"
-import { createChart, ColorType, type IChartApi, LineSeries } from "lightweight-charts"
+import { createChart, ColorType, type IChartApi, LineSeries, type Time } from "lightweight-charts"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { TrendingUp } from "lucide-react"
 import { MOCK_FORECAST } from "../reports-mock-data"
@@ -38,11 +38,11 @@ export function PriceForecastChart() {
 
     // Actual price line
     const actualSeries = chart.addSeries(LineSeries, { color: "#3b82f6", lineWidth: 2 })
-    actualSeries.setData(MOCK_FORECAST.filter(d => d.price > 0).map(d => ({ time: d.time as any, value: d.price })))
+    actualSeries.setData(MOCK_FORECAST.filter(d => d.price > 0).map(d => ({ time: d.time as Time, value: d.price })))
 
     // Predicted price line
     const predictedSeries = chart.addSeries(LineSeries, { color: "#8b5cf6", lineWidth: 2, lineStyle: 2 })
-    predictedSeries.setData(MOCK_FORECAST.map(d => ({ time: d.time as any, value: d.predictedPrice })))
+    predictedSeries.setData(MOCK_FORECAST.map(d => ({ time: d.time as Time, value: d.predictedPrice })))
 
     chart.timeScale().fitContent()
 

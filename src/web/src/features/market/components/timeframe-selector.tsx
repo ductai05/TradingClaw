@@ -47,7 +47,7 @@ export function TimeframeSelector({ onChange, value }: TimeframeSelectorProps) {
       </div>
       
       <div className="flex justify-between px-0.5 mt-0.5">
-        {timeframes.map((tf, i) => (
+        {timeframes.map((tf) => (
           <span 
             key={tf} 
             className={cn(

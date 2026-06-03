@@ -39,10 +39,10 @@ export function OrderPanel({ symbol }: { symbol: string }) {
       { symbol, side, type, quantity, price: type === "LIMIT" ? price : undefined },
       {
         onSuccess: (res) => {
-          notifyInfo({
-            title: `Sandbox Order ${res.status}`,
-            description: `${res.side} ${res.executedQty} ${symbol} at ${res.price}`
-          })
+          notifyInfo(
+            `Sandbox Order ${res.status}`,
+            `${res.side} ${res.executedQty} ${symbol} at ${res.price}`,
+          )
           setQuantity("")
           setPrice("")
         }

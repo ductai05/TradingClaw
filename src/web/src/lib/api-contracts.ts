@@ -4,6 +4,9 @@ export const API_ENDPOINTS = {
   monitorStatus: "/monitor/status",
   monitorAlerts: "/monitor/alerts",
   botSimulations: "/bots/simulations",
+  tutorExplain: "/tutor/explain",
+  sandboxBalances: "/balances",
+  sandboxOrders: "/orders",
 } as const
 
 export type ExchangeConnectionStatus = "connected" | "disconnected" | "error" | "pending"

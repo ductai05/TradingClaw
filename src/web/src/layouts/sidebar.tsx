@@ -21,7 +21,6 @@ const navItems = [
   { to: '/journal', label: 'Journal', icon: BookOpen },
   { to: '/reports', label: 'Reports', icon: BarChart3 },
   { to: '/settings', label: 'Settings', icon: Settings },
-  { to: '/profile', label: 'Profile', icon: User },
 ]
 
 export function Sidebar() {

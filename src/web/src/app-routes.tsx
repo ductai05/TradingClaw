@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import { lazy } from "react"
-import type { RouteObject } from "react-router-dom"
+import { Navigate, type RouteObject } from "react-router-dom"
 
 import { ProtectedRoute } from "@/components/shared/protected-route"
 import { PublicAuthRoute } from "@/features/auth/components/public-auth-route"
@@ -17,7 +17,6 @@ const Alerts = lazy(() => import("@/features/alerts"))
 const Journal = lazy(() => import("@/features/journal"))
 const Reports = lazy(() => import("@/features/reports"))
 const Settings = lazy(() => import("@/features/settings"))
-const Profile = lazy(() => import("@/features/profile"))
 
 export const appRoutes: RouteObject[] = [
   {
@@ -44,7 +43,7 @@ export const appRoutes: RouteObject[] = [
           { path: "journal", element: <Journal /> },
           { path: "reports", element: <Reports /> },
           { path: "settings", element: <Settings /> },
-          { path: "profile", element: <Profile /> },
+          { path: "profile", element: <Navigate to="/settings?tab=profile" replace /> },
         ],
       },
     ],

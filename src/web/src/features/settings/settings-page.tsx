@@ -47,7 +47,9 @@ export default function SettingsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const screenState = stateFromSearch(searchParams.get("state"))
   const [preferences, setPreferences] = useState(loadNotificationPreferences)
-  const [activeTab, setActiveTab] = useState<SettingsTab>("profile")
+  const [activeTab, setActiveTab] = useState<SettingsTab>(
+    (searchParams.get("tab") as SettingsTab) || "profile"
+  )
 
   if (screenState === "loading") return <PageSkeleton />
   if (screenState === "empty") {

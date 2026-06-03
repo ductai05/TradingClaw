@@ -11,11 +11,13 @@ interface AuthState {
   storageMode: AuthStorageMode
   loading: boolean
   initialized: boolean
+  isReady: boolean
   error: AuthError | null
   lastAuthEvent: AuthEventName | null
   setSession: (session: AuthSession | null, accessToken: string | null) => void
   setLoading: (loading: boolean) => void
   setInitialized: (initialized: boolean) => void
+  setReady: (isReady: boolean) => void
   setError: (error: AuthError | null) => void
   setLastAuthEvent: (event: AuthEventName | null) => void
   migrateRememberMe: (rememberMe: boolean) => void
@@ -35,6 +37,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   storageMode: getAuthStorageMode(),
   loading: true,
   initialized: false,
+  isReady: false,
   error: null,
   lastAuthEvent: null,
   setSession: (session, accessToken) =>
@@ -47,10 +50,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       error: null,
       initialized: true,
       loading: false,
+      isReady: true,
     }),
   setLoading: (loading) => set({ loading }),
-  setInitialized: (initialized) => set({ initialized }),
-  setError: (error) => set({ error, loading: false }),
+  setInitialized: (initialized) => set({ initialized, isReady: initialized }),
+  setReady: (isReady) => set({ isReady }),
+  setError: (error) => set({ error, initialized: true, loading: false, isReady: true }),
   setLastAuthEvent: (event) => set({ lastAuthEvent: event }),
   migrateRememberMe: (rememberMe) => {
     const storageMode = modeForRememberMe(rememberMe)
@@ -70,6 +75,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       lastAuthEvent: "signed_out",
       initialized: true,
       loading: false,
+      isReady: true,
     }),
   logoutCleanup: () => {
     clearAuthStorage()
@@ -83,10 +89,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       lastAuthEvent: "signed_out",
       initialized: true,
       loading: false,
+      isReady: true,
     })
   },
 }))
 
 export function selectAccessToken() {
   return useAuthStore.getState().accessToken
+}
+
+export function selectAuthIsReady() {
+  return useAuthStore.getState().isReady
 }

@@ -4,9 +4,16 @@ import type { AuthChangeEvent, Session as SupabaseSession } from "@supabase/supa
 import { normalizeAuthError } from "@/features/auth/auth-errors"
 import type { AuthEventName } from "@/features/auth/types"
 import { mapSupabaseSession } from "@/features/auth/types"
-import { setApiAuthTokenProvider, setApiUnauthorizedHandler } from "@/lib/api-client"
+import {
+  notifyApiAuthReady,
+  setApiAuthReadyProvider,
+  setApiAuthTokenProvider,
+  setApiUnauthorizedHandler,
+  type ApiUnauthorizedContext,
+  type ApiUnauthorizedDecision,
+} from "@/lib/api-client"
 import { getAuthStorageMode, supabase } from "@/lib/supabase"
-import { selectAccessToken, useAuthStore } from "@/stores/auth-store"
+import { selectAccessToken, selectAuthIsReady, useAuthStore } from "@/stores/auth-store"
 
 export const INITIAL_SESSION_RESTORE_TIMEOUT_MS = 3000
 
@@ -24,6 +31,7 @@ function syncSession(session: SupabaseSession | null, event: AuthEventName | nul
   if (!session) {
     state.setSession(null, null)
     state.setLastAuthEvent(event)
+    notifyApiAuthReady()
     return
   }
 
@@ -33,6 +41,7 @@ function syncSession(session: SupabaseSession | null, event: AuthEventName | nul
     session.access_token,
   )
   state.setLastAuthEvent(event)
+  notifyApiAuthReady()
 }
 
 function restoreTimeoutError() {
@@ -55,16 +64,67 @@ async function getInitialSessionWithTimeout() {
 export function AuthProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     let mounted = true
+    let refreshPromise: Promise<ApiUnauthorizedDecision> | null = null
+    let signOutPromise: Promise<void> | null = null
 
+    async function signOutOnce() {
+      if (!signOutPromise) {
+        signOutPromise = (async () => {
+          await supabase.auth.signOut().catch(() => undefined)
+          useAuthStore.getState().logoutCleanup()
+          notifyApiAuthReady()
+        })().finally(() => {
+          signOutPromise = null
+        })
+      }
+
+      return signOutPromise
+    }
+
+    async function recoverUnauthorizedRequest(context: ApiUnauthorizedContext): Promise<ApiUnauthorizedDecision> {
+      const state = useAuthStore.getState()
+      if (!state.isReady) {
+        return { retry: false }
+      }
+
+      if (context.isRetry) {
+        await signOutOnce()
+        return { retry: false }
+      }
+
+      if (!refreshPromise) {
+        refreshPromise = (async () => {
+          const result = await supabase.auth.refreshSession().catch((error: unknown) => ({
+            data: { session: null },
+            error,
+          }))
+
+          if (result.error || !result.data.session) {
+            await signOutOnce()
+            return { retry: false }
+          }
+
+          syncSession(result.data.session, "token_refreshed")
+          return {
+            retry: true,
+            token: result.data.session.access_token,
+          }
+        })().finally(() => {
+          refreshPromise = null
+        })
+      }
+
+      return refreshPromise
+    }
+
+    setApiAuthReadyProvider(selectAuthIsReady)
     setApiAuthTokenProvider(selectAccessToken)
-    setApiUnauthorizedHandler(async () => {
-      await supabase.auth.signOut()
-      useAuthStore.getState().logoutCleanup()
-    })
+    setApiUnauthorizedHandler(recoverUnauthorizedRequest)
 
     async function loadInitialSession() {
-      useAuthStore.getState().setLoading(true)
       const state = useAuthStore.getState()
+      state.setReady(false)
+      state.setLoading(true)
       const result = await getInitialSessionWithTimeout().catch((error: unknown) => ({
         data: { session: null },
         error,
@@ -74,6 +134,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (result.error) {
         state.logoutCleanup()
         state.setError(normalizeAuthError(result.error, "Unable to restore session."))
+        notifyApiAuthReady()
         return
       }
 
@@ -86,6 +147,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (event === "SIGNED_OUT") {
         useAuthStore.getState().logoutCleanup()
         useAuthStore.getState().setLastAuthEvent("signed_out")
+        notifyApiAuthReady()
         return
       }
       syncSession(session, AUTH_EVENT_MAP[event] ?? null)
@@ -96,6 +158,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     return () => {
       mounted = false
       subscription.unsubscribe()
+      setApiAuthReadyProvider(null)
       setApiAuthTokenProvider(null)
       setApiUnauthorizedHandler(null)
     }

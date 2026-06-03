@@ -12,8 +12,9 @@ import { useAlerts } from './hooks/use-alerts'
 import { notifyRealtimeAlert } from '@/components/shared/toast-events'
 import { explainAlert } from './tutor-api'
 import type { TutorExplanation } from './types'
+import type { AlertRecord } from '@/types/alerts'
 
-function AlertCard({ alert }: { alert: any }) {
+function AlertCard({ alert }: { alert: AlertRecord }) {
   const [explanation, setExplanation] = useState<TutorExplanation | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<Error | null>(null)
@@ -36,8 +37,8 @@ function AlertCard({ alert }: { alert: any }) {
       const data = await explainAlert(alert.alert_id, alert.simulation_id)
       setExplanation(data)
       setExpanded(true)
-    } catch (err: any) {
-      setError(err)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err : new Error("Unable to load explanation."))
     } finally {
       setLoading(false)
     }

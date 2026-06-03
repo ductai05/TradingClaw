@@ -39,6 +39,16 @@ Auth persistence is controlled by the remember-me toggle. Remembered sessions
 use the custom local-storage Supabase adapter; non-remembered sessions use the
 custom session-storage adapter. Logout must prune both storage locations.
 
+Protected app routes wait for auth readiness before rendering child routes or
+redirecting. `AuthProvider` publishes the current access token and readiness
+state to the shared API client. If a request starts while auth is still
+restoring and no token is available yet, the API client waits briefly, re-reads
+the token, and only then dispatches the request. If a backend request returns
+401 after Authorization was sent, `AuthProvider` performs one shared Supabase
+session refresh for concurrent failures and the API client retries the original
+request once with the refreshed token. Failed refresh cleanup signs out once and
+settles on `/login`.
+
 ## Auth and Profile Workflows
 
 Logout is available from the desktop sidebar, the topbar account area, and the

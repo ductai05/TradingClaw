@@ -41,7 +41,7 @@ export function JournalEntryForm({ onSubmit, onCancel }: JournalEntryFormProps) 
               <label className="text-sm font-medium">Emotion</label>
               <select 
                 value={emotion}
-                onChange={(e) => setEmotion(e.target.value as any)}
+                onChange={(e) => setEmotion(e.target.value as JournalEntry["emotion"])}
                 className="w-full bg-background border border-border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary"
               >
                 <option value="confident">😎 Confident</option>
@@ -55,7 +55,7 @@ export function JournalEntryForm({ onSubmit, onCancel }: JournalEntryFormProps) 
               <label className="text-sm font-medium">Trade Outcome</label>
               <select 
                 value={outcome}
-                onChange={(e) => setOutcome(e.target.value as any)}
+                onChange={(e) => setOutcome(e.target.value as JournalEntry["outcome"])}
                 className="w-full bg-background border border-border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary"
               >
                 <option value="pending">Pending</option>

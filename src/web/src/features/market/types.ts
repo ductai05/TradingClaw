@@ -4,6 +4,8 @@ export interface SymbolSearchItem {
   symbol: string
   baseAsset: string
   quoteAsset: string
+  name?: string
+  market?: string
 }
 
 export interface SandboxBalance {

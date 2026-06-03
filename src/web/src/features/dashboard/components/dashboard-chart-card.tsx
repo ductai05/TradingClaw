@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react"
 import { Link } from "react-router-dom"
-import { createChart, ColorType, type IChartApi, CandlestickSeries, HistogramSeries } from "lightweight-charts"
+import { createChart, ColorType, type IChartApi, CandlestickSeries, HistogramSeries, type Time } from "lightweight-charts"
 import { ArrowRight, BarChart2 } from "lucide-react"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -67,7 +67,10 @@ export function DashboardChartCard() {
       wickDownColor: downColor,
     })
 
-    candlestickSeries.setData(DASHBOARD_MOCK_CANDLES)
+    candlestickSeries.setData(DASHBOARD_MOCK_CANDLES.map((candle) => ({
+      ...candle,
+      time: candle.time as Time,
+    })))
 
     const volumeSeries = chart.addSeries(HistogramSeries, {
       color: "#26a69a",
@@ -83,7 +86,7 @@ export function DashboardChartCard() {
     })
 
     const volumeData = DASHBOARD_MOCK_CANDLES.map((c) => ({
-      time: c.time,
+      time: c.time as Time,
       value: c.volume,
       color: c.close >= c.open ? "rgba(16, 185, 129, 0.3)" : "rgba(244, 63, 94, 0.3)",
     }))

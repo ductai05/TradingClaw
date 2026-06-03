@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest"
 
 import { redactedAuthMessage } from "@/features/auth/auth-errors"
 import { AUTH_STORAGE_MODE_KEY, SUPABASE_STORAGE_KEY } from "@/lib/supabase"
-import { useAuthStore } from "./auth-store"
+import { selectAccessToken, selectAuthIsReady, useAuthStore } from "./auth-store"
 
 describe("auth store", () => {
   beforeEach(() => {
@@ -49,6 +49,53 @@ describe("auth store", () => {
     expect(useAuthStore.getState().rememberMe).toBe(false)
     expect(useAuthStore.getState().storageMode).toBe("session")
     expect(useAuthStore.getState().lastAuthEvent).toBe("signed_out")
+  })
+
+  it("tracks auth readiness separately from authentication state", () => {
+    useAuthStore.setState({
+      user: null,
+      session: null,
+      accessToken: null,
+      loading: true,
+      initialized: false,
+      isReady: false,
+    })
+
+    expect(selectAuthIsReady()).toBe(false)
+
+    useAuthStore.getState().setSession(
+      {
+        user: { id: "user-1", email: "user@example.com" },
+        rememberMe: false,
+        storageMode: "session",
+      },
+      "access-token-ready",
+    )
+
+    expect(selectAuthIsReady()).toBe(true)
+    expect(selectAccessToken()).toBe("access-token-ready")
+    expect(useAuthStore.getState().initialized).toBe(true)
+    expect(useAuthStore.getState().loading).toBe(false)
+  })
+
+  it("marks auth ready after cleanup so route guards can settle", () => {
+    useAuthStore.setState({
+      user: { id: "user-1", email: "user@example.com" },
+      session: {
+        user: { id: "user-1", email: "user@example.com" },
+        rememberMe: true,
+        storageMode: "local",
+      },
+      accessToken: "access-token-active",
+      loading: true,
+      initialized: false,
+      isReady: false,
+    })
+
+    useAuthStore.getState().logoutCleanup()
+
+    expect(selectAuthIsReady()).toBe(true)
+    expect(selectAccessToken()).toBeNull()
   })
 
   it("redacts token-shaped values from auth messages", () => {

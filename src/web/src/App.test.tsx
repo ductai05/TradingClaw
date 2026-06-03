@@ -77,6 +77,7 @@ vi.mock("@/features/profile", () => ({
 
 function renderRoute(path: string, isAuthenticated: boolean) {
   useAuthMock.mockReturnValue({
+    isReady: true,
     initialized: true,
     isAuthenticated,
     loading: false,
@@ -111,11 +112,11 @@ describe("app routes", () => {
     expect(await screen.findByText("market route")).toBeDefined()
   })
 
-  it("keeps /profile as a protected frontend route", async () => {
+  it("redirects /profile to the protected settings profile tab", async () => {
     renderRoute("/profile", true)
 
     expect(await screen.findByText("root shell")).toBeDefined()
-    expect(await screen.findByText("profile route")).toBeDefined()
+    expect(await screen.findByText("settings route")).toBeDefined()
   })
 
   it("redirects unauthenticated protected routes to login", async () => {
@@ -126,6 +127,7 @@ describe("app routes", () => {
 
   it("mounts exactly one global toast provider at app root", async () => {
     useAuthMock.mockReturnValue({
+      isReady: true,
       initialized: true,
       isAuthenticated: true,
       loading: false,

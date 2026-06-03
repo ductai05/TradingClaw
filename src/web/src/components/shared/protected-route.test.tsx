@@ -43,6 +43,7 @@ describe("ProtectedRoute", () => {
 
   it("renders protected content for authenticated users", async () => {
     useAuthMock.mockReturnValue({
+      isReady: true,
       initialized: true,
       isAuthenticated: true,
       loading: false,
@@ -56,6 +57,7 @@ describe("ProtectedRoute", () => {
 
   it("redirects unauthenticated users to login", async () => {
     useAuthMock.mockReturnValue({
+      isReady: true,
       initialized: true,
       isAuthenticated: false,
       loading: false,
@@ -69,6 +71,7 @@ describe("ProtectedRoute", () => {
 
   it("shows a loading spinner until auth initialization finishes", () => {
     useAuthMock.mockReturnValue({
+      isReady: false,
       initialized: false,
       isAuthenticated: false,
       loading: true,
@@ -80,8 +83,24 @@ describe("ProtectedRoute", () => {
     expect(container.querySelector('[data-slot="skeleton"]')).not.toBeNull()
   })
 
-  it("redirects users with expired sessions to login", async () => {
+  it("keeps loading while auth is initialized but not ready for API calls", () => {
     useAuthMock.mockReturnValue({
+      isReady: false,
+      initialized: true,
+      isAuthenticated: false,
+      loading: false,
+      session: null,
+    })
+
+    const { container } = renderRoute()
+
+    expect(container.querySelector('[data-slot="skeleton"]')).not.toBeNull()
+    expect(screen.queryByText("login screen")).toBeNull()
+  })
+
+  it("allows expired-looking sessions to render so Supabase refresh can recover them", async () => {
+    useAuthMock.mockReturnValue({
+      isReady: true,
       initialized: true,
       isAuthenticated: true,
       loading: false,
@@ -90,11 +109,12 @@ describe("ProtectedRoute", () => {
 
     renderRoute()
 
-    expect(await screen.findByText("login screen")).toBeDefined()
+    expect(await screen.findByText("private screen")).toBeDefined()
   })
 
   it("preserves the requested route and auth copy for login completion", async () => {
     useAuthMock.mockReturnValue({
+      isReady: true,
       initialized: true,
       isAuthenticated: false,
       loading: false,

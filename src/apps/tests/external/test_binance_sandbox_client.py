@@ -164,3 +164,18 @@ def test_only_sandbox_wrapper_imports_python_binance():
         if pattern.search(text):
             offenders.append(path.as_posix())
     assert offenders == ["src/apps/external/binance_sandbox_client.py"]
+
+
+def test_build_client_handles_initialization_exception():
+    from unittest.mock import patch
+    from src.apps.external.binance_sandbox_client import BinanceSandboxProviderError
+
+    client = BinanceSandboxClient(
+        api_key="key",
+        secret_key="secret",
+    )
+    with patch("binance.client.Client", side_effect=Exception("Connection refused")):
+        with pytest.raises(BinanceSandboxProviderError) as exc_info:
+            client._build_client()
+        assert "Binance Testnet unavailable" in str(exc_info.value)
+

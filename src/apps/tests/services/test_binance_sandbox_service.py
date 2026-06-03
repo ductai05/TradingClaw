@@ -233,3 +233,22 @@ async def test_live_trading_true_does_not_unlock_live_paths():
     )
     order = await service.place_order(USER_A_ID, body)
     assert order.source == "binance_testnet"
+
+
+@pytest.mark.asyncio
+async def test_get_candles_handles_provider_unavailable():
+    from src.apps.external.binance_sandbox_client import BinanceSandboxProviderError
+    from src.apps.services.binance_sandbox_service import SandboxProviderUnavailable
+
+    class FailingClient(FakeBinanceSandboxClient):
+        async def get_klines(self, **kwargs):
+            raise BinanceSandboxProviderError("Binance Testnet unavailable")
+
+        async def get_exchange_symbols(self):
+            raise BinanceSandboxProviderError("Binance Testnet unavailable")
+
+    service = _service(FailingClient())
+    with pytest.raises(SandboxProviderUnavailable) as exc_info:
+        await service.get_candles(symbol="BTCUSDT", interval="1h", limit=20)
+    assert "Binance Testnet unavailable" in str(exc_info.value)
+

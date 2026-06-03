@@ -1,16 +1,23 @@
 import { PageHeader } from '@/components/shared/page-header'
-import { EmptyState } from '@/components/shared/empty-state'
-import { BarChart3 } from 'lucide-react'
+import { PriceForecastChart } from './components/price-forecast-chart'
+import { SentimentTimeline } from './components/sentiment-timeline'
+import { AnomalyDetectionPanel } from './components/anomaly-detection-panel'
+import { SignalHistoryTable } from './components/signal-history-table'
 
 export default function Reports() {
   return (
-    <div>
-      <PageHeader title="Reports" subtitle="Weekly and monthly performance reports" />
-      <EmptyState
-        icon={BarChart3}
-        title="No reports yet"
-        description="Reports are generated weekly once your bots have been running for at least 7 days."
+    <div className="space-y-6 pb-4">
+      <PageHeader 
+        title="Machine Learning Reports" 
+        subtitle="Live visualization of TradingClaw's predictive models and XAI engine" 
       />
+      
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <PriceForecastChart />
+        <SentimentTimeline />
+        <AnomalyDetectionPanel />
+        <SignalHistoryTable />
+      </div>
     </div>
   )
 }

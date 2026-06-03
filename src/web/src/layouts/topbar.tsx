@@ -41,7 +41,7 @@ export function Topbar() {
           {mocksEnabled ? 'Mock data active' : 'Real backend mode'}
         </span>
         <Link
-          to="/profile"
+          to="/settings?tab=profile"
           className="interactive-lift flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-medium text-primary outline-none ring-1 ring-primary/15 focus-visible:focus-premium"
         >
           TC

@@ -1,28 +1,30 @@
-import type { Ticker } from "@/types/market"
-
 export type Timeframe = "1m" | "5m" | "15m" | "1h" | "4h" | "1d"
-export type MarketConnectionState = "live" | "stale" | "reconnecting" | "closed" | "error"
-
-export interface MarketWorkspaceState {
-  symbol: string
-  timeframe: Timeframe
-  watchlist: string[]
-}
 
 export interface SymbolSearchItem {
   symbol: string
-  name: string
-  market: string
+  baseAsset: string
+  quoteAsset: string
 }
 
-export interface WatchlistState {
-  symbols: string[]
-  error: string | null
+export interface SandboxBalance {
+  asset: string
+  free: string
+  locked: string
 }
 
-export interface TickerBarItem {
+export interface SandboxOrderRequest {
   symbol: string
-  ticker: Ticker | null
-  state: MarketConnectionState
-  error?: string | null
+  side: 'BUY' | 'SELL'
+  type: 'MARKET' | 'LIMIT'
+  quantity: string
+  price?: string
+}
+
+export interface SandboxOrderResult {
+  orderId: string
+  status: string
+  symbol: string
+  side: string
+  executedQty: string
+  price: string
 }

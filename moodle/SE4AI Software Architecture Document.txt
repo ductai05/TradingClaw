@@ -1,0 +1,366 @@
+﻿TradingClawers
+
+
+
+
+TradingClaw
+Software Architecture Document
+
+
+Version 0.1
+
+
+
+
+Revision History
+Date
+	Version
+	Description
+	Author
+	15/5/2026
+	0.1
+	Submit PA02
+	TradingClawers
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+	
+
+________________
+Table of Contents
+1. Introduction        4
+2. Architectural Goals and Constraints        4
+2.1 Architectural Goals        5
+2.2 Architectural Constraints        5
+3. Use-Case Model        6
+4. Logical View        6
+4.1 Component: AI Agent Core (InsightAgent, MonitorAgent, TutorAgent, RiskGuardAgent, BacktestAgent)        7
+4.2 Component: Core Services (OrderService, VaultService, PsychologyService, PortfolioSyncService, QuotaService, SemanticCache)        8
+4.3 Component: Database        9
+4.4 Component: UI Design        10
+5. Machine Learning Model Design        10
+5.1 Prediction Model: Kronos        10
+5.2 Sentiment Analysis Model: FinBERT        10
+5.3 LLM Agent: Llama-3-8B-Instruct        11
+5.4 Anomaly Detection Model: Isolation Forest        11
+7.5. Bảng tóm tắt tổng hợp        12
+6. Deployment        12
+7. Implementation View        12
+________________
+Software Architecture Document 
+1. Introduction
+Mục đích: Tài liệu này cung cấp một cái nhìn tổng thể về kiến trúc phần mềm của hệ thống TradingClaw một nền tảng giao dịch tự động với sự hỗ trợ của AI, tập trung vào minh bạch, quản lý rủi ro, phân tích hành vi và tối ưu chi phí vận hành. 
+
+
+Tài liệu bao gồm các mô tả về kiến trúc tổng thể, các thành phần chính (Agents, Services, Controllers, Database), các mô hình machine learning, các ràng buộc về công nghệ và hiệu năng, cũng như các biểu đồ lớp, ERD và màn hình giao diện người dùng. Tài liệu không đi sâu vào chi tiết triển khai của từng thuật toán mà chỉ dừng ở mức thiết kế kiến trúc tổng thể.
+
+
+Định nghĩa các từ viết tắt hoặc thuật ngữ
+* OCO – One-Cancels-Other: Là một loại lệnh giao dịch cho phép đặt đồng thời hai lệnh: một lệnh Limit (Giới hạn/Chốt lời) và một lệnh Stop-Limit (Dừng-Giới hạn/Cắt lỗ).
+* OHLCV: Là bộ dữ liệu 5 thành phần cơ bản dùng để mô tả biến động giá của một tài sản (chứng khoán, crypto) trong một khung thời gian nhất định.
+   * O - Open (Giá mở cửa): Mức giá tại thời điểm bắt đầu khung thời gian.
+   * H - High (Giá cao nhất): Mức giá cao nhất đạt được trong khung thời gian.
+   * L - Low (Giá thấp nhất): Mức giá thấp nhất đạt được trong khung thời gian.
+   * C - Close (Giá đóng cửa): Mức giá tại thời điểm kết thúc khung thời gian.
+   * V - Volume (Khối lượng): Tổng khối lượng giao dịch trong khung thời gian đó.
+* FOMO – Fear Of Missing Out: Hội chứng tâm lý sợ bị bỏ lỡ những cơ hội tốt mà người khác đang thực hiện nhưng mình chưa thực hiện. Nó tạo ra sự lo lắng, bất an, thúc đẩy người mắc phải liên tục cập nhật tin tức và đưa ra các quyết định vội vàng để không bị đứng ngoài cuộc.
+* Backtest: Quá trình áp dụng một chiến thuật giao dịch vào dữ liệu lịch sử để xem kết quả lời/lỗ sẽ ra sao nếu chiến thuật đó được thực hiện trong quá khứ. Nó giúp trader kiểm chứng độ hiệu quả và đo lường rủi ro của các tín hiệu AI mà không cần mạo hiểm bằng tiền thật.
+Tổng quan tài liệu: 
+* Phần 2 trình bày các mục tiêu và ràng buộc kiến trúc. 
+* Phần 3 mô tả use-case model. 
+* Phần 4 (Logical View) bao gồm sơ đồ tổng thể, các component với class diagram, ERD và UI design. 
+* Phần 5 dành riêng cho thiết kế mô hình machine learning.
+   * Phần 6 và 7 để trống vì đây đang là PA2. 
+
+
+2. Architectural Goals and Constraints 
+   1. Architectural Goals
+* Tính minh bạch: Mọi tín hiệu mua hoặc bán do AI tạo ra đều phải kèm theo lời giải thích rõ ràng bằng tiếng Việt, dựa trên các yếu tố như chỉ báo kỹ thuật, tin tức, khối lượng giao dịch và dữ liệu on-chain. Hệ thống không được hoạt động như một “hộp đen”. Người dùng có thể xem lại lý do của bất kỳ tín hiệu nào trong quá khứ.
+* Bảo mật: Credentials từ sàn giao dịch phải được mã hóa với khóa riêng cho từng người dùng, không dùng chung một khóa chủ. Hệ thống chỉ chấp nhận khóa có quyền “đọc” và “giao dịch”, tuyệt đối từ chối bất kỳ khóa nào có quyền rút tiền. Mọi hành động liên quan đến thêm, xóa hoặc thay đổi khóa API đều phải được ghi lại trong log cùng với địa chỉ IP và thời gian.
+* Khả năng chịu lỗi (Fault Tolerance): Khi bất kì AI Provider gặp sự cố, quá tải hoặc vượt ngưỡng thời gian chờ, phải có fallback. Quá trình chuyển đổi này không được làm gián đoạn trải nghiệm của người dùng. Thời gian tối đa để hoàn tất việc chuyển đổi là 10 giây.
+* Hiệu năng thời gian thực:
+   * Giám sát rủi ro: Khi vượt quá ngưỡng lỗ hàng ngày hoặc biến động giá đột biến, hệ thống phải phát hiện và đóng các lệnh đang mở trong vòng chưa đầy 2 giây.
+   * Lệnh trailing stop: Hệ thống phải cập nhật mức giá đỉnh cao nhất sau mỗi lần nhận được giá mới từ kết nối trực tiếp (WebSocket), để có thể kích hoạt lệnh bán kịp thời.
+   * Mất kết nối: Nếu kết nối WebSocket bị gián đoạn, hệ thống phải tự động thử kết nối lại trong vòng 5 giây, nếu không được sẽ chuyển sang Polling và thông báo người dùng.
+* Quản lý chi phí: Mỗi lần gọi LLM phải được ghi nhận lại, bao gồm số lượng token đầu vào, token đầu ra và chi phí ước tính. Hệ thống phải có khả năng tự động chuyển sang mô hình rẻ hơn khi phát hiện vượt quá ngân sách tháng.
+* Khả năng mở rộng (Scalability): Kiến trúc phải cho phép bổ sung các thành phần mới mà không cần sửa đổi các thành phần hiện có. Ví dụ:
+   * Thêm prediction model mới (ví dụ: mô hình Transformer, XGBoost).
+   * Thêm sàn giao dịch mới (Kraken, Bybit, VNDirect…).
+   * Thêm nhà cung cấp mô hình ngôn ngữ mới (Claude, Llama, …).
+   * Thêm kênh thông báo mới (Slack, Discord, SMS).
+* Backtest độc lập: Công cụ backtest phải hoạt động hoàn toàn tách biệt với công cụ giao dịch thực. Không được dùng chung trạng thái, bộ nhớ hay tài nguyên. Dữ liệu lịch sử phải được lưu trữ với độ chi tiết tối thiểu 1 phút để mô phỏng chính xác các lệnh trailing stop.
+* Huấn luyện tâm lý giao dịch: Hệ thống phải tự động phát hiện các mẫu hành vi giao dịch có hại như: mua đuổi theo giá cao (FOMO), giao dịch mất kiểm soát sau khi thua lỗ. Việc phát hiện dựa trên lịch sử lệnh và nhật ký cảm xúc của người dùng. Khi sắp diễn ra một lệnh có dấu hiệu nguy hiểm, hệ thống phải hiển thị cảnh báo real-time trước khi cho phép xác nhận giao dịch.
+
+
+   2. Architectural Constraints
+* Nền tảng và môi trường triển khai: Toàn bộ backend được xây dựng bằng các ngôn ngữ hỗ trợ lập trình hướng đối tượng và bất đồng bộ. Các thành phần (agent, dịch vụ) chạy trong các container để dễ dàng mở rộng và quản lý. Hệ thống được triển khai trên cloud.
+* Tương tác giữa các Agent: Các AI Agent không được gọi trực tiếp lẫn nhau. Việc phối hợp chỉ được thực hiện thông qua các core services để tránh tình trạng phụ thuộc.
+* Bảo mật: API keys tuyệt đối không được ghi vào bất kỳ log nào, cũng không được lưu trữ tạm thời ở phía người dùng.
+* Thời gian hoạt động (Uptime): Các thành phần cốt lõi yêu cầu thời gian hoạt động ít nhất là 99%. Đối với các tính năng AI (tổng hợp tin tức, giải thích tín hiệu, huấn luyện tâm lý), có thể giảm chất lượng (sang chế độ dự phòng) khi nhà cung cấp dịch vụ gặp sự cố, nhưng không được làm gián đoạn luồng giao dịch cơ bản.
+* Giới hạn tài nguyên
+   * Mỗi cuộc gọi đến mô hình ngôn ngữ lớn có thời gian tối đa là 10 giây. Nếu quá thời gian này, hệ thống coi như thất bại và kích hoạt fallback.
+   * Mỗi yêu cầu kiểm tra ngược dữ liệu lịch sử không được vượt quá 5 phút; người dùng phải có khả năng hủy yêu cầu đang chạy.
+   * Các kết quả AI dạng văn bản (tóm tắt tin tức, giải thích) được lưu trong cache với thời gian sống tối thiểu 1 giờ để tránh gọi trùng lặp.
+* Tuân thủ quy định pháp lý: Hệ thống không được phép tự động rút tiền từ sàn về tài khoản ngân hàng. Mọi lệnh do cơ chế bảo vệ rủi ro thực hiện (tự động đóng vị thế) đều phải ghi lại lý do, thời gian và các giá trị liên quan để có thể đối chiếu sau này. Các hành động nhạy cảm như thêm, xóa, vô hiệu hóa khóa API đều phải có tracing (ai, khi nào, từ IP nào).
+
+
+3. Use-Case Model 
+Hệ thống có một vài use-case chính sau:
+1. Giải thích lựa chọn:
+* Actor: Newbie Trader, Semi-pro Trader
+* Trigger: Hệ thống sinh tín hiệu MUA/BÁN cho một tài sản
+* Main Flow:
+   * AI dự báo giá (LSTM/Kronos) + tính SHAP (feature importance)
+   * LLM tổng hợp thành câu giải thích bằng tiếng Việt
+   * UI hiển thị điểm MUA/BÁN kèm nút “Tại sao?”
+   * Người dùng xem giải thích, xác nhận đặt lệnh
+2. Lọc nhiễu thị trường
+* Actor: Semi-pro Trader (xem báo cáo), Background Agents (tự động crawl)
+* Trigger: Cron job 6:00 AM hàng ngày hoặc sentiment đột biến
+* Main Flow:
+   * Crawl 100+ tin từ các nguồn (Vietstock, Reuters, Twitter, Reddit)
+   * LLM gom nhóm trùng lặp, gán điểm tin cậy (fact_score) và cảm xúc (sentiment_score)
+   * Tóm tắt 3-5 tin quan trọng nhất
+   * Gửi bản tóm tắt lên Dashboard + Telegram nếu tin cực kỳ quan trọng
+3. Kiểm chứng chiến thuật
+* Actor: Semi-pro Trader
+* Trigger: Người dùng chủ động chọn chiến thuật + khung thời gian
+* Main Flow:
+   * Người dùng nhập điều kiện entry (VD: AI_signal=BUY AND RSI<30) và exit (trailing stop 2%)
+   * Hệ thống chạy mô phỏng trên dữ liệu lịch sử
+   * Tính toán win rate, total return, max drawdown, Sharpe ratio
+   * Hiển thị biểu đồ PnL tích lũy
+   * Người dùng lưu chiến thuật để tái sử dụng
+4. Phanh khẩn cấp
+* Actor: Semi-pro Trader (cấu hình), RiskGuard Agent (background)
+* Trigger: (a) Người dùng cài ngưỡng thủ công, (b) Biến động giá/sentiment vượt ngưỡng
+* Main Flow:
+   * Người dùng cài đặt: daily loss limit 5%, auto close, cooldown 24h
+   * RiskGuard Agent theo dõi real-time qua WebSocket
+   * Khi vi phạm: tự động hủy lệnh pending, đóng toàn bộ vị thế, khóa giao dịch
+   * Gửi cảnh báo Telegram/in-app trong <2s
+   * Sau cooldown, người dùng phải chủ động mở khóa
+5. Huấn luyện tâm lý
+* Actor: Semi-pro Trader (xem báo cáo, nhận can thiệp), Tutor Agent (background)
+* Trigger: (a) Cuối ngày/ tuần, (b) Real-time phát hiện pattern nguy hiểm
+* Main Flow:
+   * Tutor Agent phân tích lịch sử lệnh 7 ngày, phát hiện FOMO (mua khi RSI>70), Revenge Trading, Overtrading
+   * LLM sinh báo cáo “Điểm yếu tâm lý tuần này” kèm ví dụ cụ thể
+   * Người dùng xem báo cáo, có thể phản hồi để cá nhân hóa
+   * Real-time: phát hiện 3 lệnh thua liên tiếp trong 30p → hiện popup “Dừng lại 30 phút” trước lệnh tiếp theo
+
+
+4. Logical View 
+Tổng quan kiến trúc: Hệ thống được tổ chức theo kiến trúc 4 tầng
+1. External Components – Các hệ thống bên ngoài: Market Data APIs (Binance/VNDirect), External LLMs (Gemini, OpenRouter), UI (Vite.js).
+2. View Layer (API) – FastAPI: REST endpoints + WebSocket endpoints.
+3. Controller Layer – Điều phối logic nghiệp vụ: Application Controller, Agent Orchestrator (LangGraph), Risk & Order Controller, Backtest Controller.
+4. Model Layer – AI Logic Models (Kronos, FinBERT, Llama-3-8B, Isolation Forest) + Database (PostgreSQL).
+
+
+  
+
+Giải thích kết nối:
+* UI ↔ Backend: HTTPS (REST) và WebSocket (luồng dữ liệu real-time, độ trễ thấp).
+* Backend ↔ Exchange APIs: WebSocket hoặc HTTPS polling (fallback).
+* Backend ↔ External LLMs: HTTPS (REST API calls).
+* Các component nội bộ: Sử dụng dependency injection qua Python (FastAPI DI container), giao tiếp qua method calls (in-memory) hoặc message queue nếu cần mở rộng.
+
+
+   3. Component: AI Agent Core (InsightAgent, MonitorAgent, TutorAgent, RiskGuardAgent, BacktestAgent)
+Agents được sử dụng:
+* InsightAgent: Sinh tín hiệu MUA/BÁN và XAI.
+* MonitorAgent: Giám sát biến động thị trường, kích hoạt cảnh báo.
+* TutorAgent: Phân tích hành vi giao dịch, tạo báo cáo tâm lý và can thiệp real-time.
+* RiskGuardAgent: Đánh giá rủi ro, lock giao dịch khi vi phạm.
+
+
+Class Diagram:
+  
+
+Giải thích các class chính
+* IPredictor: Interface cho mọi mô hình dự báo. Phương thức predict() trả về PredictionResult gồm giá dự báo và feature importance.
+* ILLMProvider: Interface cho các LLM bên ngoài (OpenAI, Gemini, OpenRouter). Cho phép fallback dễ dàng.
+* InsightAgent: Phối hợp cả hai interface để sinh tín hiệu + giải thích. Kết quả được lưu qua repository vào bảng SIGNAL_EXPLANATIONS.
+* TutorAgent: Sử dụng LLM để phân tích lịch sử lệnh và TradeJournal, trả về TutorReport (JSON) lưu vào bảng TUTOR_REPORTS.
+* RiskGuardAgent: Gọi IOrderService cập nhật UserState.trading_locked.
+
+
+   4. Component: Core Services (OrderService, VaultService, PsychologyService, PortfolioSyncService, QuotaService, SemanticCache)
+
+
+Class Diagram        
+  
+
+Giải thích
+* OrderService: Xử lý tất cả lệnh (cơ bản và smart order), kiểm tra trading_locked và flag tâm lý trước khi gửi lên exchange.
+* VaultService (AesVaultService): Mã hóa/giải mã API key bằng AES-256 với key riêng từng user.
+* PsychologyService: Quản lý các flag tâm lý được phát hiện bởi TutorAgent.
+* PortfolioSyncService: Đồng bộ số dư từ các sàn, cập nhật BALANCES và PORTFOLIO_SNAPSHOTS.
+* QuotaService: Kiểm tra ngân sách LLM dựa trên ApiUsageLog và QuotaConfig.
+* SemanticCache: Lưu cache truy vấn LLM dựa trên query_hash để giảm chi phí.
+
+
+
+
+   5. Component: Database
+  
+
+Mô tả các table chính
+* USERS: Thông tin tài khoản. Mỗi user có một USER_STATE (1-1) để quản lý khóa giao dịch.
+* USER_EXCHANGE_CONFIG: Lưu API key đã mã hóa (AES-256), kèm key_status và last_verified_at (SC‑06).
+* SIGNALS & SIGNAL_EXPLANATIONS: 1-1, lưu tín hiệu và giải thích XAI (SHAP values dạng JSON).
+* ORDERS & SMART_ORDERS: Hỗ trợ lệnh thông minh (trailing stop, OCO). peak_price được lưu trữ để phục hồi sau restart.
+* MARKET_SENTIMENT: Timeseries, phục vụ backtest và phân tích xu hướng.
+* USER_PSYCHOLOGY_LOGS: Lưu các flag tâm lý cùng danh sách order_ids để truy vết.
+* BACKTEST_RESULTS: Lưu metrics JSON và trade_log chi tiết, tách biệt hoàn toàn với live trading.
+* API_USAGE_LOGS & QUOTA_CONFIG & SEMANTIC_CACHE: Hỗ trợ quản trị chi phí (SC‑10).
+
+
+   6. Component: UI Design
+  
+  
+  
+  
+  
+  
+
+
+
+
+
+5. Machine Learning Model Design
+Hệ thống TradingClaw sử dụng 4 mô hình machine learning chính, mỗi mô hình đảm nhận một vai trò cụ thể, phối hợp với nhau:
+
+
+   7. Prediction Model: Kronos
+Vị trí Agent: TradingClaw-Insight
+Kích thước đề xuất: Kronos-Base (~102.3M parameters)
+
+
+A.  Cách hoạt động: Kronos là một mô hình chuyên biệt cho dữ liệu chuỗi thời gian tài chính. Nó hoạt động qua 2 giai đoạn:
+1. Quantization (Lượng tử hóa): Sử dụng bộ Tokenizer đặc biệt để chuyển đổi dữ liệu nến (OHLCV) liên tục thành các mã định danh rời rạc (Discrete Tokens).
+2. Autoregressive Transformer: Sử dụng kiến trúc Decoder-only Transformer để học xác suất xuất hiện của các "token nến" tiếp theo dựa trên chuỗi quá khứ, từ đó dự báo giá trị tương lai theo phương pháp tự hồi quy.
+
+
+B. Tại sao chọn mô hình này: Thay vì các mô hình truyền thống (như LSTM) thường bị overfitting với một mã tài sản nhất định, Kronos có khả năng khái quát hóa cực tốt nhờ được pre-trained trên dữ liệu khổng lồ từ 45 sàn giao dịch toàn cầu.
+
+
+C. Ưu điểm & Hạn chế:
+
+
+* Ưu điểm: Khả năng lọc nhiễu thị trường vượt trội; hỗ trợ dự báo theo xác suất, cung cấp độ tin cậy cho XAI.
+* Hạn chế/Lưu ý: Yêu cầu tài nguyên tính toán cao hơn các mô hình thống kê cổ điển; độ trễ có thể tăng nếu context window quá tải.
+
+
+   8. Sentiment Analysis Model: FinBERT
+Vị trí Agent: TradingClaw-Insight & Monitor Agent
+Kích thước đề xuất: BERT-Base architecture (~110M parameters)
+
+
+A. Cách hoạt động: FinBERT dựa trên kiến trúc Encoder-only Transformer. Nó sử dụng cơ chế Self-Attention để hiểu mối quan hệ giữa các từ trong một câu tin tức tài chính. Mô hình này được fine-tune trên các tập dữ liệu khổng lồ như TRC2 (Financial News) để hiểu ngữ cảnh ngành tài chính.
+
+
+B. Tại sao chọn mô hình này: Trong tài chính, từ ngữ có ý nghĩa rất khác biệt (ví dụ: "Green" không chỉ là màu sắc mà là tăng trưởng, "Liability" là nợ chứ không chỉ là trách nhiệm). FinBERT vượt trội hơn BERT thông thường trong việc phân loại tin tức thành Bullish (Tích cực), Bearish (Tiêu cực) hoặc Neutral (Trung lập).
+
+
+C. Ưu điểm & Hạn chế:
+
+
+* Ưu điểm: Độ chính xác cực cao trong miền dữ liệu tài chính (Accuracy > 90%); xử lý được các câu phức phức tạp.
+* Hạn chế/Lưu ý: Giới hạn đầu vào 512 tokens (không phù hợp đọc các báo cáo tài chính dài hàng chục trang mà không có bước tóm tắt trước).
+
+
+   9. LLM Agent: Llama-3-8B-Instruct
+Vị trí Agent: TradingClaw-Tutor & XAI Engine
+Kích thước đề xuất: 8 Billion parameters (Quantized 4-bit)
+
+
+A. Cách hoạt động: Đây là một LLM kiến trúc Decoder-only Transformer. Mô hình nhận đầu vào là các dữ liệu số từ Kronos (Feature Importance) kết hợp với lịch sử giao dịch của người dùng. Thông qua Prompt Engineering (Chain-of-Thought), nó thực hiện suy luận logic để chuyển đổi các con số khô khan thành văn bản giải thích hoặc báo cáo tâm lý.
+
+
+B. Tại sao chọn mô hình này: Llama-3-8B cân bằng giữa hiệu năng và chi phí. Nó đủ thông minh để thực hiện các tác vụ suy luận phức tạp như phát hiện tâm lý FOMO nhưng vẫn tiết kiệm chi phí API.
+
+
+C. Ưu điểm & Hạn chế:
+
+
+* Ưu điểm: Khả năng đa ngôn ngữ (Tiếng Việt/Anh) xuất sắc; tính linh hoạt cao trong việc tạo báo cáo cá nhân hóa.
+* Hạn chế/Lưu ý: Có rủi ro hallucination - AI có thể bịa ra lý do không có thật nếu không được kiểm soát chặt chẽ bằng dữ liệu thực.
+
+
+   10. Anomaly Detection Model: Isolation Forest
+Vị trí Agent: TradingClaw-Monitor & Risk Guard
+Kích thước đề xuất: Lightweight (Tree-based model)
+
+
+A. Cách hoạt động: Khác với các model học sâu, Isolation Forest là một thuật toán Unsupervised Learning. Nó hoạt động dựa trên nguyên lý: các điểm bất thường thường hiếm và khác biệt, nên chúng dễ bị "cô lập" hơn trong cấu trúc cây nhị phân. Mô hình sẽ chia cắt dữ liệu ngẫu nhiên cho đến khi điểm dữ liệu bị tách riêng.
+
+
+B. Tại sao chọn mô hình này: Trong giao dịch, các sự kiện "Thiên nga đen" hoặc "Cá mập xả hàng" xảy ra rất nhanh. Chúng ta cần một mô hình cực nhẹ, có thể chạy real-time trên luồng dữ liệu WebSocket (tần suất mili giây) mà không gây trễ hệ thống.
+
+
+C. Ưu điểm & Hạn chế:
+
+
+* Ưu điểm: Tốc độ thực thi cực nhanh; không cần gán nhãn dữ liệu; tiêu tốn rất ít RAM/CPU.
+* Hạn chế/Lưu ý: Chỉ phát hiện được điểm bất thường dựa trên dữ liệu hiện tại, không có khả năng dự báo dài hạn về xu hướng như Kronos.
+
+
+   11. Tổng hợp
+Model Name
+	Task
+	Parameters
+	Core Technology
+	Primary Advantage
+	Kronos-Base
+	Price Forecasting
+	~102.3M
+	Financial Foundation Model
+	Generalization across multiple assets
+	FinBERT
+	News Sentiment
+	~110M
+	Transformer Encoder
+	Domain-specific context understanding
+	Llama-3-8B
+	XAI & Tutoring
+	8B
+	Autoregressive Decoder
+	Advanced reasoning & NL Generation
+	Isolation Forest
+	Risk Detection
+	N/A
+	Tree-based Partitioning
+	Ultra-low latency for real-time monitoring
+	
+
+
+
+6. Deployment 
+[Leave this section blank for PA3 if you are writing this document for PA4.
+In this section, describe how the system is deployed by mapping the components in Section 4 to machines running them. For example, your mobile app is running on a mobile device (Android, iOS, etc), your server runs all components on the server side including the database]
+7. Implementation View 
+[Leave this section blank for PA3 if you are writing this document for PA4.
+In this section, provide folder structures for your code for all components described in Section 4. ]

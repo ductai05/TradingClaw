@@ -11,7 +11,7 @@ import {
 } from 'lucide-react'
 import { LogoutControl } from '@/components/shared/logout-control'
 import { cn } from '@/lib/utils'
-import logoImg from '@/assets/logo.png'
+import logoImg from '@/assets/logo.svg'
 
 const navItems = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },

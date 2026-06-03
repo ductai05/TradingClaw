@@ -1,8 +1,3 @@
-<!-- SPECKIT START -->
-For additional context about technologies to be used, project structure,
-shell commands, and other important information, read the current plan:
-specs/013-profile-onboarding/plan.md
-<!-- SPECKIT END -->
 
 ## Source of Truth
 
@@ -57,3 +52,8 @@ Before finishing implementation, run the relevant tests and summarize:
 - tests added
 - demo added
 - commands used for validation
+
+<!-- SPECKIT START -->
+For additional context about technologies to be used, project structure,
+shell commands, and other important information, read the current plan
+<!-- SPECKIT END -->

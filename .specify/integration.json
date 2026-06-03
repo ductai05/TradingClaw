@@ -2,14 +2,14 @@
   "version": "0.8.13",
   "integration_state_schema": 1,
   "installed_integrations": [
-    "agy"
+    "devin"
   ],
   "integration_settings": {
-    "agy": {
+    "devin": {
       "script": "ps",
       "invoke_separator": "-"
     }
   },
-  "integration": "agy",
-  "default_integration": "agy"
+  "integration": "devin",
+  "default_integration": "devin"
 }

@@ -1,6 +1,3 @@
-import { UserCog } from "lucide-react"
-
-import { EmptyState } from "@/components/shared/empty-state"
 import { ProtectedWorkflowState } from "@/components/shared/protected-workflow-state"
 import { FormSkeleton } from "@/components/shared/skeletons"
 import type { ProfileFormValues } from "@/features/settings/types"
@@ -58,10 +55,10 @@ export function ProfileSettingsTab() {
 
   if (!profileQuery.data) {
     return (
-      <EmptyState
-        icon={UserCog}
-        title="No profile found"
-        description="Profile settings will appear after account setup."
+      <ProtectedWorkflowState
+        status="error"
+        title="Profile settings unavailable"
+        description="Profile data is required before changing profile settings."
       />
     )
   }

@@ -7,10 +7,15 @@ import { appRoutes } from "./app-routes"
 import App from "./App"
 
 const useAuthMock = vi.hoisted(() => vi.fn())
+const useProfileMock = vi.hoisted(() => vi.fn())
 const toastProviderMock = vi.hoisted(() => vi.fn(() => <div data-testid="toast-provider" />))
 
 vi.mock("@/hooks/use-auth", () => ({
   useAuth: useAuthMock,
+}))
+
+vi.mock("@/features/profile/use-profile", () => ({
+  useProfile: useProfileMock,
 }))
 
 vi.mock("@/providers/auth-provider", () => ({
@@ -74,8 +79,42 @@ vi.mock("@/features/settings", () => ({
 vi.mock("@/features/profile", () => ({
   default: () => <div>profile route</div>,
 }))
+vi.mock("@/features/onboarding", () => ({
+  default: () => <div>onboarding route</div>,
+}))
 
-function renderRoute(path: string, isAuthenticated: boolean) {
+type ProfileRouteState = {
+  data: unknown
+  error: unknown
+  isPending: boolean
+  isLoading: boolean
+  isError: boolean
+  refetch: ReturnType<typeof vi.fn>
+}
+
+function existingProfileState(): ProfileRouteState {
+  return {
+    data: {
+      fullName: "Existing Trader",
+      avatarUrl: "",
+      riskLevel: "medium",
+      investmentGoal: "Long-term growth",
+      onboardingCompleted: true,
+      userState: "active",
+    },
+    error: null,
+    isPending: false,
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }
+}
+
+function renderRoute(
+  path: string,
+  isAuthenticated: boolean,
+  profileState: ProfileRouteState = existingProfileState(),
+) {
   useAuthMock.mockReturnValue({
     isReady: true,
     initialized: true,
@@ -83,6 +122,7 @@ function renderRoute(path: string, isAuthenticated: boolean) {
     loading: false,
     session: { expiresAt: Math.floor(Date.now() / 1000) + 300 },
   })
+  useProfileMock.mockReturnValue(isAuthenticated ? profileState : { ...profileState, data: undefined })
   const router = createMemoryRouter(appRoutes, { initialEntries: [path] })
 
   return render(
@@ -119,6 +159,25 @@ describe("app routes", () => {
     expect(await screen.findByText("settings route")).toBeDefined()
   })
 
+  it("renders the protected onboarding route without the app shell", async () => {
+    renderRoute("/onboarding", true, {
+      data: undefined,
+      error: {
+        code: "not_found",
+        message: "Profile not found.",
+        retryable: false,
+        status: 404,
+      },
+      isPending: false,
+      isLoading: false,
+      isError: true,
+      refetch: vi.fn(),
+    })
+
+    expect(await screen.findByText("onboarding route")).toBeDefined()
+    expect(screen.queryByText("root shell")).toBeNull()
+  })
+
   it("redirects unauthenticated protected routes to login", async () => {
     renderRoute("/bots", false)
 
@@ -133,6 +192,7 @@ describe("app routes", () => {
       loading: false,
       session: { expiresAt: Math.floor(Date.now() / 1000) + 300 },
     })
+    useProfileMock.mockReturnValue(existingProfileState())
 
     render(<App />)
 

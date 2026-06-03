@@ -64,3 +64,29 @@ Confirm `docs/design/ui-layout.md` includes:
 - Five-step wizard.
 - Avatar preview behavior.
 - Mobile stacked layout guidance.
+
+## Implementation Validation Log
+
+Validated on 2026-06-03 from `src/web`.
+
+Commands run:
+
+```powershell
+npm test
+npm run lint
+npm run build
+```
+
+Results:
+
+- `npm test`: 72 test files passed, 209 tests passed.
+- `npm run lint`: completed with 0 errors and 1 warning in `public/mockServiceWorker.js`.
+- `npm run build`: completed successfully.
+- Legacy scan: no default profile creation path remains; `createProfile()` is the only profile create helper.
+- Rendered smoke: Vite app loaded at `http://127.0.0.1:5173/login` and rendered the login route through Playwright CLI.
+
+Flow verification:
+
+- New-user flow is covered by `ProtectedRoute` and onboarding tests: authenticated profile 404 redirects to `/onboarding`, no profile create request is made before review submit, review submit posts `onboarding_completed: true`, and success redirects to Dashboard.
+- Existing-user flow is covered by `ProtectedRoute` and app route tests: authenticated users with profile data skip onboarding and render protected workspace routes.
+- A live Supabase login flow was not executed because this workspace run did not include test credentials or a controlled backend profile fixture.

@@ -7,7 +7,7 @@ const workflowStates = [
   ["dashboard", "network-error", "Dashboard data unavailable"],
   ["bots", "validation-error", "Bot simulation needs review"],
   ["settings", "unauthorized", "Settings require authentication"],
-  ["profile", "empty", "No profile found"],
+  ["profile", "error", "Profile unavailable"],
   ["market", "error", "Market stream unavailable"],
 ] as const
 

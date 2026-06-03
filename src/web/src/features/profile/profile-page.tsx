@@ -1,6 +1,3 @@
-import { User } from "lucide-react"
-
-import { EmptyState } from "@/components/shared/empty-state"
 import { PageHeader } from "@/components/shared/page-header"
 import { ProtectedWorkflowState } from "@/components/shared/protected-workflow-state"
 import { FormSkeleton } from "@/components/shared/skeletons"
@@ -71,7 +68,11 @@ export default function ProfilePage() {
     return (
       <div className="space-y-4">
         <PageHeader title="Profile" subtitle="Identity, avatar, and risk preference" />
-        <EmptyState icon={User} title="No profile found" description="Profile data will appear after account setup." />
+        <ProtectedWorkflowState
+          status="error"
+          title="Profile unavailable"
+          description="Profile data is required before editing account details."
+        />
       </div>
     )
   }

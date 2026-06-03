@@ -758,16 +758,22 @@ const gridCols = {
 - [x] ErrorState
 - [x] LoadingSpinner
 - [x] GlassSurface
+- [x] LLMProviderConfig: AI / LLM Settings provider picker, password key input, model selector, temperature slider, max tokens, safe unsupported credential gap state
+- [x] LLMUsageLimits: AI / LLM Settings limit window, USD budget, soft and hard thresholds, unlimited mode, current summary
+- [x] LLMUsageDashboard: AI / LLM Settings mock usage cards, manual refresh, green/yellow/red utilization bar
+- [x] LLMUsageLog: AI / LLM Settings local merge-compatible usage table with filter and empty state
 
 ### B. Missing Components
 - [ ] FilterBar
-- [ ] DataTable
+- [ ] DataTable - still absent on this branch; LLMUsageLog uses a small local table because F-UI-REDESIGN is parallel
 - [ ] Panel (resizable)
 - [ ] Calendar
 - [ ] RichTextEditor
 - [ ] Chart components
 - [ ] Wizard
 - [ ] Timeline
+- [ ] Real LLM credential persistence for OpenAI, Anthropic, Google AI, Groq, and Ollama - backend credential validation currently accepts only `binance` and `binance_testnet`
+- [ ] Real LLM usage read API - AI / LLM Settings currently uses mock or empty data pending a backend reader for `llm_token_logs`
 
 ### C. References
 - TailwindCSS documentation

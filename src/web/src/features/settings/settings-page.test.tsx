@@ -90,6 +90,23 @@ describe("SettingsPage states", () => {
     expect(screen.queryByText(oldCredentialLabel)).toBeNull()
   })
 
+  it("opens the AI / LLM settings tab from navigation and query params", async () => {
+    const user = userEvent.setup()
+    renderSettings("/settings")
+
+    const llmTab = await screen.findByRole("button", { name: /ai \/ llm/i })
+    expect(llmTab.querySelector("svg")).not.toBeNull()
+
+    await user.click(llmTab)
+
+    expect(await screen.findByRole("heading", { name: /ai \/ llm settings/i })).toBeDefined()
+
+    cleanup()
+    renderSettings("/settings?tab=llm")
+
+    expect(await screen.findByRole("heading", { name: /ai \/ llm settings/i })).toBeDefined()
+  })
+
   it("hydrates and persists notification preferences through localStorage", async () => {
     const user = userEvent.setup()
     window.localStorage.setItem(

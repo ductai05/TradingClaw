@@ -101,14 +101,14 @@ async def get_candles(
         return await service.get_candles(**query.model_dump())
     except ValidationError as exc:
         return _json_error(
-            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
             "validation_error",
             "Invalid candle request",
             _validation_details(exc),
         )
     except ValueError as exc:
         return _json_error(
-            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
             "validation_error",
             str(exc),
         )

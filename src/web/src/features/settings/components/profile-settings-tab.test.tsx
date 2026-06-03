@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, waitFor } from "@testing-library/react"
+import { cleanup, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { installApiMock, restoreApiMock } from "@/test/api-test-utils"
 import { ProfileSettingsTab } from "./profile-settings-tab"
@@ -40,6 +40,11 @@ describe("ProfileSettingsTab", () => {
     notifyWarningMock.mockReset()
   })
 
+  afterEach(() => {
+    cleanup()
+    restoreApiMock()
+  })
+
   it("reads profile data, updates through the shared cache, and refreshes after save", async () => {
     const user = userEvent.setup()
     const calls: string[] = []
@@ -65,5 +70,14 @@ describe("ProfileSettingsTab", () => {
       expect(client.getQueryData(["profile"])).toMatchObject({ fullName: "Settings Trader" })
     })
     expect(calls).toContain("patch")
+  })
+
+  it("does not render the legacy missing-profile empty state", async () => {
+    installApiMock(() => ({}))
+
+    renderTab()
+
+    expect(await screen.findByText("Profile settings unavailable")).toBeDefined()
+    expect(screen.queryByText("No profile found")).toBeNull()
   })
 })

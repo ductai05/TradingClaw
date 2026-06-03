@@ -64,8 +64,13 @@ class BinanceSandboxClient:
                 raise BinanceSandboxProviderError(
                     "python-binance is not installed"
                 ) from exc
-            client = Client(self._api_key, self._secret_key, testnet=True)
-            client.API_URL = f"{self.base_url}/api"
+            try:
+                client = Client(self._api_key, self._secret_key, testnet=True)
+                client.API_URL = f"{self.base_url}/api"
+            except Exception as exc:
+                raise BinanceSandboxProviderError(
+                    "Binance Testnet unavailable"
+                ) from exc
 
         resolved_url = str(getattr(client, "API_URL", self.base_url)).rstrip("/")
         parsed = urlparse(resolved_url)

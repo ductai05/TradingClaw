@@ -21,6 +21,12 @@ export interface ProfileDto {
   avatarUrl?: string
   risk_level?: RiskLevel
   riskLevel?: RiskLevel
+  investment_goal?: string
+  investmentGoal?: string
+  onboarding_completed?: boolean
+  onboardingCompleted?: boolean
+  user_state?: string
+  userState?: string
   updated_at?: string
   updatedAt?: string
 }

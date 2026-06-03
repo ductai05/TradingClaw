@@ -1,7 +1,7 @@
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan:
-specs/012-fix-supabase-auth/implementation_plan.md
+specs/013-profile-onboarding/plan.md
 <!-- SPECKIT END -->
 
 ## Source of Truth

@@ -17,6 +17,7 @@ const Alerts = lazy(() => import("@/features/alerts"))
 const Journal = lazy(() => import("@/features/journal"))
 const Reports = lazy(() => import("@/features/reports"))
 const Settings = lazy(() => import("@/features/settings"))
+const OnboardingPage = lazy(() => import("@/features/onboarding"))
 
 export const appRoutes: RouteObject[] = [
   {
@@ -31,6 +32,7 @@ export const appRoutes: RouteObject[] = [
   {
     element: <ProtectedRoute />,
     children: [
+      { path: "/onboarding", element: <OnboardingPage /> },
       {
         path: "/",
         element: <RootLayout />,

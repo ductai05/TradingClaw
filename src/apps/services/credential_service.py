@@ -74,7 +74,7 @@ class CredentialService:
         """Return raw credentials only to internal service code."""
         if exchange_name != "binance_testnet":
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="Only binance_testnet credentials can be decrypted here",
             )
         row = await self._repo.get_by_user_and_exchange(user_id, exchange_name)

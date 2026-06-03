@@ -57,12 +57,13 @@ describe("ProfilePage backend states", () => {
     expect(container.querySelector('[data-slot="skeleton"]')).not.toBeNull()
   })
 
-  it("renders an empty state when the backend has no profile", async () => {
+  it("does not render the legacy empty state when profile data is absent", async () => {
     installApiMock(() => ({}))
 
     renderProfile()
 
-    expect(await screen.findByText("No profile found")).toBeDefined()
+    expect(await screen.findByText("Profile unavailable")).toBeDefined()
+    expect(screen.queryByText("No profile found")).toBeNull()
   })
 
   it("renders unauthorized, validation, network, and retry states", async () => {

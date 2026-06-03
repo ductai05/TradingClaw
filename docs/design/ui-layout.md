@@ -775,3 +775,15 @@ const gridCols = {
 - Radix UI primitives
 - Lucide icons
 - TradingView charting library
+
+### D. Profile Onboarding Addendum
+- **Route**: `/onboarding` is an auth-protected route outside the main app shell.
+- **Missing profile behavior**: `GET /api/v1/profiles/me` returning 404 redirects to `/onboarding`; the frontend must not auto-create a default profile.
+- **Existing profile behavior**: Users with an existing profile skip onboarding and continue to Dashboard or the requested protected route.
+- **Wizard steps**: Welcome and full name, optional avatar, risk level, investment goal, review and confirm.
+- **Required fields**: Full name, risk level, and investment goal. Avatar is optional and can be skipped.
+- **Avatar preview**: Drag/drop or file picker shows a circular local preview. Permanent Supabase Storage persistence is deferred until a bucket and policies are defined.
+- **Risk level UI**: Conservative, Balanced, and Aggressive cards map to `low`, `medium`, and `high`.
+- **Create action**: `POST /api/v1/profiles/me` runs only from Review and Confirm and sends `onboarding_completed: true`.
+- **Visual style**: Use one glass-style wizard surface, compact stepper, clear validation copy, smooth reduced-motion-safe transitions, and mobile single-column stacking.
+- **Responsive constraints**: No horizontal scrolling at mobile widths; step labels, buttons, and review values must fit within their containers.

@@ -181,8 +181,8 @@ class BinanceSandboxService:
             limit=limit,
         )
         client = self._client()
-        await self._ensure_symbol_supported(query.symbol, client)
         try:
+            await self._ensure_symbol_supported(query.symbol, client)
             raw_klines = await client.get_klines(
                 symbol=query.symbol,
                 interval=query.interval,
@@ -190,8 +190,8 @@ class BinanceSandboxService:
                 end_time=query.end_time,
                 limit=query.limit,
             )
-        except BinanceSandboxProviderError as exc:
-            raise SandboxProviderUnavailable("Binance Testnet is unavailable") from exc
+        except (BinanceSandboxProviderError, SandboxProviderUnavailable) as exc:
+            raise SandboxProviderUnavailable("Binance Testnet unavailable") from exc
 
         candles = [
             self._normalize_candle(query.symbol, query.interval, item)

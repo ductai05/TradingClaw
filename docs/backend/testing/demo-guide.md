@@ -300,6 +300,46 @@ curl -s -X POST http://localhost:8000/api/v1/orders \
   -d '{"symbol":"BTCUSDT","side":"BUY","type":"LIMIT","quantity":"0.001","price":"50000.00","time_in_force":"GTC","client_order_id":"demo-limit-001"}' | python -m json.tool
 ```
 
+## Spec 014 Demo - AI Signals and News Filtering
+
+Prerequisites:
+
+```env
+LIVE_TRADING_ENABLED=false
+KRONOS_MODEL_VARIANT=Kronos-Tokenizer-base
+NEWS_DAILY_CRON_HOUR=6
+NEWS_DAILY_CRON_MINUTE=0
+```
+
+Apply the schema:
+
+```bash
+psql "$DATABASE_URL" -f src/db/005_signals_news_pipeline.sql
+```
+
+Run the backend and verify contracts:
+
+```bash
+uvicorn src.apps.main:app --reload --host 0.0.0.0 --port 8000
+
+curl -H "Authorization: Bearer ${JWT}" \
+  "http://localhost:8000/api/v1/signals?asset_symbol=BTCUSDT&limit=5"
+
+curl -H "Authorization: Bearer ${JWT}" \
+  "http://localhost:8000/api/v1/signals/${SIGNAL_ID}/explanation"
+
+curl -X POST -H "Authorization: Bearer ${JWT}" \
+  -H "Content-Type: application/json" \
+  -d '{"quantity":0.01,"order_type":"MARKET"}' \
+  "http://localhost:8000/api/v1/signals/${SIGNAL_ID}/order-preview"
+
+curl -H "Authorization: Bearer ${JWT}" \
+  "http://localhost:8000/api/v1/news/summaries/latest?summary_type=DAILY"
+```
+
+Expected: signal and news routes require Supabase JWTs; order preview responses
+return `mode="sandbox"` and do not expose raw API secrets.
+
 Manual timing check:
 
 ```bash

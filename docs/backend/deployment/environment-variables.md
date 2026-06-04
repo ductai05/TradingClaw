@@ -77,6 +77,18 @@ be stored.
 | `LLM_TOTAL_TIMEOUT_S` | `6.0` | Optional total wall-clock timeout for provider calls. |
 | `LLM_MONTHLY_BUDGET_USD` | `200` | Optional monthly LLM budget threshold. |
 
+## 9. AI Signals and News Pipeline
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `KRONOS_MODEL_VARIANT` | `Kronos-Tokenizer-base` | Forecast model variant identifier for signal snapshots. |
+| `KRONOS_SIGNAL_MIN_CONFIDENCE` | `0.55` | Minimum confidence before a forecast can become a signal. |
+| `KRONOS_SIGNAL_THRESHOLD_PCT` | `0.01` | Minimum forecast move percentage before a BUY/SELL signal is emitted. |
+| `NEWS_DAILY_CRON_HOUR` | `6` | Daily briefing crawl hour, server time. |
+| `NEWS_DAILY_CRON_MINUTE` | `0` | Daily briefing crawl minute, server time. |
+| `NEWS_SPIKE_SENTIMENT_DELTA` | `0.65` | Sentiment delta threshold for ad-hoc spike processing. |
+| `NEWS_CRAWL_MAX_ITEMS_PER_SOURCE` | `50` | Per-source crawl cap for each pipeline run. |
+
 ## `.env.example` Template
 
 ```env
@@ -124,4 +136,13 @@ LLM_DEFAULT_OUTPUT_COST_PER_1M=0
 LLM_DEFAULT_PROVIDER=groq
 LLM_TOTAL_TIMEOUT_S=6.0
 LLM_MONTHLY_BUDGET_USD=200
+
+# AI Signals & News Pipeline
+KRONOS_MODEL_VARIANT=Kronos-Tokenizer-base
+KRONOS_SIGNAL_MIN_CONFIDENCE=0.55
+KRONOS_SIGNAL_THRESHOLD_PCT=0.01
+NEWS_DAILY_CRON_HOUR=6
+NEWS_DAILY_CRON_MINUTE=0
+NEWS_SPIKE_SENTIMENT_DELTA=0.65
+NEWS_CRAWL_MAX_ITEMS_PER_SOURCE=50
 ```

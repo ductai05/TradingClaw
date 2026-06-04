@@ -5,6 +5,8 @@ import { MarketOverviewCard } from './components/market-overview-card'
 import { PortfolioSummaryBar } from './components/portfolio-summary-bar'
 import { PortfolioValueCard } from './components/portfolio-value-card'
 import { DashboardChartCard } from './components/dashboard-chart-card'
+import { AiForecastCard } from './components/ai-forecast-card'
+import { MorningBriefingCard } from './components/morning-briefing-card'
 import { RecentAlertsTimeline } from './components/recent-alerts-timeline'
 import { mapDashboardSummary } from './dashboard-summary'
 import { useMonitorStatus, useRecentMonitorAlerts } from './hooks/use-dashboard-data'
@@ -43,6 +45,8 @@ export default function Dashboard() {
         />
         <DashboardQuickActions actions={summary.quickActions} />
         <DashboardChartCard />
+        <AiForecastCard />
+        <MorningBriefingCard />
         <div className="min-w-0 xl:col-span-2">
           <RecentAlertsTimeline
             alerts={summary.alerts}

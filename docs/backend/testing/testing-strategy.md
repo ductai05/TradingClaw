@@ -63,6 +63,27 @@ Implemented Phase 3A test files:
 - `src/apps/tests/test_monitor_routes.py`
 - `src/apps/tests/test_tutor_routes.py`
 
+## Spec 014 AI Signals and News Tests
+
+Spec 014 tests are offline and deterministic. External Kronos, LLM, Vietstock,
+Reuters, Twitter/X, Reddit, and exchange execution calls are replaced by local
+fakes or injected service state.
+
+Added test files:
+
+- `src/apps/tests/services/test_kronos_signal_service.py`
+- `src/apps/tests/services/test_signal_explainer_service.py`
+- `src/apps/tests/services/test_signal_order_service.py`
+- `src/apps/tests/services/test_news_crawler_service.py`
+- `src/apps/tests/services/test_news_dedup_service.py`
+- `src/apps/tests/services/test_news_summary_service.py`
+- `src/apps/tests/api/test_signal_routes.py`
+- `src/apps/tests/api/test_news_routes.py`
+
+Frontend dashboard coverage is under `src/web/src/features/dashboard/` and
+checks shared API client usage, chart marker states, explanation fallback copy,
+sandbox order preview dialog behavior, and morning briefing labels.
+
 The Phase 3A test slice covers 63 tests in this implementation. It includes pure engine tests, direct store tests, route contract tests, OpenAPI assertions, and scope-boundary audits.
 
 Required remediation checks:

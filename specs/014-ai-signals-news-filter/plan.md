@@ -133,6 +133,14 @@ docs/backend/
 
 **Structure Decision**: Keep feature isolated by introducing dedicated signal/news backend modules and dashboard API adapters while reusing existing auth, shared API client, and existing sandbox order path.
 
+### Implementation File Targets Confirmed
+
+- Backend API routes: `src/apps/api/routes/signals.py`, `src/apps/api/routes/news.py`
+- Backend schemas/services/adapters: `src/apps/schemas/`, `src/apps/services/`, `src/apps/external/`
+- Database migration: `src/db/005_signals_news_pipeline.sql`
+- Frontend API/UI: `src/web/src/features/dashboard/` and `src/web/src/lib/api-contracts.ts`
+- Documentation: `docs/backend/api/endpoints.md`, `docs/backend/architecture/overview.md`, `docs/backend/testing/testing-strategy.md`, `docs/backend/testing/demo-guide.md`
+
 ## Complexity Tracking
 
 No constitution gate violations. Complexity tracking not required.

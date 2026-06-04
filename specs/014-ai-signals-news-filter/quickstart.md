@@ -22,7 +22,7 @@ psql "$DATABASE_URL" -f src/db/005_signals_news_pipeline.sql
 ## 4) Trigger local signal/news pipelines
 
 ```bash
-# expected dev-only commands/scripts after implementation
+# local demo entry points; production inference/crawlers use configured adapters
 python -m src.apps.services.kronos_signal_service --asset BTCUSDT --once
 python -m src.apps.services.news_summary_service --summary-type DAILY --once
 ```
@@ -56,6 +56,12 @@ python -m pytest src/apps/tests/test_signal_services.py -v
 python -m pytest src/apps/tests/test_signal_routes.py -v
 python -m pytest src/apps/tests/test_news_pipeline.py -v
 python -m pytest src/apps/tests/test_news_routes.py -v
+python -m pytest src/apps/tests/services/test_kronos_signal_service.py -v
+python -m pytest src/apps/tests/api/test_signal_routes.py -v
+
+cd src/web
+npm test -- --run src/features/dashboard/dashboard-api.test.ts src/features/dashboard/components/dashboard-chart-card.test.tsx src/features/dashboard/components/signal-explanation-panel.test.tsx src/features/dashboard/components/signal-order-dialog.test.tsx src/features/dashboard/components/morning-briefing-card.test.tsx
+npm run build
 ```
 
 ## 7) Frontend verification

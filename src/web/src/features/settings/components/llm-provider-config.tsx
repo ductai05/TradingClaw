@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type FormEvent } from "react"
 import { Brain, CircleAlert, FlaskConical, Save } from "lucide-react"
 
 import { GlassSurface } from "@/components/shared/glass-surface"
@@ -35,7 +35,8 @@ export function LLMProviderConfig({ onSave = saveLLMProviderCredential }: LLMPro
     setStatus(null)
   }
 
-  async function submitProviderConfig() {
+  async function submitProviderConfig(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault()
     setSaving(true)
     try {
       const result = await onSave({
@@ -77,6 +78,7 @@ export function LLMProviderConfig({ onSave = saveLLMProviderCredential }: LLMPro
         </Badge>
       </div>
 
+      <form className="grid gap-4" onSubmit={(event) => void submitProviderConfig(event)}>
       <div className="grid gap-4 md:grid-cols-2">
         <div className="grid gap-2">
           <Label htmlFor="llm-provider">Provider</Label>
@@ -168,7 +170,7 @@ export function LLMProviderConfig({ onSave = saveLLMProviderCredential }: LLMPro
       </p>
 
       <div className="flex flex-wrap gap-2">
-        <Button type="button" className="interactive-lift" disabled={!apiKey || saving} onClick={() => void submitProviderConfig()}>
+        <Button type="submit" className="interactive-lift" disabled={!apiKey || saving}>
           <Save className="h-4 w-4" aria-hidden="true" />
           {saving ? "Saving" : "Save / Update"}
         </Button>
@@ -177,6 +179,7 @@ export function LLMProviderConfig({ onSave = saveLLMProviderCredential }: LLMPro
           Test Connection
         </Button>
       </div>
+      </form>
     </GlassSurface>
   )
 }

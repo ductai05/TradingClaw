@@ -11,11 +11,9 @@ const notifyCredentialDeletedMock = vi.hoisted(() => vi.fn())
 const notifyCredentialFailedMock = vi.hoisted(() => vi.fn())
 const notifyCredentialRotatedMock = vi.hoisted(() => vi.fn())
 const notifyCredentialAddedMock = vi.hoisted(() => vi.fn())
-const notifyCredentialAddUnavailableMock = vi.hoisted(() => vi.fn())
 
 vi.mock("@/components/shared/toast-events", () => ({
   notifyCredentialAdded: notifyCredentialAddedMock,
-  notifyCredentialAddUnavailable: notifyCredentialAddUnavailableMock,
   notifyCredentialDeleted: notifyCredentialDeletedMock,
   notifyCredentialFailed: notifyCredentialFailedMock,
   notifyCredentialRotated: notifyCredentialRotatedMock,
@@ -47,7 +45,6 @@ describe("CredentialsSettingsTab", () => {
     notifyCredentialFailedMock.mockReset()
     notifyCredentialRotatedMock.mockReset()
     notifyCredentialAddedMock.mockReset()
-    notifyCredentialAddUnavailableMock.mockReset()
   })
 
   afterEach(() => {
@@ -135,7 +132,6 @@ describe("CredentialsSettingsTab", () => {
     await user.click(screen.getByRole("button", { name: /^add credential$/i }))
 
     await waitFor(() => expect(notifyCredentialAddedMock).toHaveBeenCalledTimes(1))
-    expect(notifyCredentialAddUnavailableMock).not.toHaveBeenCalled()
     expect(requests).toContain("put /credentials/binance_testnet")
     expect(payloads).toContainEqual({
       api_key: "testApiInput",

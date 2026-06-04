@@ -123,3 +123,39 @@ Interpretation:
 - No stale Spec Kit metadata.
 - No raw secrets or auth tokens introduced.
 - `LIVE_TRADING_ENABLED=false` remains the default.
+
+## Final Integration Verification Record
+
+Recorded on `tier2/integration` after merging `tier2/credential-flow`, `tier2/ui-redesign`, `tier2/reports-api`, and `tier2/llm-settings`.
+
+Validation commands run from `src/web`:
+
+- `npm run build`: passed TypeScript compilation and Vite production build.
+- `npm run lint`: passed with one pre-existing warning in `public/mockServiceWorker.js` for an unused eslint-disable directive.
+- `npm test -- --passWithNoTests`: passed 86 test files and 263 tests.
+- Focused checks run during integration: `credentials`, `tier2-ui-redesign`, `reports`, `llm`, `settings-page`, `App`, `bots alerts journal`, and `sidebar bottom-nav root-layout`.
+
+Browser verification:
+
+- Dev server command: `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort`.
+- Browser automation: Playwright CLI fallback, because no callable in-app Browser tool was exposed in this session.
+- Visual routes verified: `/bots`, `/alerts`, `/journal`, `/reports`, `/settings?tab=profile`, `/settings?tab=credentials`, `/settings?tab=llm`, `/settings?tab=notifications`, and `/settings?tab=appearance`.
+- Viewports captured: 360 px, 768 px, and 1440 px for every verified route.
+- Interaction screenshots captured: Add Credential dialog and AI / LLM save-state after entering mock provider key data.
+- Screenshot artifacts: 29 PNG files under `specs/015-tier2-integration/screenshots/`.
+- Visual verifier: `specs/015-tier2-integration/screenshots/visual-verify.cjs` includes mocked visual-only API responses and console secret checks.
+- Console secret check: no raw mock auth token, exchange key, exchange secret, or LLM provider key appeared in browser console output.
+- Layout overflow check: no overflow candidates were detected by the verifier at the final AI / LLM interaction state.
+
+Audit results:
+
+- No unresolved merge state remained after the four merge commits.
+- Stale Spec Kit pointer audit for `014-*/plan.md` in `AGENTS.md` returned no matches.
+- Stale branch-local UI guidance audit returned no matches after removing `notifyCredentialAddUnavailable`.
+- Secret audit matches were reviewed as placeholder documentation, DTO field names, or test fixtures. No real browser-exposed secret value was introduced.
+- `LIVE_TRADING_ENABLED=false` remained present in `.env` and backend documentation.
+
+Shared component decision:
+
+- `src/web/src/features/settings/components/llm-usage-log.tsx` now uses the shared `DataTable`.
+- `src/web/src/features/reports/components/signal-history-table.tsx` intentionally keeps local expandable row markup because the shared `DataTable` does not yet support detail rows for inline XAI explanations.

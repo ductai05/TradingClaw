@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react"
 import { History } from "lucide-react"
 
+import { DataTable, type DataTableColumn } from "@/components/shared/data-table"
 import { EmptyState } from "@/components/shared/empty-state"
 import { GlassSurface } from "@/components/shared/glass-surface"
 import { Button } from "@/components/ui/button"
@@ -11,6 +12,8 @@ import type { LLMUsageLogEntry } from "../llm-api"
 interface LLMUsageLogProps {
   entries: LLMUsageLogEntry[]
 }
+
+type LLMUsageLogRow = LLMUsageLogEntry & { id: string }
 
 function currency(value: number) {
   return new Intl.NumberFormat("en-US", { currency: "USD", style: "currency" }).format(value)
@@ -30,11 +33,48 @@ export function LLMUsageLog({ entries }: LLMUsageLogProps) {
         )
       : entries
 
-    return [...filtered].sort((a, b) => {
-      if (sortByCost) return b.costUsd - a.costUsd
-      return b.timestamp.localeCompare(a.timestamp)
-    })
+    return [...filtered]
+      .sort((a, b) => {
+        if (sortByCost) return b.costUsd - a.costUsd
+        return b.timestamp.localeCompare(a.timestamp)
+      })
+      .map((entry) => ({ ...entry, id: entry.requestId }))
   }, [entries, filter, sortByCost])
+
+  const columns: Array<DataTableColumn<LLMUsageLogRow>> = [
+    { key: "timestamp", header: "Timestamp", render: (entry) => <span className="whitespace-nowrap">{entry.timestamp}</span> },
+    { key: "model", header: "Model" },
+    { key: "agent", header: "Agent" },
+    {
+      align: "right",
+      key: "promptTokens",
+      header: "Prompt Tokens",
+      render: (entry) => <span className="tabular-nums">{entry.promptTokens.toLocaleString()}</span>,
+    },
+    {
+      align: "right",
+      key: "completionTokens",
+      header: "Completion Tokens",
+      render: (entry) => <span className="tabular-nums">{entry.completionTokens.toLocaleString()}</span>,
+    },
+    {
+      align: "right",
+      key: "totalTokens",
+      header: "Total Tokens",
+      render: (entry) => <span className="tabular-nums">{entry.totalTokens.toLocaleString()}</span>,
+    },
+    {
+      align: "right",
+      key: "costUsd",
+      header: "Cost",
+      render: (entry) => <span className="tabular-nums">{currency(entry.costUsd)}</span>,
+    },
+    {
+      key: "requestId",
+      header: "Request ID",
+      render: (entry) => <span className="font-mono text-xs">{entry.requestId}</span>,
+    },
+  ]
 
   return (
     <GlassSurface className="grid gap-4 p-4" variant="strong">
@@ -71,42 +111,7 @@ export function LLMUsageLog({ entries }: LLMUsageLogProps) {
           description="Usage rows will appear here after backend usage APIs are available."
         />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-white/10">
-          <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="bg-white/[0.04] text-xs uppercase text-muted-foreground">
-              <tr>
-                {[
-                  "Timestamp",
-                  "Model",
-                  "Agent",
-                  "Prompt Tokens",
-                  "Completion Tokens",
-                  "Total Tokens",
-                  "Cost",
-                  "Request ID",
-                ].map((column) => (
-                  <th key={column} className="px-3 py-2 font-medium" scope="col">
-                    {column}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {visibleEntries.map((entry) => (
-                <tr key={entry.requestId} className="border-t border-white/10">
-                  <td className="px-3 py-2 whitespace-nowrap">{entry.timestamp}</td>
-                  <td className="px-3 py-2">{entry.model}</td>
-                  <td className="px-3 py-2">{entry.agent}</td>
-                  <td className="px-3 py-2 tabular-nums">{entry.promptTokens.toLocaleString()}</td>
-                  <td className="px-3 py-2 tabular-nums">{entry.completionTokens.toLocaleString()}</td>
-                  <td className="px-3 py-2 tabular-nums">{entry.totalTokens.toLocaleString()}</td>
-                  <td className="px-3 py-2 tabular-nums">{currency(entry.costUsd)}</td>
-                  <td className="px-3 py-2 font-mono text-xs">{entry.requestId}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable ariaLabel="LLM usage log" columns={columns} rows={visibleEntries} />
       )}
     </GlassSurface>
   )

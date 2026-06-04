@@ -181,7 +181,7 @@ export default function Alerts() {
   const [page, setPage] = useState(1)
   const latestAlertId = useRef<string | null>(null)
   const { data, error, isError, isLoading, refetch } = useAlerts(limit)
-  const alerts = data?.alerts ?? []
+  const alerts = useMemo(() => data?.alerts ?? [], [data?.alerts])
 
   useEffect(() => {
     const newest = data?.alerts[0]
@@ -195,10 +195,6 @@ export default function Alerts() {
       notifyRealtimeAlert(summarizeAlert(newest))
     }
   }, [data])
-
-  useEffect(() => {
-    setPage(1)
-  }, [dateFilter, severityFilter, symbolFilter, typeFilter])
 
   const activeAlerts = useMemo(
     () => alerts.filter((alert) => !dismissedIds.has(alert.alert_id)),
@@ -221,11 +217,17 @@ export default function Alerts() {
   const safePage = Math.min(page, pageCount)
   const paginatedAlerts = filteredAlerts.slice((safePage - 1) * pageSize, safePage * pageSize)
 
+  function changeFilter(setFilter: (value: string) => void, value: string) {
+    setFilter(value)
+    setPage(1)
+  }
+
   function clearFilters() {
     setTypeFilter(allValue)
     setSeverityFilter(allValue)
     setSymbolFilter(allValue)
     setDateFilter(allValue)
+    setPage(1)
   }
 
   function acknowledgeVisible() {
@@ -273,7 +275,7 @@ export default function Alerts() {
               {
                 label: "Type",
                 value: typeFilter,
-                onChange: setTypeFilter,
+                onChange: (value) => changeFilter(setTypeFilter, value),
                 options: [
                   { label: "All types", value: allValue },
                   ...types.map((type) => ({ label: labelFromValue(type), value: type })),
@@ -282,7 +284,7 @@ export default function Alerts() {
               {
                 label: "Severity",
                 value: severityFilter,
-                onChange: setSeverityFilter,
+                onChange: (value) => changeFilter(setSeverityFilter, value),
                 options: [
                   { label: "All severities", value: allValue },
                   ...severities.map((severity) => ({ label: labelFromValue(severity), value: severity })),
@@ -291,7 +293,7 @@ export default function Alerts() {
               {
                 label: "Symbol",
                 value: symbolFilter,
-                onChange: setSymbolFilter,
+                onChange: (value) => changeFilter(setSymbolFilter, value),
                 options: [
                   { label: "All symbols", value: allValue },
                   ...symbols.map((symbol) => ({ label: symbol, value: symbol })),
@@ -300,7 +302,7 @@ export default function Alerts() {
               {
                 label: "Date",
                 value: dateFilter,
-                onChange: setDateFilter,
+                onChange: (value) => changeFilter(setDateFilter, value),
                 options: [
                   { label: "All dates", value: allValue },
                   ...dates.map((date) => ({ label: date, value: date })),

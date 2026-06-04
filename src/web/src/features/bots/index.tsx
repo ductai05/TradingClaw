@@ -44,9 +44,12 @@ export default function Bots() {
   const [search, setSearch] = useState("")
   const [viewMode, setViewMode] = useState<ViewMode>("grid")
 
-  const botList = bots ?? []
-  const strategies = uniqueOptions(botList.map((bot) => bot.simulation.simulation_type))
-  const symbols = uniqueOptions(botList.map((bot) => bot.symbol))
+  const botList = useMemo(() => bots ?? [], [bots])
+  const strategies = useMemo(
+    () => uniqueOptions(botList.map((bot) => bot.simulation.simulation_type)),
+    [botList],
+  )
+  const symbols = useMemo(() => uniqueOptions(botList.map((bot) => bot.symbol)), [botList])
   const filteredBots = useMemo(
     () =>
       botList.filter((bot) => {

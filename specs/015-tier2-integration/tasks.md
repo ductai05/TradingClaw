@@ -75,18 +75,18 @@
 
 ### Tests for User Story 1
 
-- [ ] T042 [P] [US1] Add or update final tab set tests in `src/web/src/features/settings/settings-page.test.tsx`
-- [ ] T043 [P] [US1] Add or update route tests for `/settings`, `/settings?tab=llm`, `/settings?tab=unknown`, and `/profile` in `src/web/src/App.test.tsx`
-- [ ] T044 [P] [US1] Add or update accessibility assertions for Settings active tab state in `src/web/src/features/settings/settings-page.test.tsx`
+- [X] T042 [P] [US1] Add or update final tab set tests in `src/web/src/features/settings/settings-page.test.tsx`
+- [X] T043 [P] [US1] Add or update route tests for `/settings`, `/settings?tab=llm`, `/settings?tab=unknown`, and `/profile` in `src/web/src/App.test.tsx`
+- [X] T044 [P] [US1] Add or update accessibility assertions for Settings active tab state in `src/web/src/features/settings/settings-page.test.tsx`
 
 ### Implementation for User Story 1
 
-- [ ] T045 [US1] Keep UI Redesign `tabFromSearch` fallback and query-param replacement in `src/web/src/features/settings/settings-page.tsx`
-- [ ] T046 [US1] Add `llm` to the final Settings tab union and tab list in `src/web/src/features/settings/settings-page.tsx`
-- [ ] T047 [US1] Import and render `LLMSettingsTab` in `src/web/src/features/settings/settings-page.tsx`
-- [ ] T048 [US1] Preserve responsive Settings tab rail and `aria-current` active-state behavior in `src/web/src/features/settings/settings-page.tsx`
-- [ ] T049 [US1] Remove branch-local assertions that AI or LLM tabs are absent from `src/web/src/features/settings/settings-page.test.tsx`
-- [ ] T050 [US1] Run `npm test -- settings-page -- --passWithNoTests` from `src/web`
+- [X] T045 [US1] Keep UI Redesign `tabFromSearch` fallback and query-param replacement in `src/web/src/features/settings/settings-page.tsx`
+- [X] T046 [US1] Add `llm` to the final Settings tab union and tab list in `src/web/src/features/settings/settings-page.tsx`
+- [X] T047 [US1] Import and render `LLMSettingsTab` in `src/web/src/features/settings/settings-page.tsx`
+- [X] T048 [US1] Preserve responsive Settings tab rail and `aria-current` active-state behavior in `src/web/src/features/settings/settings-page.tsx`
+- [X] T049 [US1] Remove branch-local assertions that AI or LLM tabs are absent from `src/web/src/features/settings/settings-page.test.tsx`
+- [X] T050 [US1] Run `npm test -- settings-page -- --passWithNoTests` from `src/web`
 
 **Checkpoint**: User Story 1 is independently functional and Settings exposes the final integrated tab set.
 
@@ -100,25 +100,25 @@
 
 ### Tests for User Story 2
 
-- [ ] T051 [P] [US2] Add or update credential add dialog tests in `src/web/src/features/settings/components/add-credential-dialog.test.tsx`
-- [ ] T052 [P] [US2] Add or update credential management tests for add, rotate, delete, loading, retry, and masked metadata in `src/web/src/features/settings/components/credential-management.test.tsx`
-- [ ] T053 [P] [US2] Add or update Credentials tab integration tests in `src/web/src/features/settings/components/credentials-settings-tab.test.tsx`
-- [ ] T054 [P] [US2] Add or update LLM provider config secret hygiene tests in `src/web/src/features/settings/components/llm-provider-config.test.tsx`
-- [ ] T055 [P] [US2] Add or update LLM settings tab tests in `src/web/src/features/settings/components/llm-settings-tab.test.tsx`
-- [ ] T056 [P] [US2] Add or update LLM API shared-client tests in `src/web/src/features/settings/llm-api.test.ts`
+- [X] T051 [P] [US2] Add or update credential add dialog tests in `src/web/src/features/settings/components/add-credential-dialog.test.tsx`
+- [X] T052 [P] [US2] Add or update credential management tests for add, rotate, delete, loading, retry, and masked metadata in `src/web/src/features/settings/components/credential-management.test.tsx`
+- [X] T053 [P] [US2] Add or update Credentials tab integration tests in `src/web/src/features/settings/components/credentials-settings-tab.test.tsx`
+- [X] T054 [P] [US2] Add or update LLM provider config secret hygiene tests in `src/web/src/features/settings/components/llm-provider-config.test.tsx`
+- [X] T055 [P] [US2] Add or update LLM settings tab tests in `src/web/src/features/settings/components/llm-settings-tab.test.tsx`
+- [X] T056 [P] [US2] Add or update LLM API shared-client tests in `src/web/src/features/settings/llm-api.test.ts`
 
 ### Implementation for User Story 2
 
-- [ ] T057 [US2] Ensure Add Credential opens a dialog and supports Binance and Binance Testnet in `src/web/src/features/settings/components/add-credential-dialog.tsx`
-- [ ] T058 [US2] Ensure Credentials tab passes add, rotate, delete, retry, operation error, and loading props correctly in `src/web/src/features/settings/components/credentials-settings-tab.tsx`
-- [ ] T059 [US2] Ensure credential mutations include add and rotate operation semantics in `src/web/src/features/settings/use-credentials.ts`
-- [ ] T060 [US2] Ensure credential toast events remain masked and non-secret-bearing in `src/web/src/components/shared/toast-events.tsx`
-- [ ] T061 [US2] Ensure LLM provider key input uses password semantics and clears raw input after save attempts in `src/web/src/features/settings/components/llm-provider-config.tsx`
-- [ ] T062 [US2] Ensure unsupported LLM provider persistence shows explicit backend-gap, mock, or error state in `src/web/src/features/settings/llm-api.ts`
-- [ ] T063 [US2] Ensure LLM usage dashboard, limits, and log expose empty or mock states without polling in `src/web/src/features/settings/components/llm-settings-tab.tsx`
-- [ ] T064 [US2] Run `npm test -- credentials -- --passWithNoTests` from `src/web`
-- [ ] T065 [US2] Run `npm test -- llm -- --passWithNoTests` from `src/web`
-- [ ] T066 [US2] Audit source for raw credential or provider secret exposure with `rg -n "sk_live|sk-[A-Za-z0-9]|SUPABASE_SERVICE|JWT_SECRET|FERNET|api[_-]?key.*[=:]" src/web/src docs specs` from `D:\Y3S2\[SE4AI]_TradingClaw`
+- [X] T057 [US2] Ensure Add Credential opens a dialog and supports Binance and Binance Testnet in `src/web/src/features/settings/components/add-credential-dialog.tsx`
+- [X] T058 [US2] Ensure Credentials tab passes add, rotate, delete, retry, operation error, and loading props correctly in `src/web/src/features/settings/components/credentials-settings-tab.tsx`
+- [X] T059 [US2] Ensure credential mutations include add and rotate operation semantics in `src/web/src/features/settings/use-credentials.ts`
+- [X] T060 [US2] Ensure credential toast events remain masked and non-secret-bearing in `src/web/src/components/shared/toast-events.tsx`
+- [X] T061 [US2] Ensure LLM provider key input uses password semantics and clears raw input after save attempts in `src/web/src/features/settings/components/llm-provider-config.tsx`
+- [X] T062 [US2] Ensure unsupported LLM provider persistence shows explicit backend-gap, mock, or error state in `src/web/src/features/settings/llm-api.ts`
+- [X] T063 [US2] Ensure LLM usage dashboard, limits, and log expose empty or mock states without polling in `src/web/src/features/settings/components/llm-settings-tab.tsx`
+- [X] T064 [US2] Run `npm test -- credentials -- --passWithNoTests` from `src/web`
+- [X] T065 [US2] Run `npm test -- llm -- --passWithNoTests` from `src/web`
+- [X] T066 [US2] Audit source for raw credential or provider secret exposure with `rg -n "sk_live|sk-[A-Za-z0-9]|SUPABASE_SERVICE|JWT_SECRET|FERNET|api[_-]?key.*[=:]" src/web/src docs specs` from `D:\Y3S2\[SE4AI]_TradingClaw`
 
 **Checkpoint**: User Story 2 is independently functional and secret hygiene checks are complete.
 
@@ -132,21 +132,21 @@
 
 ### Tests for User Story 3
 
-- [ ] T067 [P] [US3] Add or update protected route exposure tests in `src/web/src/App.test.tsx`
-- [ ] T068 [P] [US3] Add or update sidebar navigation tests for Tier 2 routes in `src/web/src/layouts/sidebar.test.tsx`
-- [ ] T069 [P] [US3] Add or update bottom navigation tests for mobile route links in `src/web/src/components/shared/bottom-nav.test.tsx`
-- [ ] T070 [P] [US3] Add or update Reports route data-state tests in `src/web/src/features/reports/reports-page.test.tsx`
+- [X] T067 [P] [US3] Add or update protected route exposure tests in `src/web/src/App.test.tsx`
+- [X] T068 [P] [US3] Add or update sidebar navigation tests for Tier 2 routes in `src/web/src/layouts/sidebar.test.tsx`
+- [X] T069 [P] [US3] Add or update bottom navigation tests for mobile route links in `src/web/src/components/shared/bottom-nav.test.tsx`
+- [X] T070 [P] [US3] Add or update Reports route data-state tests in `src/web/src/features/reports/reports-page.test.tsx`
 
 ### Implementation for User Story 3
 
-- [ ] T071 [US3] Verify `/bots`, `/alerts`, `/journal`, `/reports`, `/settings`, and `/profile` route definitions in `src/web/src/app-routes.tsx`
-- [ ] T072 [US3] Verify sidebar route links remain intact in `src/web/src/layouts/sidebar.tsx`
-- [ ] T073 [US3] Verify bottom navigation remains stable and does not overflow in `src/web/src/components/shared/bottom-nav.tsx`
-- [ ] T074 [US3] Preserve Reports explicit real, mock, loading, empty, unauthorized, malformed, and error states in `src/web/src/features/reports/index.tsx`
-- [ ] T075 [US3] Preserve Reports period selector options in `src/web/src/features/reports/components/period-selector.tsx`
-- [ ] T076 [US3] Preserve Reports shared API client usage in `src/web/src/features/reports/api/reports-api.ts`
-- [ ] T077 [US3] Run `npm test -- reports -- --passWithNoTests` from `src/web`
-- [ ] T078 [US3] Run route-focused Vitest checks with `npm test -- App -- --passWithNoTests` from `src/web`
+- [X] T071 [US3] Verify `/bots`, `/alerts`, `/journal`, `/reports`, `/settings`, and `/profile` route definitions in `src/web/src/app-routes.tsx`
+- [X] T072 [US3] Verify sidebar route links remain intact in `src/web/src/layouts/sidebar.tsx`
+- [X] T073 [US3] Verify bottom navigation remains stable and does not overflow in `src/web/src/components/shared/bottom-nav.tsx`
+- [X] T074 [US3] Preserve Reports explicit real, mock, loading, empty, unauthorized, malformed, and error states in `src/web/src/features/reports/index.tsx`
+- [X] T075 [US3] Preserve Reports period selector options in `src/web/src/features/reports/components/period-selector.tsx`
+- [X] T076 [US3] Preserve Reports shared API client usage in `src/web/src/features/reports/api/reports-api.ts`
+- [X] T077 [US3] Run `npm test -- reports -- --passWithNoTests` from `src/web`
+- [X] T078 [US3] Run route-focused Vitest checks with `npm test -- App -- --passWithNoTests` from `src/web`
 
 **Checkpoint**: User Story 3 is independently functional and all Tier 2 route exposure is verified.
 
@@ -160,22 +160,22 @@
 
 ### Tests for User Story 4
 
-- [ ] T079 [P] [US4] Add or update shared component tests in `src/web/src/components/shared/tier2-ui-redesign.test.tsx`
-- [ ] T080 [P] [US4] Add or update Bots layout tests in `src/web/src/features/bots/bots-page.test.tsx`
-- [ ] T081 [P] [US4] Add or update Alerts layout tests in `src/web/src/features/alerts/alerts-page.test.tsx`
-- [ ] T082 [P] [US4] Add or update Journal layout and local storage tests in `src/web/src/features/journal/journal-page.test.tsx` and `src/web/src/features/journal/journal-storage.test.ts`
-- [ ] T083 [P] [US4] Add or update root layout tests for shell stability in `src/web/src/layouts/root-layout.test.tsx`
+- [X] T079 [P] [US4] Add or update shared component tests in `src/web/src/components/shared/tier2-ui-redesign.test.tsx`
+- [X] T080 [P] [US4] Add or update Bots layout tests in `src/web/src/features/bots/bots-page.test.tsx`
+- [X] T081 [P] [US4] Add or update Alerts layout tests in `src/web/src/features/alerts/alerts-page.test.tsx`
+- [X] T082 [P] [US4] Add or update Journal layout and local storage tests in `src/web/src/features/journal/journal-page.test.tsx` and `src/web/src/features/journal/journal-storage.test.ts`
+- [X] T083 [P] [US4] Add or update root layout tests for shell stability in `src/web/src/layouts/root-layout.test.tsx`
 
 ### Implementation for User Story 4
 
-- [ ] T084 [US4] Prefer shared `DataTable` for Reports signal history where behavior fits in `src/web/src/features/reports/components/signal-history-table.tsx`
-- [ ] T085 [US4] Prefer shared `DataTable` for LLM usage log where behavior fits in `src/web/src/features/settings/components/llm-usage-log.tsx`
-- [ ] T086 [US4] Document any local table exception in `specs/015-tier2-integration/plan.md`
-- [ ] T087 [US4] Preserve root app shell outlet and overflow behavior in `src/web/src/layouts/root-layout.tsx`
-- [ ] T088 [US4] Preserve shared visual tokens and responsive layout behavior in `src/web/src/index.css`
-- [ ] T089 [US4] Remove or retain stale Vite demo styles only after confirming usage in `src/web/src/App.css`
-- [ ] T090 [US4] Consolidate implemented and missing Tier 2 component statuses in `docs/design/ui-layout.md`
-- [ ] T091 [US4] Run shared UI Vitest checks with `npm test -- tier2-ui-redesign -- --passWithNoTests` from `src/web`
+- [X] T084 [US4] Prefer shared `DataTable` for Reports signal history where behavior fits in `src/web/src/features/reports/components/signal-history-table.tsx`
+- [X] T085 [US4] Prefer shared `DataTable` for LLM usage log where behavior fits in `src/web/src/features/settings/components/llm-usage-log.tsx`
+- [X] T086 [US4] Document any local table exception in `specs/015-tier2-integration/plan.md`
+- [X] T087 [US4] Preserve root app shell outlet and overflow behavior in `src/web/src/layouts/root-layout.tsx`
+- [X] T088 [US4] Preserve shared visual tokens and responsive layout behavior in `src/web/src/index.css`
+- [X] T089 [US4] Remove or retain stale Vite demo styles only after confirming usage in `src/web/src/App.css`
+- [X] T090 [US4] Consolidate implemented and missing Tier 2 component statuses in `docs/design/ui-layout.md`
+- [X] T091 [US4] Run shared UI Vitest checks with `npm test -- tier2-ui-redesign -- --passWithNoTests` from `src/web`
 
 **Checkpoint**: User Story 4 is independently functional and shared component integration is documented.
 
@@ -185,26 +185,26 @@
 
 **Purpose**: Compile, lint, test, launch, and visually verify the fully integrated application.
 
-- [ ] T092 Run `npm run build` from `src/web` to compile TypeScript with `tsc -b` and build Vite output
-- [ ] T093 Fix TypeScript errors reported by `npm run build` in the referenced files under `src/web/src`
-- [ ] T094 Re-run `npm run build` from `src/web` until TypeScript compilation and Vite build pass
-- [ ] T095 Run `npm run lint` from `src/web` to perform ESLint checks
-- [ ] T096 Fix linting errors reported by `npm run lint` in the referenced files under `src/web/src`
-- [ ] T097 Re-run `npm run lint` from `src/web` until ESLint passes
-- [ ] T098 Run full Jest-style Vitest suite with `npm test -- --passWithNoTests` from `src/web`
-- [ ] T099 Fix failing Jest-style Vitest tests in the referenced test or source files under `src/web/src`
-- [ ] T100 Re-run `npm test -- --passWithNoTests` from `src/web` until the full Vitest suite passes
-- [ ] T101 Launch the frontend dev server with `npm run dev -- --host 127.0.0.1` from `src/web`
-- [ ] T102 Verify `/bots`, `/alerts`, `/journal`, `/reports`, `/settings`, `/settings?tab=credentials`, and `/settings?tab=llm` in the browser against `src/web/src/app-routes.tsx`
-- [ ] T103 Capture visual verification screenshots for Bots, Alerts, Journal, Reports, Settings Profile, Settings Credentials, Settings AI / LLM, Settings Notifications, and Settings Appearance under `specs/015-tier2-integration/`
-- [ ] T104 Verify 360 px, 768 px, and desktop widths for horizontal scrolling and overlapping controls in `src/web/src/layouts/root-layout.tsx`, `src/web/src/index.css`, and relevant feature pages
-- [ ] T105 Inspect browser console during credential and LLM interactions and confirm no raw secrets or auth tokens are logged from `src/web/src/features/settings`
-- [ ] T106 Run stale branch-local guidance and hardcoded browser config audit with `rg -n "notifyCredentialAddUnavailable|AI / LLM.*absent|LLM.*absent|Add Credential still uses the existing unavailable-flow toast|supabaseUrl|apiUrl|wsUrl|VITE_.*=.*http" src/web/src docs/design/ui-layout.md` from `D:\Y3S2\[SE4AI]_TradingClaw`
-- [ ] T107 Run stale Spec Kit pointer audit with `rg -n "014-(credential-flow|tier2-ui-redesign|reports-api|llm-settings)/plan\\.md" AGENTS.md` from `D:\Y3S2\[SE4AI]_TradingClaw`
-- [ ] T108 Confirm no new backend application code or database scripts were introduced outside allowed roots with `git diff --name-only develop...HEAD` from `D:\Y3S2\[SE4AI]_TradingClaw`
-- [ ] T109 Confirm `LIVE_TRADING_ENABLED=false` remains unchanged in `.env` and relevant config or docs under `D:\Y3S2\[SE4AI]_TradingClaw`
-- [ ] T110 Update completion notes and final merge inventory status in `specs/015-tier2-integration/quickstart.md` with commands run, screenshots captured, unresolved-conflict status, and any documented shared component exceptions
-- [ ] T111 Run final `git status --short` from `D:\Y3S2\[SE4AI]_TradingClaw` and confirm only intentional integration changes remain
+- [X] T092 Run `npm run build` from `src/web` to compile TypeScript with `tsc -b` and build Vite output
+- [X] T093 Fix TypeScript errors reported by `npm run build` in the referenced files under `src/web/src`
+- [X] T094 Re-run `npm run build` from `src/web` until TypeScript compilation and Vite build pass
+- [X] T095 Run `npm run lint` from `src/web` to perform ESLint checks
+- [X] T096 Fix linting errors reported by `npm run lint` in the referenced files under `src/web/src`
+- [X] T097 Re-run `npm run lint` from `src/web` until ESLint passes
+- [X] T098 Run full Jest-style Vitest suite with `npm test -- --passWithNoTests` from `src/web`
+- [X] T099 Fix failing Jest-style Vitest tests in the referenced test or source files under `src/web/src`
+- [X] T100 Re-run `npm test -- --passWithNoTests` from `src/web` until the full Vitest suite passes
+- [X] T101 Launch the frontend dev server with `npm run dev -- --host 127.0.0.1` from `src/web`
+- [X] T102 Verify `/bots`, `/alerts`, `/journal`, `/reports`, `/settings`, `/settings?tab=credentials`, and `/settings?tab=llm` in the browser against `src/web/src/app-routes.tsx`
+- [X] T103 Capture visual verification screenshots for Bots, Alerts, Journal, Reports, Settings Profile, Settings Credentials, Settings AI / LLM, Settings Notifications, and Settings Appearance under `specs/015-tier2-integration/`
+- [X] T104 Verify 360 px, 768 px, and desktop widths for horizontal scrolling and overlapping controls in `src/web/src/layouts/root-layout.tsx`, `src/web/src/index.css`, and relevant feature pages
+- [X] T105 Inspect browser console during credential and LLM interactions and confirm no raw secrets or auth tokens are logged from `src/web/src/features/settings`
+- [X] T106 Run stale branch-local guidance and hardcoded browser config audit with `rg -n "notifyCredentialAddUnavailable|AI / LLM.*absent|LLM.*absent|Add Credential still uses the existing unavailable-flow toast|supabaseUrl|apiUrl|wsUrl|VITE_.*=.*http" src/web/src docs/design/ui-layout.md` from `D:\Y3S2\[SE4AI]_TradingClaw`
+- [X] T107 Run stale Spec Kit pointer audit with `rg -n "014-(credential-flow|tier2-ui-redesign|reports-api|llm-settings)/plan\\.md" AGENTS.md` from `D:\Y3S2\[SE4AI]_TradingClaw`
+- [X] T108 Confirm no new backend application code or database scripts were introduced outside allowed roots with `git diff --name-only develop...HEAD` from `D:\Y3S2\[SE4AI]_TradingClaw`
+- [X] T109 Confirm `LIVE_TRADING_ENABLED=false` remains unchanged in `.env` and relevant config or docs under `D:\Y3S2\[SE4AI]_TradingClaw`
+- [X] T110 Update completion notes and final merge inventory status in `specs/015-tier2-integration/quickstart.md` with commands run, screenshots captured, unresolved-conflict status, and any documented shared component exceptions
+- [X] T111 Run final `git status --short` from `D:\Y3S2\[SE4AI]_TradingClaw` and confirm only intentional integration changes remain
 
 ---
 

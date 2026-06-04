@@ -33,8 +33,13 @@ export function useRotateCredential() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ operation: _operation, ...input }: CredentialMutationInput) =>
-      rotateCredential(input),
+    mutationFn: (input: CredentialMutationInput) =>
+      rotateCredential({
+        apiKey: input.apiKey,
+        exchangeName: input.exchangeName,
+        keyLabel: input.keyLabel,
+        secretKey: input.secretKey,
+      }),
     onError: (error, input) => {
       notifyCredentialFailed(
         input.operation ?? "rotate",

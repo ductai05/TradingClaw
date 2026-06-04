@@ -181,6 +181,11 @@ Expected integration checkpoints:
 | `src/web/src/features/settings/llm-api.ts` | Shared client and credential boundary | Confirm calls use the shared API client and show explicit unsupported provider states when backend rejects non-exchange provider names. |
 | `src/web/src/features/settings/components/llm-provider-config.tsx` | Secret handling | Password field only, no full provider key display, clear raw input after save or failed-save handling. |
 
+Shared component decision:
+
+- `src/web/src/features/reports/components/signal-history-table.tsx` keeps local expandable row markup because it renders inline XAI explanation panels beneath selected rows. The current shared `DataTable` supports static cells and row click handling but does not provide an expanded detail-row slot.
+- `src/web/src/features/settings/components/llm-usage-log.tsx` uses the shared `DataTable` because its filter and sort controls are outside the table and its rows are static token and cost metadata.
+
 Expected non-conflicting additions:
 
 - `src/web/src/features/settings/components/llm-provider-config.tsx`

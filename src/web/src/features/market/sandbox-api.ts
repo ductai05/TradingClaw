@@ -14,8 +14,8 @@ export async function fetchSandboxBalances(): Promise<SandboxBalance[]> {
     ]
   }
 
-  const response = await apiClient.get<SandboxBalance[]>(API_ENDPOINTS.sandboxBalances)
-  return response.data
+  const response = await apiClient.get<{ balances: SandboxBalance[] }>(API_ENDPOINTS.sandboxBalances)
+  return response.data.balances
 }
 
 export async function placeSandboxOrder(order: SandboxOrderRequest): Promise<SandboxOrderResult> {

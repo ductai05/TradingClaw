@@ -7,6 +7,10 @@ export const API_ENDPOINTS = {
   tutorExplain: "/tutor/explain",
   sandboxBalances: "/balances",
   sandboxOrders: "/orders",
+  signals: "/signals",
+  signalExplanation: (signalId: string) => `/signals/${signalId}/explanation`,
+  signalOrderPreview: (signalId: string) => `/signals/${signalId}/order-preview`,
+  latestNewsSummary: "/news/summaries/latest",
 } as const
 
 export type ExchangeConnectionStatus = "connected" | "disconnected" | "error" | "pending"

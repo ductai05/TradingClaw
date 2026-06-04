@@ -60,6 +60,16 @@ class Settings(BaseSettings):
     LLM_DEFAULT_INPUT_COST_PER_1M: str = "0"
     LLM_DEFAULT_OUTPUT_COST_PER_1M: str = "0"
 
+    # ── AI Signals & News Pipeline ───────────────────────────────────
+    KRONOS_MODEL_VARIANT: str = "Kronos-Tokenizer-base"
+    KRONOS_SIGNAL_MIN_CONFIDENCE: str = "0.55"
+    KRONOS_SIGNAL_THRESHOLD_PCT: str = "0.01"
+    NEWS_DAILY_CRON_HOUR: int = 6
+    NEWS_DAILY_CRON_MINUTE: int = 0
+    NEWS_SPIKE_SENTIMENT_DELTA: str = "0.65"
+    NEWS_CRAWL_MAX_ITEMS_PER_SOURCE: int = 50
+    AI_DEMO_DATA_ENABLED: bool = True
+
     # ── Helpers ──────────────────────────────────────────────────────
     @property
     def cors_origin_list(self) -> list[str]:

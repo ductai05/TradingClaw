@@ -1,16 +1,24 @@
 import { useEffect, useRef } from "react"
 import { Link } from "react-router-dom"
+import { useQuery } from "@tanstack/react-query"
 import { createChart, ColorType, type IChartApi, CandlestickSeries, HistogramSeries, type Time } from "lightweight-charts"
 import { ArrowRight, BarChart2 } from "lucide-react"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { DASHBOARD_MOCK_CANDLES } from "../dashboard-mock-candles"
 import { useTheme } from "@/hooks/use-theme"
+import { getSignals } from "../signals-api"
 
 export function DashboardChartCard() {
   const chartContainerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const { theme } = useTheme()
+  const signals = useQuery({
+    queryKey: ["dashboard", "signals", "BTCUSDT", 5],
+    queryFn: () => getSignals("BTCUSDT", 5),
+    retry: false,
+    staleTime: 30_000,
+  })
 
   useEffect(() => {
     if (!chartContainerRef.current) return
@@ -118,6 +126,28 @@ export function DashboardChartCard() {
         </Link>
       </CardHeader>
       <CardContent className="flex-1 min-h-[250px] p-0 px-1 pb-1">
+        <div className="flex min-h-8 items-center gap-2 px-3 pb-2 text-xs">
+          {signals.isLoading ? (
+            <span className="text-muted-foreground">Loading AI signals...</span>
+          ) : signals.isError ? (
+            <button type="button" className="text-destructive underline-offset-4 hover:underline" onClick={() => void signals.refetch()}>
+              Signal markers unavailable. Retry
+            </button>
+          ) : signals.data?.items.length ? (
+            signals.data.items.slice(0, 3).map((signal) => (
+              <span
+                key={signal.id}
+                className={signal.direction === "BUY"
+                  ? "rounded border border-emerald-500/30 bg-emerald-500/15 px-2 py-1 font-medium text-emerald-600"
+                  : "rounded border border-rose-500/30 bg-rose-500/15 px-2 py-1 font-medium text-rose-600"}
+              >
+                {signal.direction} {Math.round(Number(signal.confidence_score) * 100)}%
+              </span>
+            ))
+          ) : (
+            <span className="text-muted-foreground">No active AI signals</span>
+          )}
+        </div>
         <div ref={chartContainerRef} className="w-full h-full min-h-[250px]" />
       </CardContent>
     </Card>

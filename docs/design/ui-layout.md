@@ -758,16 +758,47 @@ const gridCols = {
 - [x] ErrorState
 - [x] LoadingSpinner
 - [x] GlassSurface
+- [x] FilterBar
+- [x] DataTable
+- [x] StatusBadge
+- [x] ViewModeToggle
+- [x] CardSkeleton
+- [x] AddCredentialDialog
+- [x] CredentialManagement
+- [x] CredentialConfirmDialog
+- [x] LLMProviderConfig: AI / LLM Settings provider picker, password key input, model selector, temperature slider, max tokens, safe unsupported credential gap state
+- [x] LLMUsageLimits: AI / LLM Settings limit window, USD budget, soft and hard thresholds, unlimited mode, current summary
+- [x] LLMUsageDashboard: AI / LLM Settings mock usage cards, manual refresh, green/yellow/red utilization bar
+- [x] LLMUsageLog: AI / LLM Settings local merge-compatible usage table with filter and empty state
+
+#### Tier 2 UI Redesign Page Updates
+- [x] Bots: status, strategy, symbol, and search filters with grid/list view modes.
+- [x] Alerts: severity, type, symbol, and date filters with counts, bulk actions, and pagination.
+- [x] Journal: local entry form, marked-date sidebar, searchable entries, and AI Tutor feedback panels.
+- [x] Settings: Profile, API Credentials, AI / LLM, Notifications, and Appearance tab polish, with credential creation supplied by the integrated Credential Flow.
+
+#### Reports API Integration Notes
+- Reports uses feature-local real data hooks under `src/web/src/features/reports/api/` for OHLCV candles, monitor alerts, bot simulations, and sentiment placeholder state.
+- The Reports period selector supports This Week, Last Week, This Month, and Custom, with the selected period driving the candle query settings and visible period context.
+- Reports panels render loading skeletons for chart and table surfaces while API requests are pending.
+- Reports panels render empty states for no candles, no monitor alerts, no bot simulations, and no real sentiment API.
+- `VITE_USE_MOCK_DATA=true` enables the Reports demo fallback from `reports-mock-data.ts`; real-mode API failures are shown as panel states instead of silently substituting demo data.
 
 ### B. Missing Components
-- [ ] FilterBar
-- [ ] DataTable
 - [ ] Panel (resizable)
-- [ ] Calendar
+- [ ] Calendar reusable component
 - [ ] RichTextEditor
 - [ ] Chart components
-- [ ] Wizard
+- [ ] Wizard reusable component
 - [ ] Timeline
+
+#### Reports API Follow-up Notes
+- A reusable calendar component is still missing for future custom date-range input; the current Reports Custom period uses a deterministic default range.
+- A real sentiment API remains unavailable; the Reports sentiment panel intentionally shows an empty state in real data mode.
+
+#### AI / LLM Settings Follow-up Notes
+- [ ] Real LLM credential persistence for OpenAI, Anthropic, Google AI, Groq, and Ollama - backend credential validation currently accepts only `binance` and `binance_testnet`
+- [ ] Real LLM usage read API - AI / LLM Settings currently uses mock or empty data pending a backend reader for `llm_token_logs`
 
 ### C. References
 - TailwindCSS documentation

@@ -1,19 +1,25 @@
 export interface JournalAttachment {
-  type: 'bot' | 'alert' | 'report' | 'signal'
-  label: string
   data: Record<string, unknown>
+  label: string
   timestamp: string
+  type: "bot" | "alert" | "report" | "signal"
 }
 
 export interface JournalEntry {
-  id: string
-  title: string
-  date: string
-  notes: string
-  emotion: 'confident' | 'fearful' | 'greedy' | 'neutral' | 'frustrated'
-  outcome: 'profit' | 'loss' | 'breakeven' | 'pending'
-  attachments: JournalAttachment[]
   aiCoaching: string | null
+  attachments: JournalAttachment[]
   createdAt: string
+  date: string
+  emotion: "confident" | "fearful" | "greedy" | "neutral" | "frustrated"
+  entryPrice: number | null
+  exitPrice: number | null
+  id: string
+  notes: string
+  outcome: "profit" | "loss" | "breakeven" | "pending"
+  pnl: number | null
+  symbol: string
+  tags: string[]
+  title: string
+  tradeType: "long" | "short" | "note"
   updatedAt: string
 }

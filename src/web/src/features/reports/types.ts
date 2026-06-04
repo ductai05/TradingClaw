@@ -29,4 +29,24 @@ export interface SignalRecord {
   confidence: number
   model: string
   explanation: string
+  status?: string
+}
+
+export type ReportPeriodValue = "this-week" | "last-week" | "this-month" | "custom"
+
+export interface ReportPeriod {
+  value: ReportPeriodValue
+  label: string
+  rangeLabel: string
+  interval: string
+  limit: number
+}
+
+export interface ReportPanelProps<T> {
+  data: T[]
+  error?: unknown
+  isLoading?: boolean
+  isMock?: boolean
+  onRetry?: () => void
+  periodLabel?: string
 }

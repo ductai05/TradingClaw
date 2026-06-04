@@ -107,18 +107,22 @@ export function notifyCredentialRotated() {
   notifySuccess("Credential rotated", "The exchange credential was refreshed.")
 }
 
+export function notifyCredentialAdded() {
+  notifySuccess("Credential saved", "The exchange credential was added.")
+}
+
 export function notifyCredentialDeleted() {
   notifySuccess("Credential deleted", "The exchange credential was removed.")
 }
 
-export function notifyCredentialAddUnavailable() {
-  notifyInfo("Add credential", "Credential creation is not available in this flow yet.")
-}
-
-export function notifyCredentialFailed(operation: "delete" | "rotate", error: Error) {
+export function notifyCredentialFailed(operation: "add" | "delete" | "rotate", error: Error) {
   const status = statusFromError(error)
   const title =
-    operation === "rotate" ? "Credential rotation failed" : "Credential deletion failed"
+    operation === "add"
+      ? "Credential save failed"
+      : operation === "rotate"
+        ? "Credential rotation failed"
+        : "Credential deletion failed"
 
   if (status === "validation-error") {
     notifyWarning(title, "The backend rejected the credential request.")

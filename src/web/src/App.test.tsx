@@ -145,11 +145,21 @@ describe("app routes", () => {
     expect(screen.queryByText("root shell")).toBeNull()
   })
 
-  it("renders protected app routes for authenticated users", async () => {
-    renderRoute("/market", true)
+  it.each([
+    ["/market", "market route"],
+    ["/bots", "bots route"],
+    ["/alerts", "alerts route"],
+    ["/journal", "journal route"],
+    ["/reports", "reports route"],
+    ["/settings", "settings route"],
+    ["/settings?tab=credentials", "settings route"],
+    ["/settings?tab=llm", "settings route"],
+    ["/settings?tab=unknown", "settings route"],
+  ])("renders protected app route %s for authenticated users", async (path, routeText) => {
+    renderRoute(path, true)
 
     expect(await screen.findByText("root shell")).toBeDefined()
-    expect(await screen.findByText("market route")).toBeDefined()
+    expect(await screen.findByText(routeText)).toBeDefined()
   })
 
   it("redirects /profile to the protected settings profile tab", async () => {

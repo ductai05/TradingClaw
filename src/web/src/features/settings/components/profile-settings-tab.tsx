@@ -1,3 +1,6 @@
+import { ShieldCheck, UserCircle } from "lucide-react"
+
+import { GlassSurface } from "@/components/shared/glass-surface"
 import { ProtectedWorkflowState } from "@/components/shared/protected-workflow-state"
 import { FormSkeleton } from "@/components/shared/skeletons"
 import type { ProfileFormValues } from "@/features/settings/types"
@@ -64,14 +67,45 @@ export function ProfileSettingsTab() {
   }
 
   return (
-    <ProfileForm
-      key={profileQuery.data.updatedAt ?? profileQuery.data.fullName}
-      title="Profile details"
-      description="Edit the name, avatar, and risk posture shared by profile and settings screens."
-      profile={profileQuery.data}
-      saving={updateProfileMutation.isPending}
-      errorMessage={updateProfileMutation.isError ? updateProfileMutation.error.message : undefined}
-      onSubmit={saveProfile}
-    />
+    <div className="grid gap-4">
+      <div className="grid gap-3 md:grid-cols-2">
+        <GlassSurface className="rounded-lg p-4" variant="subtle">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 text-primary">
+              <UserCircle className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold">Identity</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Profile name, avatar, and account display values stay connected to the shared profile workflow.
+              </p>
+            </div>
+          </div>
+        </GlassSurface>
+        <GlassSurface className="rounded-lg p-4" variant="subtle">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-emerald-500/25 bg-emerald-500/10 text-emerald-300">
+              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold">Risk posture</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Risk level remains an account preference and does not change trading execution behavior.
+              </p>
+            </div>
+          </div>
+        </GlassSurface>
+      </div>
+
+      <ProfileForm
+        key={profileQuery.data.updatedAt ?? profileQuery.data.fullName}
+        title="Profile details"
+        description="Edit the name, avatar, and risk posture shared by profile and settings screens."
+        profile={profileQuery.data}
+        saving={updateProfileMutation.isPending}
+        errorMessage={updateProfileMutation.isError ? updateProfileMutation.error.message : undefined}
+        onSubmit={saveProfile}
+      />
+    </div>
   )
 }

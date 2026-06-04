@@ -1,10 +1,26 @@
 import { useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { TableSkeleton } from "@/components/shared/skeletons"
+import { EmptyState } from "@/components/shared/empty-state"
+import { ErrorState } from "@/components/shared/error-state"
 import { BrainCircuit, ChevronDown, ChevronUp } from "lucide-react"
-import { MOCK_SIGNALS } from "../reports-mock-data"
 import { cn } from "@/lib/utils"
+import type { SignalRecord } from "../types"
 
-export function SignalHistoryTable() {
+interface SignalHistoryTableProps {
+  data: SignalRecord[]
+  error?: unknown
+  isLoading?: boolean
+  isMock?: boolean
+  onRetry?: () => void
+}
+
+export function SignalHistoryTable({
+  data,
+  error,
+  isLoading,
+  onRetry,
+}: SignalHistoryTableProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
   return (
@@ -16,6 +32,17 @@ export function SignalHistoryTable() {
         </CardTitle>
       </CardHeader>
       <CardContent>
+        {isLoading ? (
+          <TableSkeleton rows={4} />
+        ) : error ? (
+          <ErrorState error={error} title="Signal history unavailable" onRetry={onRetry} />
+        ) : data.length === 0 ? (
+          <EmptyState
+            icon={BrainCircuit}
+            title="No bot simulations yet"
+            description="Simulation history will appear here after bots are created or triggered."
+          />
+        ) : (
         <div className="rounded-md border border-border">
           <div className="grid grid-cols-12 bg-muted/50 p-2 text-xs font-medium text-muted-foreground">
             <div className="col-span-3">Time</div>
@@ -25,7 +52,7 @@ export function SignalHistoryTable() {
             <div className="col-span-1 text-right"></div>
           </div>
           <div className="divide-y divide-border">
-            {MOCK_SIGNALS.map((signal) => (
+            {data.map((signal) => (
               <div key={signal.id} className="flex flex-col">
                 <div 
                   className="grid grid-cols-12 items-center p-2 text-sm hover:bg-muted/30 cursor-pointer transition-colors"
@@ -36,7 +63,14 @@ export function SignalHistoryTable() {
                       month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' 
                     })}
                   </div>
-                  <div className="col-span-2 font-medium">{signal.symbol}</div>
+                  <div className="col-span-2">
+                    <p className="font-medium">{signal.symbol}</p>
+                    {signal.status && (
+                      <p className="text-[10px] text-muted-foreground">
+                        Simulation {signal.status.toLowerCase()}
+                      </p>
+                    )}
+                  </div>
                   <div className={cn(
                     "col-span-2 font-bold",
                     signal.type === "BUY" ? "text-emerald-500" : "text-rose-500"
@@ -75,6 +109,7 @@ export function SignalHistoryTable() {
             ))}
           </div>
         </div>
+        )}
       </CardContent>
     </Card>
   )

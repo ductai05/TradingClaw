@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useSearchParams } from "react-router-dom"
-import { Bell, KeyRound, Palette, UserCog } from "lucide-react"
+import { Bell, Brain, KeyRound, Palette, UserCog } from "lucide-react"
 
 import { EmptyState } from "@/components/shared/empty-state"
 import { ErrorState } from "@/components/shared/error-state"
@@ -17,18 +17,24 @@ import {
 } from "./settings-schemas"
 import type { SettingsScreenState } from "./types"
 import { CredentialsSettingsTab } from "./components/credentials-settings-tab"
+import { LLMSettingsTab } from "./components/llm-settings-tab"
 import { NotificationPreferences as NotificationPreferencesPanel } from "./components/notification-preferences"
 import { ProfileSettingsTab } from "./components/profile-settings-tab"
 import { ThemePreferences } from "./components/theme-preferences"
 
-type SettingsTab = "profile" | "credentials" | "notifications" | "appearance"
+type SettingsTab = "profile" | "credentials" | "llm" | "notifications" | "appearance"
 
 const tabs: Array<{ id: SettingsTab; label: string; icon: typeof UserCog }> = [
   { id: "profile", label: "Profile", icon: UserCog },
   { id: "credentials", label: "API Credentials", icon: KeyRound },
+  { id: "llm", label: "AI / LLM", icon: Brain },
   { id: "notifications", label: "Notifications", icon: Bell },
   { id: "appearance", label: "Appearance", icon: Palette },
 ]
+
+function tabFromSearch(value: string | null): SettingsTab {
+  return tabs.some((tab) => tab.id === value) ? (value as SettingsTab) : "profile"
+}
 
 function stateFromSearch(value: string | null): SettingsScreenState {
   if (
@@ -47,9 +53,7 @@ export default function SettingsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const screenState = stateFromSearch(searchParams.get("state"))
   const [preferences, setPreferences] = useState(loadNotificationPreferences)
-  const [activeTab, setActiveTab] = useState<SettingsTab>(
-    (searchParams.get("tab") as SettingsTab) || "profile"
-  )
+  const [activeTab, setActiveTab] = useState<SettingsTab>(() => tabFromSearch(searchParams.get("tab")))
 
   if (screenState === "loading") return <PageSkeleton />
   if (screenState === "empty") {
@@ -88,6 +92,13 @@ export default function SettingsPage() {
     saveNotificationPreferences(nextPreferences)
   }
 
+  function selectTab(nextTab: SettingsTab) {
+    setActiveTab(nextTab)
+    const nextParams = new URLSearchParams(searchParams)
+    nextParams.set("tab", nextTab)
+    setSearchParams(nextParams, { replace: true })
+  }
+
   return (
     <div className="space-y-5">
       <PageHeader title="Settings" subtitle="Account, credential, notification, and exchange controls" />
@@ -97,17 +108,21 @@ export default function SettingsPage() {
         </p>
       ) : null}
 
-      <GlassSurface className="grid gap-4 p-3 md:grid-cols-[240px_minmax(0,1fr)] md:p-4" variant="strong">
-        <nav className="grid grid-cols-2 gap-2 md:grid-cols-1 md:auto-rows-min" aria-label="Settings sections">
+      <GlassSurface className="grid gap-4 p-3 sm:p-4 lg:grid-cols-[250px_minmax(0,1fr)]" variant="strong">
+        <nav
+          className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-1 lg:auto-rows-min"
+          aria-label="Settings sections"
+        >
           {tabs.map(({ id, icon: Icon, label }) => (
             <button
               key={id}
               type="button"
+              aria-current={activeTab === id ? "page" : undefined}
               className={cn(
-                "interactive-lift flex min-h-10 items-center gap-2 rounded-lg border border-transparent px-3 py-2 text-left text-sm text-muted-foreground outline-none transition-colors hover:bg-white/5 hover:text-foreground focus-visible:focus-premium",
+                "interactive-lift flex min-h-11 items-center gap-2 rounded-lg border border-transparent px-3 py-2 text-left text-sm text-muted-foreground outline-none transition-colors hover:bg-white/5 hover:text-foreground focus-visible:focus-premium",
                 activeTab === id && "border border-primary/30 bg-primary/10 text-primary shadow-[0_0_24px_hsl(var(--primary)/0.12)]",
               )}
-              onClick={() => setActiveTab(id)}
+              onClick={() => selectTab(id)}
             >
               <Icon className="h-4 w-4" aria-hidden="true" />
               <span className="min-w-0 leading-snug">{label}</span>
@@ -115,9 +130,10 @@ export default function SettingsPage() {
           ))}
         </nav>
 
-        <div className="min-w-0">
+        <section className="min-w-0" aria-live="polite">
           {activeTab === "profile" ? <ProfileSettingsTab /> : null}
           {activeTab === "credentials" ? <CredentialsSettingsTab /> : null}
+          {activeTab === "llm" ? <LLMSettingsTab /> : null}
           {activeTab === "notifications" ? (
             <div className="grid gap-4">
               <NotificationPreferencesPanel
@@ -130,7 +146,7 @@ export default function SettingsPage() {
             </div>
           ) : null}
           {activeTab === "appearance" ? <ThemePreferences /> : null}
-        </div>
+        </section>
       </GlassSurface>
     </div>
   )

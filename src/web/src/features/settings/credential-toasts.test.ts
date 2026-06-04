@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { NormalizedApiError } from "@/lib/api-errors"
 import {
+  notifyCredentialAdded,
   notifyCredentialDeleted,
   notifyCredentialFailed,
   notifyCredentialRotated,
@@ -23,14 +24,24 @@ describe("credential toast events", () => {
     vi.clearAllMocks()
   })
 
-  it("emits success toasts for rotate and delete workflows", () => {
+  it("emits success toasts for add, rotate, and delete workflows", () => {
+    notifyCredentialAdded()
     notifyCredentialRotated()
     notifyCredentialDeleted()
 
-    expect(toastMock.success).toHaveBeenCalledTimes(2)
+    expect(toastMock.success).toHaveBeenCalledTimes(3)
   })
 
   it("emits validation, unauthorized, and network failure toasts", () => {
+    notifyCredentialFailed(
+      "add",
+      new NormalizedApiError({
+        code: "validation_error",
+        message: "Backend rejected values.",
+        retryable: false,
+        status: 422,
+      }),
+    )
     notifyCredentialFailed(
       "rotate",
       new NormalizedApiError({
@@ -58,7 +69,7 @@ describe("credential toast events", () => {
       }),
     )
 
-    expect(toastMock.warning).toHaveBeenCalledTimes(2)
+    expect(toastMock.warning).toHaveBeenCalledTimes(3)
     expect(toastMock.error).toHaveBeenCalledTimes(1)
   })
 })

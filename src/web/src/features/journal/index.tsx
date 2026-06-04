@@ -1,66 +1,125 @@
-import { useState } from 'react'
-import { PageHeader } from '@/components/shared/page-header'
-import { Button } from '@/components/ui/button'
-import { Plus } from 'lucide-react'
-import { JournalEntryForm } from './components/journal-entry-form'
-import { JournalEntryList } from './components/journal-entry-list'
-import { getJournalEntries, saveJournalEntry, deleteJournalEntry } from './journal-storage'
-import type { JournalEntry } from './types'
+import { useMemo, useState } from "react"
+import { Plus } from "lucide-react"
+
+import { PageHeader } from "@/components/shared/page-header"
+import { Button } from "@/components/ui/button"
+
+import { JournalEntryForm } from "./components/journal-entry-form"
+import { JournalEntryList } from "./components/journal-entry-list"
+import { deleteJournalEntry, getJournalEntries, saveJournalEntry } from "./journal-storage"
+import type { JournalEntry } from "./types"
 
 export default function Journal() {
   const [entries, setEntries] = useState<JournalEntry[]>(() => getJournalEntries())
   const [isCreating, setIsCreating] = useState(false)
+  const [search, setSearch] = useState("")
+  const markedDates = useMemo(() => Array.from(new Set(entries.map((entry) => entry.date))).sort(), [entries])
+  const filteredEntries = entries.filter((entry) => {
+    const normalized = search.trim().toLowerCase()
+    if (!normalized) return true
+    return [entry.title, entry.symbol, entry.tradeType, entry.notes, ...entry.tags].some((value) =>
+      value.toLowerCase().includes(normalized),
+    )
+  })
 
-  const handleCreate = (partialEntry: Partial<JournalEntry>) => {
-    const newEntry: JournalEntry = {
-      id: `entry-${Date.now()}`,
-      title: partialEntry.title || "Untitled",
-      notes: partialEntry.notes || "",
-      emotion: partialEntry.emotion || "neutral",
-      outcome: partialEntry.outcome || "pending",
-      attachments: partialEntry.attachments || [],
-      aiCoaching: null,
-      date: new Date().toISOString(),
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    }
-    
-    saveJournalEntry(newEntry)
+  function refreshEntries() {
     setEntries(getJournalEntries())
+  }
+
+  function handleCreate(partialEntry: Partial<JournalEntry>) {
+    const now = new Date().toISOString()
+    const symbol = partialEntry.symbol ?? ""
+    const newEntry: JournalEntry = {
+      aiCoaching: null,
+      attachments: partialEntry.attachments ?? [],
+      createdAt: now,
+      date: partialEntry.date ?? now.slice(0, 10),
+      emotion: partialEntry.emotion ?? "neutral",
+      entryPrice: partialEntry.entryPrice ?? null,
+      exitPrice: partialEntry.exitPrice ?? null,
+      id: `entry-${Date.now()}`,
+      notes: partialEntry.notes ?? "",
+      outcome: partialEntry.outcome ?? "pending",
+      pnl: partialEntry.pnl ?? null,
+      symbol,
+      tags: partialEntry.tags ?? [],
+      title: partialEntry.title ?? `${symbol} trade`,
+      tradeType: partialEntry.tradeType ?? "long",
+      updatedAt: now,
+    }
+
+    saveJournalEntry(newEntry)
+    refreshEntries()
     setIsCreating(false)
   }
 
-  const handleUpdate = (updatedEntry: JournalEntry) => {
-    saveJournalEntry(updatedEntry)
-    setEntries(getJournalEntries())
+  function handleUpdate(updatedEntry: JournalEntry) {
+    saveJournalEntry({ ...updatedEntry, updatedAt: new Date().toISOString() })
+    refreshEntries()
   }
 
-  const handleDelete = (id: string) => {
+  function handleDelete(id: string) {
     deleteJournalEntry(id)
-    setEntries(getJournalEntries())
+    refreshEntries()
   }
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto pb-6">
+    <div className="space-y-6 pb-6">
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <PageHeader title="Journal" subtitle="Document trades and receive AI coaching" />
-        <Button onClick={() => setIsCreating(true)} disabled={isCreating} className="gap-2">
-          <Plus className="h-4 w-4" />
+        <Button className="gap-2" disabled={isCreating} onClick={() => setIsCreating(true)} type="button">
+          <Plus className="h-4 w-4" aria-hidden="true" />
           New Entry
         </Button>
       </div>
 
-      {isCreating && (
+      {isCreating ? (
         <div className="mb-6 animate-in slide-in-from-top-2">
-          <JournalEntryForm onSubmit={handleCreate} onCancel={() => setIsCreating(false)} />
+          <JournalEntryForm onCancel={() => setIsCreating(false)} onSubmit={handleCreate} />
         </div>
-      )}
+      ) : null}
 
-      <JournalEntryList 
-        entries={entries} 
-        onDelete={handleDelete} 
-        onUpdate={handleUpdate} 
-      />
+      <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
+        <aside className="rounded-lg border border-border bg-card/70 p-4">
+          <h2 className="text-sm font-semibold">Calendar</h2>
+          <div className="mt-3 grid gap-2">
+            {markedDates.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No marked entry dates yet.</p>
+            ) : (
+              markedDates.map((date) => (
+                <div
+                  aria-label={`Calendar date ${date} has entries`}
+                  className="rounded-lg border border-primary/25 bg-primary/10 px-3 py-2 text-sm font-medium text-primary"
+                  key={date}
+                >
+                  {date}
+                </div>
+              ))
+            )}
+          </div>
+        </aside>
+
+        <section className="min-w-0 space-y-4">
+          <label className="grid gap-1.5 text-xs font-medium text-muted-foreground">
+            <span>Search journal</span>
+            <input
+              aria-label="Search journal"
+              className="h-9 rounded-lg border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search symbol, notes, tags"
+              type="text"
+              value={search}
+            />
+          </label>
+
+          <JournalEntryList
+            emptyMessage={entries.length > 0 ? "No journal entries match your filters" : undefined}
+            entries={filteredEntries}
+            onDelete={handleDelete}
+            onUpdate={handleUpdate}
+          />
+        </section>
+      </div>
     </div>
   )
 }

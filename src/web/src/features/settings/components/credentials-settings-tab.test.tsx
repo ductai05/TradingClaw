@@ -10,10 +10,10 @@ import { CredentialsSettingsTab } from "./credentials-settings-tab"
 const notifyCredentialDeletedMock = vi.hoisted(() => vi.fn())
 const notifyCredentialFailedMock = vi.hoisted(() => vi.fn())
 const notifyCredentialRotatedMock = vi.hoisted(() => vi.fn())
-const notifyCredentialAddUnavailableMock = vi.hoisted(() => vi.fn())
+const notifyCredentialAddedMock = vi.hoisted(() => vi.fn())
 
 vi.mock("@/components/shared/toast-events", () => ({
-  notifyCredentialAddUnavailable: notifyCredentialAddUnavailableMock,
+  notifyCredentialAdded: notifyCredentialAddedMock,
   notifyCredentialDeleted: notifyCredentialDeletedMock,
   notifyCredentialFailed: notifyCredentialFailedMock,
   notifyCredentialRotated: notifyCredentialRotatedMock,
@@ -44,7 +44,7 @@ describe("CredentialsSettingsTab", () => {
     notifyCredentialDeletedMock.mockReset()
     notifyCredentialFailedMock.mockReset()
     notifyCredentialRotatedMock.mockReset()
-    notifyCredentialAddUnavailableMock.mockReset()
+    notifyCredentialAddedMock.mockReset()
   })
 
   afterEach(() => {
@@ -83,16 +83,63 @@ describe("CredentialsSettingsTab", () => {
     expect(requests).toContain("delete /credentials/binance_testnet")
   })
 
-  it("emits an info toast when Add Credential is clicked", async () => {
+  it("opens the Add Credential dialog and submits credentials through the credential API", async () => {
     const user = userEvent.setup()
-    installApiMock(() => [])
+    const requests: string[] = []
+    const payloads: unknown[] = []
+    let saved = false
+
+    installApiMock((config) => {
+      requests.push(`${config.method} ${config.url}`)
+      if (config.method === "put") {
+        payloads.push(JSON.parse(String(config.data)))
+        saved = true
+        return {
+          id: "cred-1",
+          exchange_name: "binance_testnet",
+          key_label: "Sandbox key",
+          masked_value: "bnt_****_9K2A",
+          status: "connected",
+          updated_at: "2026-06-03T00:00:00.000Z",
+        }
+      }
+      return saved
+        ? [
+            {
+              id: "cred-1",
+              exchange_name: "binance_testnet",
+              key_label: "Sandbox key",
+              masked_value: "bnt_****_9K2A",
+              status: "connected",
+              updated_at: "2026-06-03T00:00:00.000Z",
+            },
+          ]
+        : []
+    })
 
     renderTab()
 
     expect(await screen.findByText("No exchange credentials connected")).toBeDefined()
     await user.click(screen.getByRole("button", { name: /add credential/i }))
 
-    expect(notifyCredentialAddUnavailableMock).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole("dialog", { name: /add credential/i })).toBeDefined()
+    await user.selectOptions(screen.getByLabelText(/exchange/i), "binance_testnet")
+    await user.type(screen.getByLabelText(/^api key$/i), "testApiInput")
+    const secretInput = screen.getByLabelText(/^secret key$/i) as HTMLInputElement
+    expect(secretInput.type).toBe("password")
+    await user.type(secretInput, "testSecretInput")
+    await user.type(screen.getByLabelText(/key label/i), "Sandbox key")
+    await user.click(screen.getByRole("button", { name: /^add credential$/i }))
+
+    await waitFor(() => expect(notifyCredentialAddedMock).toHaveBeenCalledTimes(1))
+    expect(requests).toContain("put /credentials/binance_testnet")
+    expect(payloads).toContainEqual({
+      api_key: "testApiInput",
+      key_label: "Sandbox key",
+      secret_key: "testSecretInput",
+    })
+    expect(await screen.findByText("bnt_****_9K2A")).toBeDefined()
+    expect(screen.queryByText("testSecretInput")).toBeNull()
   })
 
   it("renders network retry state without exposing raw credential fields", async () => {

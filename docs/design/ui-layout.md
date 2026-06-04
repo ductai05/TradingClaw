@@ -758,6 +758,9 @@ const gridCols = {
 - [x] ErrorState
 - [x] LoadingSpinner
 - [x] GlassSurface
+- [x] AddCredentialDialog
+- [x] CredentialManagement
+- [x] CredentialConfirmDialog
 
 ### B. Missing Components
 - [ ] FilterBar

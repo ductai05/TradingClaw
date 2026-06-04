@@ -12,18 +12,18 @@
 
 **Purpose**: Confirm integration branch state, source branches, and runnable frontend tooling before merges.
 
-- [ ] T001 Confirm the current branch is `015-tier2-integration` from `D:\Y3S2\[SE4AI]_TradingClaw`
-- [ ] T002 Run `git status --short` from `D:\Y3S2\[SE4AI]_TradingClaw` and confirm only intentional spec or plan artifacts are pending
-- [ ] T003 [P] Confirm source branch `tier2/credential-flow` exists from `D:\Y3S2\[SE4AI]_TradingClaw`
-- [ ] T004 [P] Confirm source branch `tier2/ui-redesign` exists from `D:\Y3S2\[SE4AI]_TradingClaw`
-- [ ] T005 [P] Confirm source branch `tier2/reports-api` exists from `D:\Y3S2\[SE4AI]_TradingClaw`
-- [ ] T006 [P] Confirm source branch `tier2/llm-settings` exists from `D:\Y3S2\[SE4AI]_TradingClaw`
-- [ ] T007 Confirm `.specify/feature.json` points to `specs/015-tier2-integration` in `.specify/feature.json`
-- [ ] T008 Confirm the SPECKIT block points to `specs/015-tier2-integration/plan.md` in `AGENTS.md`
-- [ ] T009 Install or verify frontend dependencies with `npm install` from `src/web`
-- [ ] T010 Run baseline Vitest suite with `npm test -- --passWithNoTests` from `src/web`
-- [ ] T011 Run baseline ESLint with `npm run lint` from `src/web`
-- [ ] T012 Run baseline TypeScript and production build with `npm run build` from `src/web`
+- [X] T001 Confirm the current branch is `015-tier2-integration` from `D:\Y3S2\[SE4AI]_TradingClaw`
+- [X] T002 Run `git status --short` from `D:\Y3S2\[SE4AI]_TradingClaw` and confirm only intentional spec or plan artifacts are pending
+- [X] T003 [P] Confirm source branch `tier2/credential-flow` exists from `D:\Y3S2\[SE4AI]_TradingClaw`
+- [X] T004 [P] Confirm source branch `tier2/ui-redesign` exists from `D:\Y3S2\[SE4AI]_TradingClaw`
+- [X] T005 [P] Confirm source branch `tier2/reports-api` exists from `D:\Y3S2\[SE4AI]_TradingClaw`
+- [X] T006 [P] Confirm source branch `tier2/llm-settings` exists from `D:\Y3S2\[SE4AI]_TradingClaw`
+- [X] T007 Confirm `.specify/feature.json` points to `specs/015-tier2-integration` in `.specify/feature.json`
+- [X] T008 Confirm the SPECKIT block points to `specs/015-tier2-integration/plan.md` in `AGENTS.md`
+- [X] T009 Install or verify frontend dependencies with `npm install` from `src/web`
+- [X] T010 Run baseline Vitest suite with `npm test -- --passWithNoTests` from `src/web`
+- [X] T011 Run baseline ESLint with `npm run lint` from `src/web`
+- [X] T012 Run baseline TypeScript and production build with `npm run build` from `src/web`
 
 ---
 
@@ -33,12 +33,12 @@
 
 **CRITICAL**: Complete these tasks sequentially. Do not start a later merge until the current merge conflicts and focused checks are resolved.
 
-- [ ] T013 Merge Credential Flow with `git merge --no-ff tier2/credential-flow` from `D:\Y3S2\[SE4AI]_TradingClaw`
-- [ ] T014 Resolve Credential Flow metadata conflict by keeping `specs/015-tier2-integration` in `.specify/feature.json`
-- [ ] T015 Resolve Credential Flow plan pointer conflict by keeping `specs/015-tier2-integration/plan.md` in `AGENTS.md`
-- [ ] T016 Resolve Credential Flow documentation additions for credential components in `docs/design/ui-layout.md`
-- [ ] T017 Verify Add Credential source files exist in `src/web/src/features/settings/components/add-credential-dialog.tsx` and `src/web/src/features/settings/components/add-credential-dialog.test.tsx`
-- [ ] T018 Run focused credential Vitest checks with `npm test -- credentials -- --passWithNoTests` from `src/web`
+- [X] T013 Merge Credential Flow with `git merge --no-ff tier2/credential-flow` from `D:\Y3S2\[SE4AI]_TradingClaw`
+- [X] T014 Resolve Credential Flow metadata conflict by keeping `specs/015-tier2-integration` in `.specify/feature.json`
+- [X] T015 Resolve Credential Flow plan pointer conflict by keeping `specs/015-tier2-integration/plan.md` in `AGENTS.md`
+- [X] T016 Resolve Credential Flow documentation additions for credential components in `docs/design/ui-layout.md`
+- [X] T017 Verify Add Credential source files exist in `src/web/src/features/settings/components/add-credential-dialog.tsx` and `src/web/src/features/settings/components/add-credential-dialog.test.tsx`
+- [X] T018 Run focused credential Vitest checks with `npm test -- credentials -- --passWithNoTests` from `src/web`
 - [ ] T019 Merge UI Redesign with `git merge --no-ff tier2/ui-redesign` from `D:\Y3S2\[SE4AI]_TradingClaw`
 - [ ] T020 Resolve UI Redesign metadata conflict by keeping `specs/015-tier2-integration` in `.specify/feature.json`
 - [ ] T021 Resolve UI Redesign plan pointer conflict by keeping `specs/015-tier2-integration/plan.md` in `AGENTS.md`

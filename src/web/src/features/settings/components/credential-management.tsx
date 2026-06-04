@@ -1,5 +1,6 @@
 import { useState } from "react"
 import {
+  CalendarClock,
   CircleAlert,
   CircleCheck,
   CircleOff,
@@ -91,6 +92,10 @@ function errorCopy(error: Error) {
     status: "error" as const,
     title: "Credentials unavailable",
   }
+}
+
+function formatMetadataDate(value: string) {
+  return value.slice(0, 10)
 }
 
 export function CredentialManagement({
@@ -209,8 +214,8 @@ export function CredentialManagement({
                     <KeyRound className="h-4 w-4 text-primary" aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
-                    <div className="font-medium">{credential.label}</div>
-                    <div className="text-xs text-muted-foreground">{credential.providerLabel}</div>
+                    <div className="font-medium">{credential.providerLabel}</div>
+                    <div className="text-xs text-muted-foreground">{credential.label}</div>
                   </div>
                   <Badge
                     variant="outline"
@@ -238,9 +243,16 @@ export function CredentialManagement({
                       {permission}
                     </Badge>
                   ))}
+                  {credential.createdAt ? (
+                    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                      <CalendarClock className="h-3 w-3" aria-hidden="true" />
+                      Created {formatMetadataDate(credential.createdAt)}
+                    </span>
+                  ) : null}
                   {credential.updatedAt ? (
-                    <span className="text-xs text-muted-foreground">
-                      Updated {credential.updatedAt}
+                    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                      <CalendarClock className="h-3 w-3" aria-hidden="true" />
+                      Updated {formatMetadataDate(credential.updatedAt)}
                     </span>
                   ) : null}
                 </div>
@@ -252,12 +264,12 @@ export function CredentialManagement({
                   variant="outline"
                   size="sm"
                   className="interactive-lift"
-                  aria-label={`Rotate ${credential.label}`}
+                  aria-label={`Edit ${credential.label}`}
                   disabled={isRotating || isDeleting}
                   onClick={() => setDialog({ credential, mode: "rotate" })}
                 >
                   <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                  {isRotating ? "Rotating" : "Rotate"}
+                  {isRotating ? "Saving" : "Edit"}
                 </Button>
                 <Button
                   type="button"

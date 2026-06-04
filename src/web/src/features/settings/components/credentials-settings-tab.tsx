@@ -1,7 +1,8 @@
+import { useState } from "react"
 import { KeyRound } from "lucide-react"
 
 import { GlassSurface } from "@/components/shared/glass-surface"
-import { notifyCredentialAddUnavailable } from "@/components/shared/toast-events"
+import { AddCredentialDialog, type AddCredentialValues } from "./add-credential-dialog"
 import {
   CredentialManagement,
 } from "./credential-management"
@@ -10,9 +11,20 @@ import { useCredentials, useDeleteCredential, useRotateCredential } from "../use
 import type { CredentialRotationValues } from "./credential-confirm-dialog"
 
 export function CredentialsSettingsTab() {
+  const [addDialogOpen, setAddDialogOpen] = useState(false)
   const credentialsQuery = useCredentials()
   const rotateMutation = useRotateCredential()
   const deleteMutation = useDeleteCredential()
+
+  async function addCredential(values: AddCredentialValues) {
+    await rotateMutation.mutateAsync({
+      apiKey: values.apiKey,
+      exchangeName: values.exchangeName,
+      keyLabel: values.keyLabel,
+      operation: "add",
+      secretKey: values.secretKey,
+    })
+  }
 
   async function rotateCredential(
     credential: CredentialRecord,
@@ -22,6 +34,7 @@ export function CredentialsSettingsTab() {
       apiKey: values.apiKey,
       exchangeName: credential.exchangeName,
       keyLabel: values.keyLabel,
+      operation: "rotate",
       secretKey: values.secretKey,
     })
   }
@@ -50,20 +63,31 @@ export function CredentialsSettingsTab() {
         }
         error={credentialsQuery.isError ? credentialsQuery.error : null}
         isLoading={credentialsQuery.isPending}
-        onAddCredential={notifyCredentialAddUnavailable}
+        onAddCredential={() => setAddDialogOpen(true)}
         onDelete={deleteCredential}
         onRetry={() => void credentialsQuery.refetch()}
         onRotate={rotateCredential}
         operationError={
-          rotateMutation.isError
+          rotateMutation.isError && rotateMutation.variables?.operation !== "add"
             ? rotateMutation.error
             : deleteMutation.isError
               ? deleteMutation.error
               : null
         }
         rotatingExchangeName={
-          rotateMutation.isPending ? rotateMutation.variables?.exchangeName : undefined
+          rotateMutation.isPending && rotateMutation.variables?.operation !== "add"
+            ? rotateMutation.variables?.exchangeName
+            : undefined
         }
+      />
+
+      <AddCredentialDialog
+        loading={rotateMutation.isPending && rotateMutation.variables?.operation === "add"}
+        open={addDialogOpen}
+        onOpenChange={(open) => {
+          if (!rotateMutation.isPending) setAddDialogOpen(open)
+        }}
+        onSubmit={addCredential}
       />
     </div>
   )

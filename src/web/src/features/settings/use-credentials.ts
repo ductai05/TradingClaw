@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import {
+  notifyCredentialAdded,
   notifyCredentialDeleted,
   notifyCredentialFailed,
   notifyCredentialRotated,
@@ -15,6 +16,11 @@ import {
 
 export const CREDENTIALS_QUERY_KEY = ["credentials"] as const
 
+export type CredentialMutationOperation = "add" | "rotate"
+export type CredentialMutationInput = RotateCredentialInput & {
+  operation?: CredentialMutationOperation
+}
+
 export function useCredentials() {
   return useQuery({
     queryKey: CREDENTIALS_QUERY_KEY,
@@ -27,17 +33,27 @@ export function useRotateCredential() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (input: RotateCredentialInput) => rotateCredential(input),
-    onError: (error) => {
-      notifyCredentialFailed("rotate", error instanceof Error ? error : new Error("Credential rotation failed."))
+    mutationFn: ({ operation: _operation, ...input }: CredentialMutationInput) =>
+      rotateCredential(input),
+    onError: (error, input) => {
+      notifyCredentialFailed(
+        input.operation ?? "rotate",
+        error instanceof Error ? error : new Error("Credential request failed."),
+      )
     },
-    onSuccess: (credential: CredentialRecord) => {
+    onSuccess: (credential: CredentialRecord, input) => {
       queryClient.setQueryData<CredentialRecord[]>(CREDENTIALS_QUERY_KEY, (current) =>
-        current?.map((item) => (item.exchangeName === credential.exchangeName ? credential : item)) ?? [
-          credential,
-        ],
+        (current ?? []).some((item) => item.exchangeName === credential.exchangeName)
+          ? (current ?? []).map((item) =>
+              item.exchangeName === credential.exchangeName ? credential : item,
+            )
+          : [credential, ...(current ?? [])],
       )
       void queryClient.invalidateQueries({ queryKey: CREDENTIALS_QUERY_KEY })
+      if (input.operation === "add") {
+        notifyCredentialAdded()
+        return
+      }
       notifyCredentialRotated()
     },
   })

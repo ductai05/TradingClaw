@@ -248,6 +248,46 @@ curl -s -X POST http://localhost:8000/api/v1/tutor/explain \
 
 Expected: explanations are deterministic text. Alert explanations work only for the current user's alert IDs; another user's alert ID must return 404/not found.
 
+## Spec 014 Demo - AI Signals and News With Real Provider Data
+
+This demo is the acceptance path for Spec 014 real-data behavior. It must use
+configured provider data for market candles, Kronos inference inputs, LLM
+explanations, and news/social ingestion. Do not use fixture, seed, mock, or demo
+flags for this validation.
+
+Prerequisites:
+
+```env
+LIVE_TRADING_ENABLED=false
+VITE_API_URL=http://localhost:8000/api/v1
+# Configure the real provider credentials/endpoints required by the enabled
+# market-data, Kronos, LLM, Vietstock, Reuters, Twitter/X, and Reddit adapters.
+```
+
+Run the pipelines:
+
+```bash
+python -m src.apps.services.kronos_signal_service --asset BTCUSDT --once
+python -m src.apps.services.news_summary_service --summary-type DAILY --once
+```
+
+Verify API output:
+
+```bash
+curl -s -H "Authorization: Bearer ${JWT}" \
+  "http://localhost:8000/api/v1/signals?asset_symbol=BTCUSDT&limit=5" | python -m json.tool
+
+curl -s -H "Authorization: Bearer ${JWT}" \
+  "http://localhost:8000/api/v1/news/summaries/latest?summary_type=DAILY" | python -m json.tool
+```
+
+Expected:
+
+- signal records include real provider source metadata and are not marked as fixture, seed, mock, or demo data
+- news items include source attribution and current provider timestamps
+- unavailable or stale providers produce limited-data/unavailable states instead of fabricated Dashboard content
+- order preview remains sandbox-only with `LIVE_TRADING_ENABLED=false`
+
 ## Binance Sandbox Demo
 
 The Binance sandbox demo uses only Binance Spot Testnet and virtual funds.

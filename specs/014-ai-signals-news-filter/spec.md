@@ -17,17 +17,21 @@
 - Q: Should critical news trigger Telegram alerts? → A: No — Telegram alerts are out of scope; news is surfaced on the Dashboard only.
 - Q: Which forecasting model powers BUY/SELL signals? → A: [Kronos](https://github.com/shiyu-coder/Kronos) foundation model using the **Kronos-Tokenizer-base** variant for price forecasting (LSTM is not used for this feature).
 
+### Session 2026-06-04
+
+- Q: Should Spec 014 use mock/demo data for runtime signal and news output? → A: No — production runtime and demo validation must use real market/news data from configured external provider APIs or feeds. Mock/demo data is allowed only in isolated unit tests and local failure simulations.
+
 ---
 
 ## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - View AI-Generated BUY/SELL Signals (Priority: P1)
 
-A Newbie Trader opens the trading dashboard for a specific asset. The system has already processed price data through the Kronos forecasting model and displays clear BUY or SELL signal markers on the price chart. The trader sees the current recommended action and can immediately understand whether to buy or sell without needing deep market knowledge.
+A Newbie Trader opens the trading dashboard for a specific asset. The system has already processed recent provider-sourced market data through the Kronos forecasting model and displays clear BUY or SELL signal markers on the price chart. The trader sees the current recommended action and can immediately understand whether to buy or sell without needing deep market knowledge.
 
 **Why this priority**: This is the core value proposition — converting complex model output into an actionable signal visible to non-expert users. Without this, none of the downstream explanation or order-placement features work.
 
-**Independent Test**: Signal display can be tested by mocking a Kronos forecast result and verifying that the chart renders the correct BUY/SELL markers at the expected price/time points. API endpoint returns the signal with the expected schema.
+**Independent Test**: Signal display can be tested with two paths: (a) unit tests use controlled market-data fixtures to verify forecast-to-signal behavior deterministically, and (b) a real-provider validation run fetches recent market data from the configured external data provider, produces a Kronos signal snapshot, and verifies the API endpoint returns the expected schema without using mock/demo payloads.
 
 **Acceptance Scenarios**:
 
@@ -35,6 +39,7 @@ A Newbie Trader opens the trading dashboard for a specific asset. The system has
 2. **Given** a Newbie Trader is on the dashboard for asset BTC/USDT, **When** Kronos has produced a forecast with a SELL signal, **Then** a red SELL indicator appears at the corresponding candle on the chart.
 3. **Given** the Kronos forecast has not yet completed (processing in progress), **When** the trader opens the dashboard, **Then** a loading state is shown and no stale signal is displayed.
 4. **Given** the Kronos forecast service is unavailable, **When** the trader opens the dashboard, **Then** an error state is shown with a retry option — no fabricated signal is displayed.
+5. **Given** the latest signal was generated from mock, demo, fixture, or seeded sample data, **When** the trader opens the dashboard in normal runtime mode, **Then** the signal is not shown as a live recommendation and the Dashboard indicates that real provider data is unavailable.
 
 ---
 
@@ -73,18 +78,19 @@ A Semi-pro Trader reviews a BUY signal and its explanation and decides to act. T
 
 ### User Story 4 - View Daily Market News Summary (Priority: P2)
 
-A Semi-pro Trader opens the Dashboard at 6:15 AM and sees a "Morning Briefing" card showing the top 3–5 news items curated from overnight sources. Each item shows headline, sentiment (positive/negative/neutral), fact score, and a one-sentence summary in Vietnamese. The trader can expand any item to read the full LLM-generated summary. Critical or spike-triggered news appears in the same Dashboard briefing area — not via external push channels.
+A Semi-pro Trader opens the Dashboard at 6:15 AM and sees a "Morning Briefing" card showing the top 3–5 news items curated from real overnight provider sources. Each item shows headline, source attribution, sentiment (positive/negative/neutral), fact score, and a one-sentence summary in Vietnamese. The trader can expand any item to read the full LLM-generated summary. Critical or spike-triggered news appears in the same Dashboard briefing area — not via external push channels.
 
 **Why this priority**: Noise filtering saves time for semi-pro traders who would otherwise manually scan dozens of news sources. P2 because it enriches decision-making but is not required for basic signal delivery.
 
-**Independent Test**: The morning briefing card can be tested by mocking the crawled news items and verifying that: (a) duplicate detection collapses similar articles, (b) the displayed items are sorted by importance score descending, (c) each item carries a sentiment label and fact score.
+**Independent Test**: The morning briefing card can be tested with two paths: (a) unit tests use controlled article fixtures to verify deduplication, scoring, sorting, and rendering deterministically, and (b) a real-provider validation run fetches current items from configured external news/social providers and verifies that the Dashboard summary contains source attribution, sentiment, fact score, and Vietnamese summaries without using mock/demo feeds.
 
 **Acceptance Scenarios**:
 
-1. **Given** the daily cron job ran at 6:00 AM and processed 100+ news items, **When** the trader opens the Dashboard after 6:00 AM, **Then** a Morning Briefing section shows 3–5 curated news items.
+1. **Given** the daily cron job ran at 6:00 AM and processed 100+ real provider-sourced news/social items, **When** the trader opens the Dashboard after 6:00 AM, **Then** a Morning Briefing section shows 3–5 curated news items.
 2. **Given** multiple news sources report the same event, **When** the system processes them, **Then** only one representative item appears in the summary (duplicates are collapsed).
 3. **Given** a news item has a negative sentiment and high fact score, **When** the trader views the summary card, **Then** the item is clearly labeled with a negative sentiment indicator and its fact score is visible.
 4. **Given** a sudden sentiment spike triggers an ad-hoc crawl outside the 6:00 AM window, **When** processing completes, **Then** updated high-importance items appear on the Dashboard briefing without any Telegram or other push notification.
+5. **Given** a news item originates from a mock/demo feed, **When** the system prepares a normal runtime Dashboard summary, **Then** that item is excluded from the published summary.
 
 ---
 
@@ -95,6 +101,8 @@ A Semi-pro Trader opens the Dashboard at 6:15 AM and sees a "Morning Briefing" c
 - What happens if the LLM explanation exceeds the maximum token budget? The explanation is truncated to the most important factors rather than returning an empty response.
 - What happens when fewer than 3 valid news items are available after deduplication? The summary shows all available items (may be 1 or 2) with a note that coverage is limited.
 - What happens if the news crawl encounters rate limits or source unavailability? The pipeline continues with whatever sources are reachable and logs the failures; partial results are surfaced to the Dashboard.
+- What happens if no configured real data provider is available? The Dashboard shows an unavailable/limited-data state and the system does not replace missing real data with mock/demo content.
+- What happens if provider data is stale or lacks source attribution? The item or signal is rejected for live Dashboard publication until fresh attributable data is available.
 - What happens when `LIVE_TRADING_ENABLED=false` (default)? All order placements are routed to sandbox/paper-trade mode — no real exchange API calls are made.
 - What happens if a trader tries to place an order without stored credentials? The system prompts them to configure credentials first, without revealing any exchange API keys in the UI response.
 - What happens during a sudden sentiment spike outside the 6:00 AM window? A separate spike-detection mechanism triggers the crawl and noise-filtering pipeline ad hoc; results are published to the Dashboard only.
@@ -107,7 +115,7 @@ A Semi-pro Trader opens the Dashboard at 6:15 AM and sees a "Morning Briefing" c
 
 **Signal Generation & Explanation**
 
-- **FR-001**: The system MUST generate BUY or SELL signals for a configured asset by running price data through the [Kronos](https://github.com/shiyu-coder/Kronos) foundation model using the **Kronos-Tokenizer-base** variant and evaluating the forecast output against a threshold.
+- **FR-001**: The system MUST generate BUY or SELL signals for a configured asset by running recent market data from configured real external data providers through the [Kronos](https://github.com/shiyu-coder/Kronos) foundation model using the **Kronos-Tokenizer-base** variant and evaluating the forecast output against a threshold.
 - **FR-002**: The system MUST compute SHAP feature-importance values for each Kronos prediction and store the top-N contributing features alongside the signal.
 - **FR-003**: The system MUST generate a Vietnamese-language explanation for each signal by sending the top SHAP features to an LLM and receiving a human-readable summary.
 - **FR-004**: The frontend MUST display BUY/SELL signal markers on the price chart for the selected asset.
@@ -116,24 +124,26 @@ A Semi-pro Trader opens the Dashboard at 6:15 AM and sees a "Morning Briefing" c
 - **FR-007**: The frontend MUST provide a "Đặt lệnh" button in the signal panel that opens a confirmation dialog with pre-filled order details (asset, direction, suggested quantity).
 - **FR-008**: Order placement triggered from the signal panel MUST be routed to sandbox/paper-trade mode when `LIVE_TRADING_ENABLED=false` (the default).
 - **FR-009**: The system MUST NOT expose raw exchange API secrets in any API response, frontend state, logs, or documentation.
+- **FR-010**: Signal snapshots displayed as live recommendations MUST include enough source metadata to prove they were generated from real provider-sourced market data, including provider name, source timestamp, and ingestion timestamp.
 
 **Market Noise Filtering & News Aggregation**
 
-- **FR-010**: A background agent MUST crawl 100+ news items daily from at least four sources: Vietstock, Reuters, Twitter/X, and Reddit.
-- **FR-011**: The crawl MUST be scheduled via cron job at 6:00 AM daily (server time).
-- **FR-012**: The system MUST also trigger an ad-hoc crawl when a sudden sentiment spike is detected, independent of the scheduled cron.
-- **FR-013**: The system MUST deduplicate crawled news items by grouping semantically similar articles into a single representative item.
-- **FR-014**: Each deduplicated news item MUST be assigned a fact score (credibility/reliability indicator) and a sentiment score (positive/negative/neutral).
-- **FR-015**: The system MUST select the 3–5 most important news items from the processed batch and store them as the daily summary.
-- **FR-016**: The Dashboard MUST display the daily news summary (and ad-hoc spike summaries) with each item showing: headline, sentiment label, fact score, and a one-sentence Vietnamese summary. Push notifications (including Telegram) are out of scope.
-- **FR-017**: All backend code MUST be implemented under `src/apps`; all database scripts under `src/db`.
-- **FR-018**: The feature MUST include comprehensive unit tests for the Kronos signal pipeline, SHAP computation, LLM explanation generation, news crawl, deduplication, and scoring logic.
+- **FR-011**: A background agent MUST fetch or crawl 100+ real news/social items daily from at least four configured sources: Vietstock, Reuters, Twitter/X, and Reddit.
+- **FR-012**: The crawl MUST be scheduled via cron job at 6:00 AM daily (server time).
+- **FR-013**: The system MUST also trigger an ad-hoc crawl when a sudden sentiment spike is detected, independent of the scheduled cron.
+- **FR-014**: The system MUST deduplicate crawled news items by grouping semantically similar articles into a single representative item.
+- **FR-015**: Each deduplicated news item MUST be assigned a fact score (credibility/reliability indicator) and a sentiment score (positive/negative/neutral).
+- **FR-016**: The system MUST select the 3–5 most important news items from the processed batch and store them as the daily summary.
+- **FR-017**: The Dashboard MUST display the daily news summary (and ad-hoc spike summaries) with each item showing: headline, source attribution, sentiment label, fact score, and a one-sentence Vietnamese summary. Push notifications (including Telegram) are out of scope.
+- **FR-018**: The system MUST reject mock, demo, fixture, or manually seeded content from normal runtime Dashboard publication unless the environment is explicitly marked as test/demo mode.
+- **FR-019**: All backend code MUST be implemented under `src/apps`; all database scripts under `src/db`.
+- **FR-020**: The feature MUST include comprehensive unit tests for the Kronos signal pipeline, SHAP computation, LLM explanation generation, news crawl, deduplication, and scoring logic, plus provider-contract or integration validation that proves real configured data providers can populate the live signal/news flows.
 
 ### Key Entities
 
 - **TradingSignal**: Represents a BUY or SELL recommendation for an asset at a point in time. Attributes: asset symbol, direction (BUY/SELL), confidence score, timestamp, Kronos model variant identifier (`Kronos-Tokenizer-base`), associated SHAP feature set, explanation text (Vietnamese).
 - **SHAPFeatureSet**: The top-N SHAP feature-importance values computed for a specific Kronos prediction. Linked to a TradingSignal.
-- **NewsItem**: A single crawled article or post. Attributes: source, raw headline, raw body, crawl timestamp, sentiment score, fact score, duplicate group ID.
+- **NewsItem**: A single crawled article or post. Attributes: source, source item ID or canonical URL, raw headline, raw body, publish timestamp, crawl timestamp, sentiment score, fact score, duplicate group ID.
 - **NewsSummary**: The curated daily or ad-hoc output of the noise-filtering pipeline. Contains 3–5 representative NewsItems with LLM-generated Vietnamese summaries, associated with a specific date or spike event.
 
 ---
@@ -151,12 +161,15 @@ A Semi-pro Trader opens the Dashboard at 6:15 AM and sees a "Morning Briefing" c
 - **SC-007**: Zero raw API secrets appear in any API response, frontend state, browser console log, or test fixture.
 - **SC-008**: All new backend endpoints are documented in the FastAPI OpenAPI schema and covered by unit tests with at least 80% code coverage on the new modules.
 - **SC-009**: Newbie Traders using the feature in a usability test can correctly identify and act on a signal (with explanation) within 3 minutes without external guidance.
+- **SC-010**: 100% of live Dashboard signal and news records shown in normal runtime mode contain real provider source metadata and are not produced from mock/demo/fixture content.
+- **SC-011**: A real-provider validation run can populate at least one supported asset signal and one daily or partial news summary using configured external data sources without exposing provider credentials.
 
 ---
 
 ## Assumptions
 
 - Price forecasting uses the open-source [Kronos](https://github.com/shiyu-coder/Kronos) foundation model with the **Kronos-Tokenizer-base** pretrained variant; LSTM and other legacy forecasters are not used for this feature.
+- Market-data input for displayed signals comes from configured real external providers. Mock, seeded, or demo market data is allowed only in unit tests or explicitly marked test/demo environments.
 - Kronos model weights and tokenizer assets are accessible via an internal service or callable module; this feature integrates with Kronos rather than training a new foundation model from scratch.
 - SHAP computation is performed server-side against Kronos model inputs/outputs; the frontend only receives pre-computed feature importance values.
 - The LLM used for explanation generation and news summarization is already integrated into the platform (via the existing LLM usage/token-logging infrastructure); this feature adds new prompts, not a new provider.
@@ -165,6 +178,7 @@ A Semi-pro Trader opens the Dashboard at 6:15 AM and sees a "Morning Briefing" c
 - Mobile support is out of scope for this version; the Dashboard and signal UI target desktop/tablet browsers.
 - Live trading is out of scope for this feature; `LIVE_TRADING_ENABLED=false` is preserved as the system default.
 - Telegram and all other push-notification channels are out of scope; news delivery is Dashboard-only.
-- External services (Vietstock, Reuters, Twitter/X, Reddit) are mocked in unit tests; integration tests are kept separate.
+- External provider credentials and endpoints are configured through environment/deployment settings and are never hardcoded or exposed to the frontend.
+- External services (market-data provider, Kronos adapter, LLM provider, Vietstock, Reuters, Twitter/X, Reddit) may be replaced by deterministic fixtures in unit tests only; integration/demo validation uses real configured providers.
 - The existing Supabase-backed authentication and profile system is reused; no new auth flows are introduced.
 - Twitter/X API rate limits may restrict crawl volume; the pipeline gracefully degrades to available sources if the limit is hit.

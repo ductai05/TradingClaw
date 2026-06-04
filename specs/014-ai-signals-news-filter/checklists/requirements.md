@@ -35,3 +35,4 @@
 - Two distinct sub-features (Signal + Explanation, News Filtering) are intentionally kept in one spec as they share the LLM explanation layer and are delivered together.
 - Live trading safety is explicitly addressed in FR-008, FR-009, SC-006, and SC-007.
 - Clarified 2026-06-03: Telegram alerts removed; forecasting model fixed to Kronos (Kronos-Tokenizer-base).
+- Updated 2026-06-04: Normal runtime and demo validation must use real provider-sourced market/news data. Mock/demo/fixture data is allowed only for isolated unit tests or explicitly marked test/demo environments.

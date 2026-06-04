@@ -82,12 +82,35 @@ be stored.
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `KRONOS_MODEL_VARIANT` | `Kronos-Tokenizer-base` | Forecast model variant identifier for signal snapshots. |
+| `KRONOS_RUNTIME` | `local` | Kronos runtime mode for Spec 014 real-provider validation. |
+| `KRONOS_REPO_PATH` | — | Absolute path to the local Kronos repository or runtime package root. |
+| `KRONOS_TOKENIZER_ID` | `NeoQuasar/Kronos-Tokenizer-base` | Hugging Face tokenizer identifier used by local Kronos inference. |
+| `KRONOS_MODEL_ID` | `NeoQuasar/Kronos-small` | Hugging Face model identifier used for first local inference path. |
+| `KRONOS_DEVICE` | `auto` | Device selector for local Kronos inference (`auto`, `cpu`, or CUDA device). |
+| `KRONOS_MAX_CONTEXT` | `512` | Maximum Kronos lookback context for the selected tokenizer/model path. |
+| `KRONOS_PRED_LEN` | `24` | Forecast horizon used by the local inference smoke path. |
 | `KRONOS_SIGNAL_MIN_CONFIDENCE` | `0.55` | Minimum confidence before a forecast can become a signal. |
 | `KRONOS_SIGNAL_THRESHOLD_PCT` | `0.01` | Minimum forecast move percentage before a BUY/SELL signal is emitted. |
+| `MARKET_DATA_PROVIDER` | `binance_spot_public` | Read-only provider used for AI inference candles. |
+| `BINANCE_MARKET_DATA_BASE_URL` | `https://api.binance.com` | Read-only Binance Spot market-data base URL for real OHLCV input; separate from Testnet order/sandbox config. |
 | `NEWS_DAILY_CRON_HOUR` | `6` | Daily briefing crawl hour, server time. |
 | `NEWS_DAILY_CRON_MINUTE` | `0` | Daily briefing crawl minute, server time. |
 | `NEWS_SPIKE_SENTIMENT_DELTA` | `0.65` | Sentiment delta threshold for ad-hoc spike processing. |
 | `NEWS_CRAWL_MAX_ITEMS_PER_SOURCE` | `50` | Per-source crawl cap for each pipeline run. |
+| `VIETSTOCK_RSS_URL` | `https://en.vietstock.vn/rss` | Vietstock RSS source for finance news. |
+| `REUTERS_PROVIDER` | `lseg` | Reuters provider adapter mode; requires licensed credentials. |
+| `LSEG_API_KEY` | — | Server-only LSEG/Reuters API key if Reuters provider is enabled. |
+| `LSEG_API_SECRET` | — | Server-only LSEG/Reuters API secret if Reuters provider is enabled. |
+| `X_BEARER_TOKEN` | — | Server-only X API bearer token for recent-search ingestion. |
+| `REDDIT_CLIENT_ID` | — | Server-only Reddit API client ID. |
+| `REDDIT_CLIENT_SECRET` | — | Server-only Reddit API client secret. |
+| `REDDIT_USER_AGENT` | `TradingClaw/014-ai-signals-news-filter` | Reddit API user-agent value. |
+
+Real provider credentials and endpoint overrides for enabled market-data,
+Kronos, LLM, Vietstock, Reuters, Twitter/X, and Reddit adapters must also be
+configured through environment variables or deployment secrets. Do not hardcode
+provider credentials, and do not expose them through frontend `VITE_*` values
+unless the value is intentionally public and browser-safe.
 
 ## `.env.example` Template
 
@@ -139,10 +162,27 @@ LLM_MONTHLY_BUDGET_USD=200
 
 # AI Signals & News Pipeline
 KRONOS_MODEL_VARIANT=Kronos-Tokenizer-base
+KRONOS_RUNTIME=local
+KRONOS_REPO_PATH=<absolute-path-to-Kronos-repo>
+KRONOS_TOKENIZER_ID=NeoQuasar/Kronos-Tokenizer-base
+KRONOS_MODEL_ID=NeoQuasar/Kronos-small
+KRONOS_DEVICE=auto
+KRONOS_MAX_CONTEXT=512
+KRONOS_PRED_LEN=24
 KRONOS_SIGNAL_MIN_CONFIDENCE=0.55
 KRONOS_SIGNAL_THRESHOLD_PCT=0.01
+MARKET_DATA_PROVIDER=binance_spot_public
+BINANCE_MARKET_DATA_BASE_URL=https://api.binance.com
 NEWS_DAILY_CRON_HOUR=6
 NEWS_DAILY_CRON_MINUTE=0
 NEWS_SPIKE_SENTIMENT_DELTA=0.65
 NEWS_CRAWL_MAX_ITEMS_PER_SOURCE=50
+VIETSTOCK_RSS_URL=https://en.vietstock.vn/rss
+REUTERS_PROVIDER=lseg
+LSEG_API_KEY=<server-only-lseg-key>
+LSEG_API_SECRET=<server-only-lseg-secret>
+X_BEARER_TOKEN=<server-only-x-bearer-token>
+REDDIT_CLIENT_ID=<server-only-reddit-client-id>
+REDDIT_CLIENT_SECRET=<server-only-reddit-client-secret>
+REDDIT_USER_AGENT=TradingClaw/014-ai-signals-news-filter
 ```

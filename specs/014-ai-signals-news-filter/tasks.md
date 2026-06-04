@@ -1,154 +1,202 @@
 ---
-
-description: "Task list for AI Trading Signals & Market Noise Filtering"
+description: "Task list for AI Trading Signals & Market Noise Filtering real-provider implementation"
 ---
 
 # Tasks: AI Trading Signals & Market Noise Filtering
 
 **Input**: Design documents from `/specs/014-ai-signals-news-filter/`
 
-**Prerequisites**: plan.md (required), spec.md (required), research.md, data-model.md, contracts/signals-news.openapi.yaml, quickstart.md
+**Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/signals-news.openapi.yaml, quickstart.md
 
-**Tests**: Tests are REQUIRED for this backend-heavy feature and include service, API/OpenAPI, and frontend loading/error-state coverage.
+**Tests**: Tests are REQUIRED for this backend-heavy, full-stack feature. Include offline unit tests, route/OpenAPI tests, security tests, frontend loading/error-state tests, and opt-in provider-contract tests. Skipped provider-contract tests do not satisfy real-provider acceptance validation.
 
-**Organization**: Tasks are grouped by user story for independent implementation and validation.
+**Organization**: Tasks are grouped by user story to enable independent implementation and testing of each story.
 
 ## Phase 1: Setup (Shared Infrastructure)
 
-**Purpose**: Confirm constitution-safe scaffolding and runtime config before feature work.
+**Purpose**: Establish configuration, dependency, and file scaffolding for real-provider implementation.
 
-- [X] T001 Confirm and document feature file targets in `specs/014-ai-signals-news-filter/plan.md`
-- [X] T002 Add Kronos/news pipeline environment keys to `src/apps/core/config.py`
-- [X] T003 [P] Add safe default examples for new env keys in `.env.example`
-- [X] T004 [P] Verify `LIVE_TRADING_ENABLED=false` default remains enforced in `src/apps/core/config.py`
-- [X] T005 [P] Add placeholder module exports for new schemas/services in `src/apps/schemas/__init__.py` and `src/apps/services/__init__.py`
-- [X] T006 [P] Add feature API contract constant placeholders in `src/web/src/lib/api-contracts.ts`
+- [ ] T001 Update AI signals/news environment settings and defaults in `src/apps/core/config.py`
+- [ ] T002 [P] Add real-provider and local Kronos placeholders with no real secrets in `.env.example`
+- [ ] T003 [P] Update backend environment documentation for real-provider keys in `docs/backend/deployment/environment-variables.md`
+- [ ] T004 [P] Add optional Kronos runtime dependency guidance to `requirements.txt`
+- [ ] T005 [P] Create market-data adapter package scaffold in `src/apps/external/market_data_sources/__init__.py`
+- [ ] T006 [P] Create repository package exports for signal/news persistence in `src/apps/repositories/__init__.py`
+- [ ] T007 [P] Add source-mode and provider-state API constants in `src/web/src/lib/api-contracts.ts`
+- [ ] T008 Confirm `AI_DEMO_DATA_ENABLED` defaults to disabled for normal runtime in `src/apps/core/config.py`
 
 ---
 
 ## Phase 2: Foundational (Blocking Prerequisites)
 
-**Purpose**: Create shared persistence, schema, routing, and scheduling primitives used by all stories.
+**Purpose**: Core persistence, schemas, provider-state handling, and source-mode guards required before any user story can safely publish real data.
 
-**CRITICAL**: No user story work starts until this phase is complete.
+**CRITICAL**: No user story work can begin until this phase is complete.
 
-- [X] T007 Create migration for signal/news entities and indexes in `src/db/005_signals_news_pipeline.sql`
-- [X] T008 [P] Implement signal and explanation Pydantic models in `src/apps/schemas/signals.py`
-- [X] T009 [P] Implement news summary and scoring Pydantic models in `src/apps/schemas/news.py`
-- [X] T010 Add Kronos external adapter client skeleton in `src/apps/external/kronos_client.py`
-- [X] T011 [P] Add source adapter interfaces for crawlers in `src/apps/external/news_sources/__init__.py`
-- [X] T012 Implement signal-generation service skeleton in `src/apps/services/kronos_signal_service.py`
-- [X] T013 Implement scheduler orchestration skeleton for daily/spike jobs in `src/apps/services/news_scheduler_service.py`
-- [X] T014 Add FastAPI router skeletons for signals/news in `src/apps/api/routes/signals.py` and `src/apps/api/routes/news.py`
-- [X] T015 Register new routers and scheduler startup wiring in `src/apps/main.py`
+### Tests for Foundational Behavior
 
-**Checkpoint**: Shared schema, DB, service, and route skeletons exist and can be imported.
+- [ ] T009 [P] Add migration tests for provider runs and source-mode columns in `src/apps/tests/db/test_signals_news_migration.py`
+- [ ] T010 [P] Add schema validation tests for `SourceMode`, source metadata, and provider-state errors in `src/apps/tests/schemas/test_signals_news_source_metadata.py`
+- [ ] T011 [P] Add repository fake tests for signal/news source-mode filtering in `src/apps/tests/repositories/test_signal_news_repositories.py`
+- [ ] T012 [P] Add security regression tests for provider secret masking and no demo publication in `src/apps/tests/security/test_signal_news_secret_hygiene.py`
+
+### Foundational Implementation
+
+- [ ] T013 Extend `src/db/005_signals_news_pipeline.sql` with `provider_runs`, source metadata columns, `source_mode` constraints, and provider-run foreign keys
+- [ ] T014 Add `SourceMode`, provider metadata, and provider error models to `src/apps/schemas/signals.py`
+- [ ] T015 Add `SourceMode`, provider metadata, and source attribution fields to `src/apps/schemas/news.py`
+- [ ] T016 Add provider run schemas in `src/apps/schemas/provider_runs.py`
+- [ ] T017 Implement provider run persistence in `src/apps/repositories/provider_run_repository.py`
+- [ ] T018 Implement durable signal persistence and live-source filtering in `src/apps/repositories/signal_repository.py`
+- [ ] T019 Implement durable news persistence and live-source filtering in `src/apps/repositories/news_repository.py`
+- [ ] T020 Add source-mode guard helpers in `src/apps/services/source_mode_guard.py`
+- [ ] T021 Remove development AI demo seeding from normal startup in `src/apps/main.py`
+- [ ] T022 Wire repositories, provider-run service, and source-mode guards into application state in `src/apps/main.py`
+- [ ] T023 Update OpenAPI contract models to match runtime schemas in `specs/014-ai-signals-news-filter/contracts/signals-news.openapi.yaml`
+
+**Checkpoint**: Source-mode guards, provider run tracking, persistence, and schema validation exist. Unit tests can prove demo/fixture records cannot be published as live data.
 
 ---
 
 ## Phase 3: User Story 1 - View AI-Generated BUY/SELL Signals (Priority: P1) MVP
 
-**Goal**: Show latest BUY/SELL markers from Kronos forecast output on Dashboard charts.
+**Goal**: Generate and display BUY/SELL signals from real provider-sourced market data using local Kronos inference.
 
-**Independent Test**: Mock forecasted signal data and verify `/signals` response + dashboard marker rendering for BUY/SELL/loading/error.
+**Independent Test**: Run offline unit tests with controlled fixtures, then run the real-provider signal pipeline for `BTCUSDT` and verify `GET /api/v1/signals` returns live source metadata without mock/demo records.
 
 ### Tests for User Story 1
 
-- [X] T016 [P] [US1] Add unit tests for threshold/confidence signal generation in `src/apps/tests/services/test_kronos_signal_service.py`
-- [X] T017 [P] [US1] Add route and OpenAPI tests for `GET /signals` in `src/apps/tests/api/test_signal_routes.py`
-- [X] T018 [P] [US1] Add dashboard API and UI state tests for signal markers in `src/web/src/features/dashboard/dashboard-api.test.ts` and `src/web/src/features/dashboard/components/dashboard-chart-card.test.tsx`
+- [ ] T024 [P] [US1] Add Binance Spot public OHLCV adapter tests in `src/apps/tests/external/test_binance_spot_public_adapter.py`
+- [ ] T025 [P] [US1] Add Kronos local runtime smoke tests with injectable fake model in `src/apps/tests/external/test_kronos_client.py`
+- [ ] T026 [P] [US1] Add forecast-to-signal source metadata tests in `src/apps/tests/services/test_kronos_signal_service.py`
+- [ ] T027 [P] [US1] Add stale/unavailable provider route tests for `GET /signals` in `src/apps/tests/api/test_signal_routes.py`
+- [ ] T028 [P] [US1] Add opt-in real-provider signal contract test in `src/apps/tests/integration/test_signal_provider_contract.py`
+- [ ] T029 [P] [US1] Add Dashboard signal marker source-state tests in `src/web/src/features/dashboard/components/dashboard-chart-card.test.tsx`
 
 ### Implementation for User Story 1
 
-- [X] T019 [P] [US1] Implement forecast-to-signal mapping and persistence in `src/apps/services/kronos_signal_service.py`
-- [X] T020 [US1] Implement `GET /signals` endpoint contract in `src/apps/api/routes/signals.py`
-- [X] T021 [US1] Implement dashboard signal fetch wrapper through shared client in `src/web/src/features/dashboard/signals-api.ts`
-- [X] T022 [US1] Render BUY/SELL/loading/error states on chart card in `src/web/src/features/dashboard/components/dashboard-chart-card.tsx`
+- [ ] T030 [P] [US1] Implement read-only Binance Spot public OHLCV adapter in `src/apps/external/market_data_sources/binance_spot_public.py`
+- [ ] T031 [US1] Implement local Kronos tokenizer/model loading and OHLCV prediction in `src/apps/external/kronos_client.py`
+- [ ] T032 [US1] Add Kronos CLI arguments for `--asset`, `--timeframe`, and `--once` in `src/apps/services/kronos_signal_service.py`
+- [ ] T033 [US1] Implement real-provider signal generation, confidence thresholds, freshness checks, and source-mode guards in `src/apps/services/kronos_signal_service.py`
+- [ ] T034 [US1] Persist live signal snapshots and SHAP factor placeholders through `src/apps/repositories/signal_repository.py`
+- [ ] T035 [US1] Update `GET /api/v1/signals` response/error behavior in `src/apps/api/routes/signals.py`
+- [ ] T036 [US1] Update frontend signal API types and shared-client wrapper in `src/web/src/features/dashboard/signals-api.ts`
+- [ ] T037 [US1] Render live source attribution, stale-data, unavailable-provider, loading, empty, and retry states in `src/web/src/features/dashboard/components/dashboard-chart-card.tsx`
+- [ ] T038 [US1] Remove any normal-runtime dependence on AI demo signal data in `src/apps/main.py`
 
-**Checkpoint**: Dashboard loads valid BUY/SELL signals within target UX states using the backend contract.
+**Checkpoint**: User Story 1 is fully functional, independently testable, and can show only live-provider BUY/SELL signals on the Dashboard.
 
 ---
 
 ## Phase 4: User Story 2 - Understand Signal Reasoning ("Why?" Button) (Priority: P1)
 
-**Goal**: Provide Vietnamese "Why?" explanations derived from stored SHAP top factors and LLM summarization.
+**Goal**: Provide Vietnamese explanations for live-provider signals using persisted top factors and backend-only LLM summarization.
 
-**Independent Test**: Verify SHAP top-N persistence, explanation fallback behavior, and panel rendering latency/error states.
+**Independent Test**: From a live or fixture-backed signal, verify top factors are persisted, the explanation endpoint returns plain Vietnamese text within the target behavior, and fallback copy appears when SHAP or LLM generation fails.
 
 ### Tests for User Story 2
 
-- [X] T023 [P] [US2] Add SHAP extraction and explanation fallback tests in `src/apps/tests/services/test_signal_explainer_service.py`
-- [X] T024 [P] [US2] Add route/OpenAPI tests for `GET /signals/{signal_id}/explanation` in `src/apps/tests/api/test_signal_routes.py`
-- [X] T025 [P] [US2] Add explanation panel tests for loading/success/fallback copy in `src/web/src/features/dashboard/components/signal-explanation-panel.test.tsx`
+- [ ] T039 [P] [US2] Add top-factor extraction and fallback tests in `src/apps/tests/services/test_signal_explainer_service.py`
+- [ ] T040 [P] [US2] Add backend LLM adapter timeout and no-prompt-persistence tests in `src/apps/tests/services/test_llm_explanation_adapter.py`
+- [ ] T041 [P] [US2] Add route/OpenAPI tests for `GET /signals/{signal_id}/explanation` in `src/apps/tests/api/test_signal_routes.py`
+- [ ] T042 [P] [US2] Add frontend explanation panel success/loading/fallback tests in `src/web/src/features/dashboard/components/signal-explanation-panel.test.tsx`
 
 ### Implementation for User Story 2
 
-- [X] T026 [P] [US2] Implement SHAP + LLM explanation persistence service in `src/apps/services/signal_explainer_service.py`
-- [X] T027 [US2] Implement `GET /signals/{signal_id}/explanation` endpoint in `src/apps/api/routes/signals.py`
-- [X] T028 [US2] Add explanation API client wrapper in `src/web/src/features/dashboard/signals-api.ts`
-- [X] T029 [US2] Add "Why?" button and explanation panel UI in `src/web/src/features/dashboard/components/ai-forecast-card.tsx` and `src/web/src/features/dashboard/components/signal-explanation-panel.tsx`
+- [ ] T043 [P] [US2] Implement feature-vector and model-agnostic top-factor extraction in `src/apps/services/signal_factor_service.py`
+- [ ] T044 [US2] Implement backend-only LLM explanation adapter with timeout and masked logging in `src/apps/services/llm_explanation_service.py`
+- [ ] T045 [US2] Persist signal explanations with provider/model metadata and fallback flags in `src/apps/services/signal_explainer_service.py`
+- [ ] T046 [US2] Update explanation response models in `src/apps/schemas/signals.py`
+- [ ] T047 [US2] Update `GET /signals/{signal_id}/explanation` endpoint behavior in `src/apps/api/routes/signals.py`
+- [ ] T048 [US2] Update frontend explanation API wrapper in `src/web/src/features/dashboard/signals-api.ts`
+- [ ] T049 [US2] Render beginner-safe Vietnamese explanation and fallback states in `src/web/src/features/dashboard/components/signal-explanation-panel.tsx`
+- [ ] T050 [US2] Wire the "Why?" action to live signal cards in `src/web/src/features/dashboard/components/ai-forecast-card.tsx`
 
-**Checkpoint**: Users can open a robust Vietnamese explanation panel without exposing raw SHAP internals.
+**Checkpoint**: User Story 2 is independently testable from a signal ID and does not expose raw SHAP internals, prompts, completions, or provider keys.
 
 ---
 
 ## Phase 5: User Story 3 - Confirm Order Placement from Signal (Priority: P2)
 
-**Goal**: Allow signal-driven order preview/confirmation through sandbox-safe execution path.
+**Goal**: Allow a trader to preview a sandbox/paper-trade order from a signal while preserving the live-trading safety boundary.
 
-**Independent Test**: Confirm dialog payload correctness and enforce sandbox-only behavior when `LIVE_TRADING_ENABLED=false`.
+**Independent Test**: Confirming an order preview from a signal returns sandbox mode and warning text, rejects stale/non-live signals as appropriate, and never calls a live exchange path when `LIVE_TRADING_ENABLED=false`.
 
 ### Tests for User Story 3
 
-- [X] T030 [P] [US3] Add sandbox enforcement and error-path tests for signal order preview in `src/apps/tests/services/test_signal_order_service.py`
-- [X] T031 [P] [US3] Add route/OpenAPI tests for `POST /signals/{signal_id}/order-preview` in `src/apps/tests/api/test_signal_routes.py`
-- [X] T032 [P] [US3] Add signal order dialog tests for confirm/retry states in `src/web/src/features/dashboard/components/signal-order-dialog.test.tsx`
+- [ ] T051 [P] [US3] Add sandbox-only service tests for live and stale signal inputs in `src/apps/tests/services/test_signal_order_service.py`
+- [ ] T052 [P] [US3] Add route/OpenAPI tests for `POST /signals/{signal_id}/order-preview` in `src/apps/tests/api/test_signal_routes.py`
+- [ ] T053 [P] [US3] Add frontend order dialog confirm/retry/sandbox-warning tests in `src/web/src/features/dashboard/components/signal-order-dialog.test.tsx`
 
 ### Implementation for User Story 3
 
-- [X] T033 [P] [US3] Implement signal-to-sandbox order preview service using existing sandbox service in `src/apps/services/signal_order_service.py`
-- [X] T034 [US3] Implement `POST /signals/{signal_id}/order-preview` endpoint in `src/apps/api/routes/signals.py`
-- [X] T035 [US3] Implement order preview action and confirmation dialog in `src/web/src/features/dashboard/components/ai-forecast-card.tsx` and `src/web/src/features/dashboard/components/signal-order-dialog.tsx`
+- [ ] T054 [US3] Enforce sandbox-only order preview and stale-signal rejection in `src/apps/services/signal_order_service.py`
+- [ ] T055 [US3] Update order preview response and error models in `src/apps/schemas/signals.py`
+- [ ] T056 [US3] Update `POST /signals/{signal_id}/order-preview` route behavior in `src/apps/api/routes/signals.py`
+- [ ] T057 [US3] Update frontend order preview API wrapper in `src/web/src/features/dashboard/signals-api.ts`
+- [ ] T058 [US3] Render confirmation, retry, stale-signal, and sandbox warning states in `src/web/src/features/dashboard/components/signal-order-dialog.tsx`
+- [ ] T059 [US3] Connect signal order dialog controls in `src/web/src/features/dashboard/components/ai-forecast-card.tsx`
 
-**Checkpoint**: Signal-driven order confirmation works end-to-end with strict sandbox-only safeguards.
+**Checkpoint**: User Story 3 works through the signal panel and remains sandbox-only under all tested configurations.
 
 ---
 
 ## Phase 6: User Story 4 - View Daily Market News Summary (Priority: P2)
 
-**Goal**: Surface deduplicated daily/spike dashboard briefings with sentiment and fact scores.
+**Goal**: Fetch real news/social provider items, deduplicate and score them, then show a Dashboard morning briefing with source attribution.
 
-**Independent Test**: Validate crawl ingest, dedup clustering, scoring/ranking, and dashboard rendering of 1-5 curated items.
+**Independent Test**: Run offline adapter/service tests with fixtures, then run a real-provider news validation that populates at least one daily or partial summary with live source metadata and no mock/demo items.
 
 ### Tests for User Story 4
 
-- [X] T036 [P] [US4] Add crawler source adapter and partial-source failure tests in `src/apps/tests/services/test_news_crawler_service.py`
-- [X] T037 [P] [US4] Add deduplication and ranking tests in `src/apps/tests/services/test_news_dedup_service.py` and `src/apps/tests/services/test_news_summary_service.py`
-- [X] T038 [P] [US4] Add route/OpenAPI tests for `GET /news/summaries/latest` in `src/apps/tests/api/test_news_routes.py`
-- [X] T039 [P] [US4] Add dashboard briefing tests for deduped items and sentiment/fact labels in `src/web/src/features/dashboard/components/morning-briefing-card.test.tsx`
+- [ ] T060 [P] [US4] Add Vietstock RSS adapter tests in `src/apps/tests/external/test_vietstock_rss_adapter.py`
+- [ ] T061 [P] [US4] Add Reuters/LSEG unavailable and normalization tests in `src/apps/tests/external/test_reuters_lseg_adapter.py`
+- [ ] T062 [P] [US4] Add X recent-search adapter tests in `src/apps/tests/external/test_x_recent_search_adapter.py`
+- [ ] T063 [P] [US4] Add Reddit OAuth/listing adapter tests in `src/apps/tests/external/test_reddit_oauth_adapter.py`
+- [ ] T064 [P] [US4] Add crawler partial-source failure and source-mode tests in `src/apps/tests/services/test_news_crawler_service.py`
+- [ ] T065 [P] [US4] Add deduplication and live-only cluster tests in `src/apps/tests/services/test_news_dedup_service.py`
+- [ ] T066 [P] [US4] Add summary ranking, partial status, and no-demo-publication tests in `src/apps/tests/services/test_news_summary_service.py`
+- [ ] T067 [P] [US4] Add route/OpenAPI tests for `GET /news/summaries/latest` in `src/apps/tests/api/test_news_routes.py`
+- [ ] T068 [P] [US4] Add opt-in real-provider news contract test in `src/apps/tests/integration/test_news_provider_contract.py`
+- [ ] T069 [P] [US4] Add frontend briefing source attribution and partial/unavailable tests in `src/web/src/features/dashboard/components/morning-briefing-card.test.tsx`
 
 ### Implementation for User Story 4
 
-- [X] T040 [P] [US4] Implement multi-source crawl orchestration in `src/apps/services/news_crawler_service.py`
-- [X] T041 [P] [US4] Implement semantic dedup clustering and representative selection in `src/apps/services/news_dedup_service.py`
-- [X] T042 [US4] Implement summary scoring/top-5 selection and spike handling in `src/apps/services/news_summary_service.py`
-- [X] T043 [US4] Implement `GET /news/summaries/latest` endpoint in `src/apps/api/routes/news.py`
-- [X] T044 [US4] Implement dashboard news summary client and UI card in `src/web/src/features/dashboard/news-summary-api.ts` and `src/web/src/features/dashboard/components/morning-briefing-card.tsx`
+- [ ] T070 [P] [US4] Implement Vietstock RSS adapter in `src/apps/external/news_sources/vietstock_rss.py`
+- [ ] T071 [P] [US4] Implement Reuters/LSEG licensed adapter with unavailable-state handling in `src/apps/external/news_sources/reuters_lseg.py`
+- [ ] T072 [P] [US4] Implement X API v2 recent-search adapter with rate-limit handling in `src/apps/external/news_sources/x_recent_search.py`
+- [ ] T073 [P] [US4] Implement Reddit OAuth/listing adapter with user-agent and pagination support in `src/apps/external/news_sources/reddit_oauth.py`
+- [ ] T074 [US4] Wire configured news adapters into application state in `src/apps/main.py`
+- [ ] T075 [US4] Implement provider-run tracking and partial-source handling in `src/apps/services/news_crawler_service.py`
+- [ ] T076 [US4] Implement live-only semantic clustering and representative selection in `src/apps/services/news_dedup_service.py`
+- [ ] T077 [US4] Implement fact score, sentiment score, importance ranking, and summary persistence in `src/apps/services/news_summary_service.py`
+- [ ] T078 [US4] Implement daily and spike scheduler wiring with provider-run status in `src/apps/services/news_scheduler_service.py`
+- [ ] T079 [US4] Update latest summary response/error behavior in `src/apps/api/routes/news.py`
+- [ ] T080 [US4] Update frontend news API wrapper through shared client in `src/web/src/features/dashboard/news-summary-api.ts`
+- [ ] T081 [US4] Render source attribution, fact score, sentiment, partial, unavailable, loading, and retry states in `src/web/src/features/dashboard/components/morning-briefing-card.tsx`
 
-**Checkpoint**: Daily and spike summaries are generated and rendered with deduplication and scoring metadata.
+**Checkpoint**: User Story 4 can publish and display daily/spike summaries from live provider items only.
 
 ---
 
-## Phase 7: Polish & Cross-Cutting Concerns
+## Phase 7: Documentation, Demo, and Safety Verification
 
-**Purpose**: Complete docs, observability, and final safety/validation requirements.
+**Purpose**: Complete docs, demos, audits, and validation required by the constitution.
 
-- [X] T045 [P] Add structured metrics/logging without secret leakage in `src/apps/services/kronos_signal_service.py` and `src/apps/services/news_summary_service.py`
-- [X] T046 [P] Update backend endpoint documentation in `docs/backend/api/endpoints.md`
-- [X] T047 [P] Update architecture and scheduling notes in `docs/backend/architecture/overview.md`
-- [X] T048 [P] Update testing strategy and demo walkthrough in `docs/backend/testing/testing-strategy.md` and `docs/backend/testing/demo-guide.md`
-- [X] T049 [P] Update feature quickstart verification steps in `specs/014-ai-signals-news-filter/quickstart.md`
-- [ ] T050 Run backend, frontend, and OpenAPI validation commands in `specs/014-ai-signals-news-filter/quickstart.md`
+- [ ] T082 [P] Update backend endpoint documentation for source metadata and provider errors in `docs/backend/api/endpoints.md`
+- [ ] T083 [P] Update backend architecture notes for real-provider pipelines and persistence in `docs/backend/architecture/overview.md`
+- [ ] T084 [P] Update backend testing strategy for provider-contract tests and acceptance rules in `docs/backend/testing/testing-strategy.md`
+- [ ] T085 [P] Update real-provider demo walkthrough in `docs/backend/testing/demo-guide.md`
+- [ ] T086 [P] Update feature quickstart validation commands in `specs/014-ai-signals-news-filter/quickstart.md`
+- [ ] T087 [P] Audit forbidden backend paths and database paths in `src/apps` and `src/db`
+- [ ] T088 [P] Audit raw provider secrets and browser-exposed secrets in `.env.example`, `docs/backend`, `src/apps`, and `src/web/src`
+- [ ] T089 [P] Audit frontend shared API client usage and no production token logging in `src/web/src`
+- [ ] T090 [P] Audit `LIVE_TRADING_ENABLED=false` and sandbox-only order behavior in `src/apps/core/config.py` and `src/apps/services/signal_order_service.py`
+- [ ] T091 Run backend unit, route, migration, and security tests from `specs/014-ai-signals-news-filter/quickstart.md`
+- [ ] T092 Run frontend tests and production build from `specs/014-ai-signals-news-filter/quickstart.md`
+- [ ] T093 Run opt-in real-provider signal/news validation from `specs/014-ai-signals-news-filter/quickstart.md`
+- [ ] T094 Verify generated FastAPI OpenAPI schema includes Spec 014 source metadata and provider error responses in `src/apps/main.py`
 
 ---
 
@@ -156,45 +204,77 @@ description: "Task list for AI Trading Signals & Market Noise Filtering"
 
 ### Phase Dependencies
 
-- Setup (Phase 1) has no dependencies.
-- Foundational (Phase 2) depends on Setup and blocks all user stories.
-- User Story phases (Phases 3-6) depend on Foundational completion.
-- Polish (Phase 7) depends on completion of all targeted stories.
+- **Setup (Phase 1)**: No dependencies.
+- **Foundational (Phase 2)**: Depends on Setup completion and blocks all user stories.
+- **User Story 1 (Phase 3)**: Depends on Foundational completion and is the MVP.
+- **User Story 2 (Phase 4)**: Depends on US1 signal generation/persistence.
+- **User Story 3 (Phase 5)**: Depends on US1 signal retrieval and can run after US1.
+- **User Story 4 (Phase 6)**: Depends on Foundational completion and can run in parallel with US2/US3 after shared schemas/repositories are stable.
+- **Documentation, Demo, and Safety Verification (Phase 7)**: Depends on all selected user stories.
 
 ### User Story Dependencies
 
-- **US1 (P1)**: Starts immediately after Foundational.
-- **US2 (P1)**: Depends on US1 signal persistence/contracts.
-- **US3 (P2)**: Depends on US1 signal retrieval and existing sandbox services; can proceed in parallel with US4 after Foundational + US1.
-- **US4 (P2)**: Depends only on Foundational news/migration scaffolding and can run in parallel with US2/US3 where file overlap is managed.
+- **US1 (P1)**: Required first for signal visibility and downstream signal IDs.
+- **US2 (P1)**: Requires US1 signal snapshots and factor persistence.
+- **US3 (P2)**: Requires US1 signal lookup and safety checks.
+- **US4 (P2)**: Independent of signal stories after foundational provider-run/source-mode infrastructure.
 
 ### Within Each User Story
 
-- Write tests first or alongside implementation and keep them failing until behavior is completed.
-- Implement schemas/services before route handlers.
-- Add frontend API client integration before UI rendering.
-- Complete route OpenAPI assertions before story sign-off.
+- Tests before or alongside implementation.
+- Schemas and contracts before services.
+- External adapters before service orchestration.
+- Services before routes.
+- Routes before frontend API wrappers.
+- Frontend API wrappers before UI state rendering.
+- OpenAPI and docs before story sign-off.
 
 ### Parallel Opportunities
 
-- **US1**: T016/T017/T018 can run in parallel; T021 can proceed while T019 is in review.
-- **US2**: T023/T024/T025 can run in parallel; T026 and panel scaffolding in T029 can be split across backend/frontend owners.
-- **US3**: T030/T031/T032 can run in parallel; T033 backend service and frontend dialog shell in T035 can run in parallel.
-- **US4**: T036/T037/T038/T039 can run in parallel; T040 and T041 can run in parallel before T042 integration.
+- Setup tasks T002-T007 can run in parallel after T001.
+- Foundational tests T009-T012 can run in parallel.
+- US1 tests T024-T029 can run in parallel; T030 and T031 can proceed in parallel once schemas are ready.
+- US2 tests T039-T042 can run in parallel; T043 can proceed while T044 is implemented.
+- US3 tests T051-T053 can run in parallel.
+- US4 adapter tests T060-T063 and adapter implementations T070-T073 can run in parallel because each source owns a separate file.
+- Polish audits T087-T090 can run in parallel with docs T082-T086.
 
 ---
 
 ## Implementation Strategy
 
-### MVP First (US1)
+### MVP First (US1 Only)
 
-1. Complete Phases 1-2.
-2. Deliver Phase 3 (US1) and validate signal marker end-to-end.
-3. Ship docs/tests for US1 before expanding scope.
+1. Complete Setup and Foundational phases.
+2. Implement US1 real Binance OHLCV to local Kronos signal generation.
+3. Verify `GET /api/v1/signals` returns only `LIVE_PROVIDER` records with source metadata.
+4. Verify Dashboard signal markers render live source attribution and unavailable/stale states.
+5. Stop and validate MVP before explanation, order preview, or news summary expansion.
 
 ### Incremental Delivery
 
-1. Add US2 explanation transparency.
-2. Add US3 sandbox order confirmation loop.
-3. Add US4 daily/spike news briefing pipeline.
-4. Finish Phase 7 docs, safety audits, and validation commands.
+1. Deliver US1 real-provider signal visibility.
+2. Add US2 explanations from persisted top factors and backend-only LLM summaries.
+3. Add US3 sandbox-only order preview from live signal cards.
+4. Add US4 real-provider news/social ingestion and Dashboard briefing.
+5. Complete docs, demos, audits, OpenAPI checks, and real-provider acceptance validation.
+
+### Acceptance Boundary
+
+- Default unit tests can use fakes and fixtures.
+- Normal runtime cannot publish `TEST_FIXTURE` or `DEMO_SEED` records as live signals/news.
+- Provider-contract tests may be skipped when credentials are missing, but skipped tests do not satisfy acceptance.
+- Final acceptance requires a real-provider validation run that produces at least one supported asset signal and one daily or partial news summary without exposing provider credentials.
+
+---
+
+## Task Summary
+
+- Total tasks: 94
+- Setup: 8 tasks
+- Foundational: 15 tasks
+- US1: 15 tasks
+- US2: 12 tasks
+- US3: 9 tasks
+- US4: 22 tasks
+- Polish and verification: 13 tasks

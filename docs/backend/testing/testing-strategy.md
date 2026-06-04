@@ -65,9 +65,15 @@ Implemented Phase 3A test files:
 
 ## Spec 014 AI Signals and News Tests
 
-Spec 014 tests are offline and deterministic. External Kronos, LLM, Vietstock,
-Reuters, Twitter/X, Reddit, and exchange execution calls are replaced by local
-fakes or injected service state.
+Spec 014 unit and route tests are offline and deterministic. External Kronos,
+LLM, Vietstock, Reuters, Twitter/X, Reddit, and exchange execution calls are
+replaced by local fakes or injected service state in unit tests only.
+
+Spec 014 acceptance/demo validation also requires a real-provider run. That run
+must fetch recent market data and news/social items through configured providers,
+persist source metadata, and prove the Dashboard/API output is not sourced from
+mock, fixture, seed, or demo content. Provider credentials must never appear in
+test output, logs, browser state, or fixtures.
 
 Added test files:
 
@@ -85,6 +91,13 @@ checks shared API client usage, chart marker states, explanation fallback copy,
 sandbox order preview dialog behavior, and morning briefing labels.
 
 The Phase 3A test slice covers 63 tests in this implementation. It includes pure engine tests, direct store tests, route contract tests, OpenAPI assertions, and scope-boundary audits.
+
+Required Spec 014 real-provider checks:
+
+- signal snapshots include provider name, source timestamp, ingestion timestamp, and live source mode
+- news summaries include source attribution and exclude fixture/mock/demo items in normal runtime mode
+- missing or stale provider data returns unavailable/limited-data states instead of fabricated content
+- provider-contract/integration tests can be skipped only when the required provider credentials are absent, and skipped runs must not count as acceptance/demo validation
 
 Required remediation checks:
 

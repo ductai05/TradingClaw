@@ -16,9 +16,13 @@ Current implemented or planned-for-implementation Phase 3A behavior:
 - Phase 3A Monitor Agent API is deterministic and status-oriented only.
 - Phase 3A Tutor Agent API is deterministic and rule-based explanation only.
 - Spec 014 AI Signals API serves persisted/in-memory Kronos BUY/SELL signal
-  snapshots, Vietnamese explanations, and sandbox-only order previews.
+  snapshots, Vietnamese explanations, and sandbox-only order previews. Normal
+  runtime signal publication requires real provider-sourced market data with
+  source metadata; mock/demo data is limited to tests or explicitly marked
+  test/demo environments.
 - Spec 014 News Summary API serves dashboard-ready daily or spike market
-  briefings generated from crawler, deduplication, and summary services.
+  briefings generated from real provider news/social feeds, crawler,
+  deduplication, and summary services.
 - Phase 3A stores bot simulations and alerts in process memory only.
 - Phase 3A adds no database migrations and creates no tables.
 - Phase 3A does not decrypt exchange credentials.
@@ -72,14 +76,15 @@ Current Phase 3A services:
 - `MonitorService`: current-user simulation counts, recent alerts, and deterministic component health.
 - `TutorService`: local rule-based templates for supported topics and owner-scoped alert explanations.
 - `KronosSignalService`: maps Kronos forecast snapshots into active BUY/SELL
-  signals with confidence and top feature factors.
+  signals with confidence, source metadata, and top feature factors.
 - `SignalExplainerService`: stores or builds Vietnamese explanation payloads
   from signal factor snapshots with graceful fallback copy.
 - `SignalOrderService`: returns sandbox-only order previews and never treats
   `LIVE_TRADING_ENABLED=true` as permission for live execution.
 - `NewsCrawlerService`, `NewsDedupService`, `NewsSummaryService`, and
-  `NewsSchedulerService`: provide source orchestration, deterministic
-  clustering, dashboard summary publication, and daily/spike scheduler wiring.
+  `NewsSchedulerService`: provide real source orchestration, deterministic
+  clustering, dashboard summary publication, source-mode guards, and daily/spike
+  scheduler wiring.
 
 The Phase 3A service layer must not depend on exchange order clients, credential decryption, LLM providers, LangChain, or LangGraph.
 
@@ -139,6 +144,8 @@ When these topics appear in older design notes, treat them as future design only
 - **Spec 014 persistence design**: signal/news production persistence is defined
   in `src/db/005_signals_news_pipeline.sql`; default unit tests use injected
   in-memory services and no external Kronos, LLM, social, or news-provider calls.
+  Acceptance/demo validation must separately prove real configured providers can
+  populate live signal and news summary flows without mock/demo payloads.
 
 ## Unit Test References
 

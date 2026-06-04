@@ -1,0 +1,32 @@
+meta {
+  name: Get Profile
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{base_url}}{{api_prefix}}/profiles/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jwt}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  const data = res.getBody();
+  if (data && data.user_id) {
+    bru.setEnvVar("user_id", data.user_id);
+  }
+}
+
+docs {
+  # Get Profile
+  
+  Returns the authenticated user's profile.
+}

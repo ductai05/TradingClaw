@@ -1,0 +1,27 @@
+meta {
+  name: Get Simulation
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{base_url}}{{api_prefix}}/bots/simulations/{{simulation_id}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jwt}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.simulation_id: eq {{simulation_id}}
+}
+
+docs {
+  # Get Simulation Details
+  
+  Fetches the current lifecycle state, config, peak price, and emitted alert events for a specific simulation session.
+  Requires a valid JWT token.
+}

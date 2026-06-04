@@ -1,0 +1,37 @@
+meta {
+  name: Update Profile
+  type: http
+  seq: 3
+}
+
+patch {
+  url: {{base_url}}{{api_prefix}}/profiles/me
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jwt}}
+}
+
+body:json {
+  {
+    "full_name": "Demo User",
+    "risk_level": "medium",
+    "investment_goal": "Maximize returns using virtual sandbox",
+    "onboarding_completed": true
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.risk_level: eq medium
+  res.body.onboarding_completed: eq true
+}
+
+docs {
+  # Update Profile
+  
+  Updates the user's profile metadata including their risk preference and onboarding completion status.
+  Requires a valid JWT token.
+}

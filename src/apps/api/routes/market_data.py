@@ -111,7 +111,7 @@ async def get_ohlcv(
     provider: str,
     symbol: str,
     interval: Annotated[str, Query(description="Kline interval, e.g. 1h")] = "1h",
-    limit: Annotated[int, Query(ge=1, le=1000, description="Max candles")] = 24,
+    limit: Annotated[int, Query(ge=1, le=1000, description="Max candles")] = 1000,
     service: MarketDataService = Depends(_get_service),
 ):
     """Return OHLCV candlestick data for *symbol* on *provider*."""

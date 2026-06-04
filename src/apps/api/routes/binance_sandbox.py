@@ -86,7 +86,7 @@ async def get_candles(
     ],
     start_time: Annotated[datetime | None, Query(description="Optional UTC start time")] = None,
     end_time: Annotated[datetime | None, Query(description="Optional UTC end time")] = None,
-    limit: Annotated[int, Query(ge=1, le=1000, description="Maximum candles")] = 20,
+    limit: Annotated[int, Query(ge=1, le=1000, description="Maximum candles")] = 1000,
     service: BinanceSandboxService = Depends(_get_service),
 ):
     """Return normalized Binance Testnet candles."""

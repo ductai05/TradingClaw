@@ -18,8 +18,10 @@ export interface SandboxOrderRequest {
   symbol: string
   side: 'BUY' | 'SELL'
   type: 'MARKET' | 'LIMIT'
-  quantity: string
+  quantity?: string
+  quote_order_qty?: string
   price?: string
+  time_in_force?: 'GTC' | 'IOC' | 'FOK'
 }
 
 export interface SandboxOrderResult {

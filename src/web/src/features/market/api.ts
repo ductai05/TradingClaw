@@ -3,7 +3,7 @@ import { mapBackendCandle, mapBackendTicker } from '@/lib/api-mappers'
 import { BackendCandleSchema, BackendTickerSchema, CandleBarSchema, TickerSchema } from '@/types/market'
 import { z } from 'zod'
 
-export async function fetchCandles(symbol: string, provider = 'binance', interval = '1h', limit = 96) {
+export async function fetchCandles(symbol: string, provider = 'binance', interval = '1h', limit = 1000) {
   const raw = await api.get(`/market-data/${provider}/ohlcv/${symbol}`, {
     params: { interval, limit },
   })

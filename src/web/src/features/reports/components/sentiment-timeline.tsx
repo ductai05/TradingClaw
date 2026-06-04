@@ -1,10 +1,26 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
+import { EmptyState } from "@/components/shared/empty-state"
+import { ErrorState } from "@/components/shared/error-state"
 import { Activity } from "lucide-react"
-import { MOCK_SENTIMENT } from "../reports-mock-data"
 import { cn } from "@/lib/utils"
+import type { SentimentPoint } from "../types"
 
-export function SentimentTimeline() {
-  const latest = MOCK_SENTIMENT[MOCK_SENTIMENT.length - 1]
+interface SentimentTimelineProps {
+  data: SentimentPoint[]
+  error?: unknown
+  isLoading?: boolean
+  isMock?: boolean
+  onRetry?: () => void
+}
+
+export function SentimentTimeline({
+  data,
+  error,
+  isLoading,
+  onRetry,
+}: SentimentTimelineProps) {
+  const latest = data[data.length - 1]
   
   return (
     <Card className="shadow-sm border-glass-border">
@@ -15,6 +31,21 @@ export function SentimentTimeline() {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
+        {isLoading ? (
+          <div className="space-y-4">
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-16 w-full" />
+          </div>
+        ) : error ? (
+          <ErrorState error={error} title="Sentiment data unavailable" onRetry={onRetry} />
+        ) : !latest ? (
+          <EmptyState
+            icon={Activity}
+            title="No sentiment API is available yet"
+            description="Sentiment will stay empty in real data mode until a backend source exists."
+          />
+        ) : (
+        <>
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm text-muted-foreground">Current Sentiment</p>
@@ -34,7 +65,7 @@ export function SentimentTimeline() {
         <div className="space-y-2">
           <p className="text-sm font-medium">14-Day Timeline</p>
           <div className="flex h-12 items-end gap-1">
-            {MOCK_SENTIMENT.map((s, i) => (
+            {data.map((s, i) => (
               <div key={i} className="group relative flex-1 flex flex-col justify-end h-full">
                 <div 
                   className={cn(
@@ -51,6 +82,8 @@ export function SentimentTimeline() {
             ))}
           </div>
         </div>
+        </>
+        )}
       </CardContent>
     </Card>
   )

@@ -47,12 +47,12 @@
 - [X] T024 Remove final integrated use of `notifyCredentialAddUnavailable` from `src/web/src/features/settings/components/credentials-settings-tab.tsx`
 - [X] T025 Verify shared UI components exist in `src/web/src/components/shared/filter-bar.tsx`, `src/web/src/components/shared/data-table.tsx`, `src/web/src/components/shared/status-badge.tsx`, `src/web/src/components/shared/view-mode-toggle.tsx`, and `src/web/src/components/shared/card-skeleton.tsx`
 - [X] T026 Run focused UI Redesign Vitest checks with `npm test -- tier2-ui-redesign -- --passWithNoTests` from `src/web`
-- [ ] T027 Merge Reports API with `git merge --no-ff tier2/reports-api` from `D:\Y3S2\[SE4AI]_TradingClaw`
-- [ ] T028 Resolve Reports API metadata conflict by keeping `specs/015-tier2-integration` in `.specify/feature.json`
-- [ ] T029 Resolve Reports API plan pointer conflict by keeping `specs/015-tier2-integration/plan.md` in `AGENTS.md`
-- [ ] T030 Resolve Reports API design appendix additions for real data hooks, period selector, mock mode, loading states, empty states, and sentiment gap in `docs/design/ui-layout.md`
-- [ ] T031 Preserve additive mock-mode typing without hardcoded browser config in `src/web/src/vite-env.d.ts`
-- [ ] T032 Run focused Reports Vitest checks with `npm test -- reports -- --passWithNoTests` from `src/web`
+- [X] T027 Merge Reports API with `git merge --no-ff tier2/reports-api` from `D:\Y3S2\[SE4AI]_TradingClaw`
+- [X] T028 Resolve Reports API metadata conflict by keeping `specs/015-tier2-integration` in `.specify/feature.json`
+- [X] T029 Resolve Reports API plan pointer conflict by keeping `specs/015-tier2-integration/plan.md` in `AGENTS.md`
+- [X] T030 Resolve Reports API design appendix additions for real data hooks, period selector, mock mode, loading states, empty states, and sentiment gap in `docs/design/ui-layout.md`
+- [X] T031 Preserve additive mock-mode typing without hardcoded browser config in `src/web/src/vite-env.d.ts`
+- [X] T032 Run focused Reports Vitest checks with `npm test -- reports -- --passWithNoTests` from `src/web`
 - [ ] T033 Merge LLM Settings with `git merge --no-ff tier2/llm-settings` from `D:\Y3S2\[SE4AI]_TradingClaw`
 - [ ] T034 Resolve LLM Settings metadata conflict by keeping `specs/015-tier2-integration` in `.specify/feature.json`
 - [ ] T035 Resolve LLM Settings plan pointer conflict by keeping `specs/015-tier2-integration/plan.md` in `AGENTS.md`

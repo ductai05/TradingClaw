@@ -53,15 +53,15 @@
 - [X] T030 Resolve Reports API design appendix additions for real data hooks, period selector, mock mode, loading states, empty states, and sentiment gap in `docs/design/ui-layout.md`
 - [X] T031 Preserve additive mock-mode typing without hardcoded browser config in `src/web/src/vite-env.d.ts`
 - [X] T032 Run focused Reports Vitest checks with `npm test -- reports -- --passWithNoTests` from `src/web`
-- [ ] T033 Merge LLM Settings with `git merge --no-ff tier2/llm-settings` from `D:\Y3S2\[SE4AI]_TradingClaw`
-- [ ] T034 Resolve LLM Settings metadata conflict by keeping `specs/015-tier2-integration` in `.specify/feature.json`
-- [ ] T035 Resolve LLM Settings plan pointer conflict by keeping `specs/015-tier2-integration/plan.md` in `AGENTS.md`
-- [ ] T036 Resolve LLM Settings design appendix additions for LLM components and backend-gap notes in `docs/design/ui-layout.md`
-- [ ] T037 Resolve final Settings shell conflict in `src/web/src/features/settings/settings-page.tsx`
-- [ ] T038 Resolve final Settings test conflict in `src/web/src/features/settings/settings-page.test.tsx`
-- [ ] T039 Run focused LLM Vitest checks with `npm test -- llm -- --passWithNoTests` from `src/web`
-- [ ] T040 Run focused Settings Vitest checks with `npm test -- settings-page -- --passWithNoTests` from `src/web`
-- [ ] T041 Run `git status --short` from `D:\Y3S2\[SE4AI]_TradingClaw` and confirm no unresolved merge state remains
+- [X] T033 Merge LLM Settings with `git merge --no-ff tier2/llm-settings` from `D:\Y3S2\[SE4AI]_TradingClaw`
+- [X] T034 Resolve LLM Settings metadata conflict by keeping `specs/015-tier2-integration` in `.specify/feature.json`
+- [X] T035 Resolve LLM Settings plan pointer conflict by keeping `specs/015-tier2-integration/plan.md` in `AGENTS.md`
+- [X] T036 Resolve LLM Settings design appendix additions for LLM components and backend-gap notes in `docs/design/ui-layout.md`
+- [X] T037 Resolve final Settings shell conflict in `src/web/src/features/settings/settings-page.tsx`
+- [X] T038 Resolve final Settings test conflict in `src/web/src/features/settings/settings-page.test.tsx`
+- [X] T039 Run focused LLM Vitest checks with `npm test -- llm -- --passWithNoTests` from `src/web`
+- [X] T040 Run focused Settings Vitest checks with `npm test -- settings-page -- --passWithNoTests` from `src/web`
+- [X] T041 Run `git status --short` from `D:\Y3S2\[SE4AI]_TradingClaw` and confirm no unresolved merge state remains
 
 **Checkpoint**: All four branches are merged and direct textual conflicts have final integrated resolutions.
 

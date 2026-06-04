@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useSearchParams } from "react-router-dom"
-import { Bell, KeyRound, Palette, UserCog } from "lucide-react"
+import { Bell, Brain, KeyRound, Palette, UserCog } from "lucide-react"
 
 import { EmptyState } from "@/components/shared/empty-state"
 import { ErrorState } from "@/components/shared/error-state"
@@ -17,15 +17,17 @@ import {
 } from "./settings-schemas"
 import type { SettingsScreenState } from "./types"
 import { CredentialsSettingsTab } from "./components/credentials-settings-tab"
+import { LLMSettingsTab } from "./components/llm-settings-tab"
 import { NotificationPreferences as NotificationPreferencesPanel } from "./components/notification-preferences"
 import { ProfileSettingsTab } from "./components/profile-settings-tab"
 import { ThemePreferences } from "./components/theme-preferences"
 
-type SettingsTab = "profile" | "credentials" | "notifications" | "appearance"
+type SettingsTab = "profile" | "credentials" | "llm" | "notifications" | "appearance"
 
 const tabs: Array<{ id: SettingsTab; label: string; icon: typeof UserCog }> = [
   { id: "profile", label: "Profile", icon: UserCog },
   { id: "credentials", label: "API Credentials", icon: KeyRound },
+  { id: "llm", label: "AI / LLM", icon: Brain },
   { id: "notifications", label: "Notifications", icon: Bell },
   { id: "appearance", label: "Appearance", icon: Palette },
 ]
@@ -131,6 +133,7 @@ export default function SettingsPage() {
         <section className="min-w-0" aria-live="polite">
           {activeTab === "profile" ? <ProfileSettingsTab /> : null}
           {activeTab === "credentials" ? <CredentialsSettingsTab /> : null}
+          {activeTab === "llm" ? <LLMSettingsTab /> : null}
           {activeTab === "notifications" ? (
             <div className="grid gap-4">
               <NotificationPreferencesPanel

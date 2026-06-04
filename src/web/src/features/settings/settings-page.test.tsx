@@ -9,10 +9,7 @@ import { ThemeProvider } from "@/providers/theme-provider"
 import { NOTIFICATION_PREFERENCES_STORAGE_KEY } from "./settings-schemas"
 import SettingsPage from "./settings-page"
 
-const notifyCredentialAddUnavailableMock = vi.hoisted(() => vi.fn())
-
 vi.mock("@/components/shared/toast-events", () => ({
-  notifyCredentialAddUnavailable: notifyCredentialAddUnavailableMock,
   notifySettingsFailed: vi.fn(),
   notifySettingsSaved: vi.fn(),
   notifySuccess: vi.fn(),
@@ -45,7 +42,6 @@ describe("SettingsPage states", () => {
   beforeEach(() => {
     window.localStorage.clear()
     restoreApiMock()
-    notifyCredentialAddUnavailableMock.mockReset()
     installApiMock(() => ({
       full_name: "Settings User",
       avatar_url: "",
@@ -94,6 +90,23 @@ describe("SettingsPage states", () => {
     expect(screen.queryByText(oldCredentialLabel)).toBeNull()
   })
 
+  it("opens the AI / LLM settings tab from navigation and query params", async () => {
+    const user = userEvent.setup()
+    renderSettings("/settings")
+
+    const llmTab = await screen.findByRole("button", { name: /ai \/ llm/i })
+    expect(llmTab.querySelector("svg")).not.toBeNull()
+
+    await user.click(llmTab)
+
+    expect(await screen.findByRole("heading", { name: /ai \/ llm settings/i })).toBeDefined()
+
+    cleanup()
+    renderSettings("/settings?tab=llm")
+
+    expect(await screen.findByRole("heading", { name: /ai \/ llm settings/i })).toBeDefined()
+  })
+
   it("hydrates and persists notification preferences through localStorage", async () => {
     const user = userEvent.setup()
     window.localStorage.setItem(
@@ -125,7 +138,7 @@ describe("SettingsPage states", () => {
     })
   })
 
-  it("polishes supported tabs without adding AI, LLM, or a credential dialog", async () => {
+  it("polishes the integrated tab set and opens credential creation", async () => {
     const user = userEvent.setup()
     installApiMock((config) => {
       const url = String(config.url)
@@ -154,10 +167,9 @@ describe("SettingsPage states", () => {
     const navigation = await screen.findByRole("navigation", { name: /settings sections/i })
     expect(within(navigation).getByRole("button", { name: /^profile$/i })).toBeDefined()
     expect(within(navigation).getByRole("button", { name: /api credentials/i })).toBeDefined()
+    expect(within(navigation).getByRole("button", { name: /ai \/ llm/i })).toBeDefined()
     expect(within(navigation).getByRole("button", { name: /notifications/i })).toBeDefined()
     expect(within(navigation).getByRole("button", { name: /appearance/i })).toBeDefined()
-    expect(within(navigation).queryByRole("button", { name: /ai/i })).toBeNull()
-    expect(within(navigation).queryByRole("button", { name: /llm/i })).toBeNull()
 
     expect(await screen.findByText("Identity")).toBeDefined()
     expect(screen.getByText("Risk posture")).toBeDefined()
@@ -166,8 +178,11 @@ describe("SettingsPage states", () => {
     expect(await screen.findByText("Credential storage")).toBeDefined()
     expect(await screen.findByText("Binance testnet key")).toBeDefined()
     await user.click(screen.getByRole("button", { name: /add credential/i }))
-    expect(notifyCredentialAddUnavailableMock).toHaveBeenCalledTimes(1)
-    expect(screen.queryByRole("dialog", { name: /add credential/i })).toBeNull()
+    expect(await screen.findByRole("dialog", { name: /add credential/i })).toBeDefined()
+    await user.click(screen.getByRole("button", { name: /cancel/i }))
+
+    await user.click(within(navigation).getByRole("button", { name: /ai \/ llm/i }))
+    expect(await screen.findByRole("heading", { name: /ai \/ llm settings/i })).toBeDefined()
 
     await user.click(within(navigation).getByRole("button", { name: /notifications/i }))
     expect(screen.getByText("Delivery channels")).toBeDefined()

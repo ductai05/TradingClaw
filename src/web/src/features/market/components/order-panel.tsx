@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { useSandboxBalances, usePlaceSandboxOrder } from "../hooks/use-sandbox"
+import type { SandboxOrderRequest } from "../types"
 import { Button } from "@/components/ui/button"
 import { notifyInfo } from "@/components/shared/toast-events"
 import { Loader2 } from "lucide-react"
@@ -35,13 +36,31 @@ export function OrderPanel({ symbol }: { symbol: string }) {
     e.preventDefault()
     if (!quantity || isNaN(Number(quantity))) return
     
+    const payload: SandboxOrderRequest = {
+      symbol,
+      side,
+      type,
+    }
+
+    if (type === "LIMIT") {
+      payload.quantity = quantity
+      payload.price = price
+      payload.time_in_force = "GTC"
+    } else {
+      if (side === "BUY") {
+        payload.quote_order_qty = quantity
+      } else {
+        payload.quantity = quantity
+      }
+    }
+
     placeOrder(
-      { symbol, side, type, quantity, price: type === "LIMIT" ? price : undefined },
+      payload,
       {
         onSuccess: (res) => {
           notifyInfo(
             `Sandbox Order ${res.status}`,
-            `${res.side} ${res.executedQty} ${symbol} at ${res.price}`,
+            `${res.side} ${res.executedQty || quantity} ${symbol} ${res.price ? `at ${res.price}` : ""}`,
           )
           setQuantity("")
           setPrice("")
@@ -126,10 +145,12 @@ export function OrderPanel({ symbol }: { symbol: string }) {
           )}
 
           <div className="space-y-1">
-            <label className="text-xs text-muted-foreground">Quantity ({baseAsset})</label>
+            <label className="text-xs text-muted-foreground">
+              {type === "MARKET" && side === "BUY" ? "Amount (USDT)" : `Quantity (${baseAsset})`}
+            </label>
             <input
               type="number"
-              step="0.0001"
+              step={type === "MARKET" && side === "BUY" ? "0.01" : "0.0001"}
               min="0"
               value={quantity}
               onChange={(e) => setQuantity(e.target.value)}

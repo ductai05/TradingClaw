@@ -144,7 +144,7 @@ async def test_unsubscribe_cleanup():
         with patch.object(manager, "_start_ping"):
             await manager.subscribe("BTCUSDT", ws)
 
-    with patch.object(manager, "_stop_upstream", new_callable=AsyncMock) as mock_stop:
+    with patch.object(manager, "_stop_upstream", new_callable=AsyncMock):
         with patch.object(manager, "_stop_ping"):
             await manager.unsubscribe("BTCUSDT", ws)
 

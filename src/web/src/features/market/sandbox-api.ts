@@ -26,7 +26,7 @@ export async function placeSandboxOrder(order: SandboxOrderRequest): Promise<San
       status: "FILLED",
       symbol: order.symbol,
       side: order.side,
-      executedQty: order.quantity,
+      executedQty: order.quantity || order.quote_order_qty || "0",
       price: order.price || "68500.00"
     }
   }

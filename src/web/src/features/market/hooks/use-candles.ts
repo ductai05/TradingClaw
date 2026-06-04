@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { fetchCandles, fetchTicker } from '../api'
 
-export function useCandles(symbol: string, provider = 'binance', interval = '1h', limit = 96) {
+export function useCandles(symbol: string, provider = 'binance', interval = '1h', limit = 1000) {
   return useQuery({
     queryKey: ['candles', provider, symbol, interval, limit],
     queryFn: () => fetchCandles(symbol, provider, interval, limit),

@@ -39,7 +39,7 @@ class CredentialRepository:
 
             return resp.data
 
-        except APIError as exc:
+        except APIError:
             logger.exception(
                 "Failed to fetch credential for user_id=%s exchange=%s",
                 user_id,
@@ -61,7 +61,7 @@ class CredentialRepository:
 
             return resp.data
 
-        except APIError as exc:
+        except APIError:
             logger.exception("Failed to list credentials for user_id=%s", user_id)
             raise
 
@@ -96,7 +96,7 @@ class CredentialRepository:
 
             return resp.data[0]
 
-        except APIError as exc:
+        except APIError:
             logger.exception(
                 "Failed to upsert credential for user_id=%s exchange=%s",
                 user_id,
@@ -119,7 +119,7 @@ class CredentialRepository:
 
             return bool(resp.data)
 
-        except APIError as exc:
+        except APIError:
             logger.exception(
                 "Failed to delete credential for user_id=%s exchange=%s",
                 user_id,

@@ -155,6 +155,11 @@ class BinanceSandboxService:
             try:
                 self._symbol_cache = await client.get_exchange_symbols()
             except BinanceSandboxProviderError as exc:
+                binance_exc = exc.__cause__
+                if binance_exc and hasattr(binance_exc, "message"):
+                    raise SandboxProviderUnavailable(
+                        f"Binance Testnet symbol metadata is unavailable: {binance_exc.message}"
+                    ) from exc
                 raise SandboxProviderUnavailable(
                     "Binance Testnet symbol metadata is unavailable"
                 ) from exc
@@ -191,6 +196,9 @@ class BinanceSandboxService:
                 limit=query.limit,
             )
         except (BinanceSandboxProviderError, SandboxProviderUnavailable) as exc:
+            binance_exc = getattr(exc, "__cause__", None)
+            if binance_exc and hasattr(binance_exc, "message"):
+                raise SandboxProviderUnavailable(f"Binance Testnet error: {binance_exc.message}") from exc
             raise SandboxProviderUnavailable("Binance Testnet unavailable") from exc
 
         candles = [
@@ -226,6 +234,9 @@ class BinanceSandboxService:
         try:
             raw_balances = await client.get_account_balances()
         except BinanceSandboxProviderError as exc:
+            binance_exc = exc.__cause__
+            if binance_exc and hasattr(binance_exc, "message"):
+                raise SandboxProviderUnavailable(f"Binance Testnet error: {binance_exc.message}") from exc
             raise SandboxProviderUnavailable("Binance Testnet is unavailable") from exc
         return self._balance_response(raw_balances)
 
@@ -273,6 +284,9 @@ class BinanceSandboxService:
         try:
             raw_balances = await client.get_account_balances()
         except BinanceSandboxProviderError as exc:
+            binance_exc = exc.__cause__
+            if binance_exc and hasattr(binance_exc, "message"):
+                raise SandboxProviderUnavailable(f"Binance Testnet error: {binance_exc.message}") from exc
             raise SandboxProviderUnavailable("Binance Testnet is unavailable") from exc
         self._assert_sufficient_funds(request, raw_balances)
         payload = self._order_payload(request, client_order_id)
@@ -280,6 +294,9 @@ class BinanceSandboxService:
         try:
             raw_order = await client.create_order(**payload)
         except BinanceSandboxProviderError as exc:
+            binance_exc = exc.__cause__
+            if binance_exc and hasattr(binance_exc, "message"):
+                raise SandboxProviderUnavailable(f"Binance Testnet error: {binance_exc.message}") from exc
             raise SandboxProviderUnavailable("Binance Testnet is unavailable") from exc
 
         order = self._normalize_order(raw_order, request, client_order_id)

@@ -7,7 +7,6 @@ import json
 from unittest.mock import patch
 
 import pytest
-import websockets
 
 from src.apps.external.binance_ws import binance_ws_stream, _normalize
 

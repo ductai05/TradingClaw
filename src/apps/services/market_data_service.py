@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from src.apps.external.errors import NotSupported
 from src.apps.external.registry import ConnectorRegistry
 from src.apps.schemas.market_data import Asset, OHLCV, Ticker
 

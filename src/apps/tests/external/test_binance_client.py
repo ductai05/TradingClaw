@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import json
 
 import httpx
 import pytest
-import pytest_asyncio
 
 from src.apps.external.binance_client import BinanceClient
 from src.apps.external.errors import ProviderUnavailable, SymbolNotFound

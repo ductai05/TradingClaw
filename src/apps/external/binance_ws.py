@@ -11,7 +11,7 @@ import asyncio
 import json
 import logging
 from datetime import datetime, timezone
-from typing import AsyncIterator, Callable, Awaitable
+from typing import Callable, Awaitable
 
 import websockets
 import websockets.exceptions

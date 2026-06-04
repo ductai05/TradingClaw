@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { useSandboxBalances, usePlaceSandboxOrder } from "../hooks/use-sandbox"
+import type { SandboxOrderRequest } from "../types"
 import { Button } from "@/components/ui/button"
 import { notifyInfo } from "@/components/shared/toast-events"
 import { Loader2 } from "lucide-react"
@@ -35,7 +36,7 @@ export function OrderPanel({ symbol }: { symbol: string }) {
     e.preventDefault()
     if (!quantity || isNaN(Number(quantity))) return
     
-    const payload: any = {
+    const payload: SandboxOrderRequest = {
       symbol,
       side,
       type,

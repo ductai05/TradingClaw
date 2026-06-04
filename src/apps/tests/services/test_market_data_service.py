@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-import pytest_asyncio
 
 from src.apps.external.errors import NotSupported, ProviderNotFound, ProviderUnavailable
 from src.apps.external.registry import ConnectorRegistry

@@ -110,7 +110,7 @@ class BinanceClient:
 
                 if resp.status_code == 400:
                     # Binance returns 400 for unknown symbols
-                    body = resp.json()
+                    resp.json()
                     raise SymbolNotFound(
                         symbol=params.get("symbol", "?") if params else "?",
                         provider=self.PROVIDER,

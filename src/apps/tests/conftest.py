@@ -8,8 +8,13 @@ from uuid import UUID, uuid4
 import jwt
 import pytest
 import pytest_asyncio
+from cryptography.fernet import Fernet
+from datetime import datetime, timezone
 from httpx import ASGITransport, AsyncClient
-
+from src.apps.schemas.market_data import Asset, OHLCV, Ticker
+from src.apps.external.errors import NotSupported
+from src.apps.external.registry import ConnectorRegistry
+from src.apps.services.market_data_service import MarketDataService
 from src.apps.core.config import Settings
 from src.apps.services.profile_service import ProfileService
 from src.apps.services.agent_result_service import AgentResultService
@@ -26,7 +31,7 @@ USER_A_ID = UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
 USER_B_ID = UUID("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")
 
 # Generate a valid Fernet key for tests
-from cryptography.fernet import Fernet
+
 
 FERNET_KEY = Fernet.generate_key().decode()
 
@@ -356,11 +361,7 @@ def auth_headers_b():
 # Phase 2 fixtures for exchange connectors and market data service
 # ══════════════════════════════════════════════════════════════════════
 
-from datetime import datetime, timezone
-from src.apps.schemas.market_data import Asset, OHLCV, Ticker
-from src.apps.external.errors import NotSupported
-from src.apps.external.registry import ConnectorRegistry
-from src.apps.services.market_data_service import MarketDataService
+
 
 
 class FakeExchangeClient:

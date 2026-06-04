@@ -32,6 +32,16 @@ const simulationDto = {
   user_id: "user-1",
 }
 
+function simulationDtoFor(overrides: Partial<typeof simulationDto>) {
+  return {
+    ...simulationDto,
+    config: { ...simulationDto.config },
+    execution_intent: { ...simulationDto.execution_intent },
+    runtime_state: { ...simulationDto.runtime_state },
+    ...overrides,
+  }
+}
+
 function renderBots() {
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { mutations: { retry: false }, queries: { retry: false } } })}>
@@ -98,5 +108,50 @@ describe("Bots page", () => {
     await userEvent.click(screen.getByRole("button", { name: /retry/i }))
 
     await waitFor(() => expect(screen.getByText("No simulations yet")).toBeDefined())
+  })
+
+  it("filters bots and preserves filtered results when switching view modes", async () => {
+    installApiMock(() => [
+      simulationDtoFor({ simulation_id: "sim-btc", status: "RUNNING", symbol: "BTCUSDT" }),
+      simulationDtoFor({
+        simulation_id: "sim-eth",
+        simulation_type: "oco",
+        status: "TRIGGERED",
+        symbol: "ETHUSDT",
+      }),
+      simulationDtoFor({ simulation_id: "sim-sol", status: "STOPPED", symbol: "SOLUSDT" }),
+    ])
+
+    const user = userEvent.setup()
+    renderBots()
+
+    expect(await screen.findByText("BTCUSDT Trailing Stop")).toBeDefined()
+    expect(screen.getByText("ETHUSDT OCO")).toBeDefined()
+
+    await user.selectOptions(screen.getByLabelText("Status"), "active")
+    await user.type(screen.getByLabelText("Search bots"), "btc")
+
+    expect(screen.getByText("BTCUSDT Trailing Stop")).toBeDefined()
+    expect(screen.queryByText("ETHUSDT OCO")).toBeNull()
+
+    await user.click(screen.getByRole("button", { name: "List view" }))
+
+    expect(screen.getByRole("table", { name: "Bot list" })).toBeDefined()
+    expect(screen.getByText("BTCUSDT Trailing Stop")).toBeDefined()
+    expect(screen.queryByText("ETHUSDT OCO")).toBeNull()
+  })
+
+  it("shows a filtered empty state when no bots match", async () => {
+    installApiMock(() => [
+      simulationDtoFor({ simulation_id: "sim-btc", status: "RUNNING", symbol: "BTCUSDT" }),
+    ])
+
+    const user = userEvent.setup()
+    renderBots()
+
+    expect(await screen.findByText("BTCUSDT Trailing Stop")).toBeDefined()
+    await user.type(screen.getByLabelText("Search bots"), "doge")
+
+    expect(screen.getByText("No bots match your filters")).toBeDefined()
   })
 })

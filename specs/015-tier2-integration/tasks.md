@@ -39,14 +39,14 @@
 - [X] T016 Resolve Credential Flow documentation additions for credential components in `docs/design/ui-layout.md`
 - [X] T017 Verify Add Credential source files exist in `src/web/src/features/settings/components/add-credential-dialog.tsx` and `src/web/src/features/settings/components/add-credential-dialog.test.tsx`
 - [X] T018 Run focused credential Vitest checks with `npm test -- credentials -- --passWithNoTests` from `src/web`
-- [ ] T019 Merge UI Redesign with `git merge --no-ff tier2/ui-redesign` from `D:\Y3S2\[SE4AI]_TradingClaw`
-- [ ] T020 Resolve UI Redesign metadata conflict by keeping `specs/015-tier2-integration` in `.specify/feature.json`
-- [ ] T021 Resolve UI Redesign plan pointer conflict by keeping `specs/015-tier2-integration/plan.md` in `AGENTS.md`
-- [ ] T022 Resolve UI Redesign design appendix conflicts for shared components in `docs/design/ui-layout.md`
-- [ ] T023 Resolve Credentials tab conflict by combining Credential Flow add or rotate behavior with UI Redesign visual polish in `src/web/src/features/settings/components/credentials-settings-tab.tsx`
-- [ ] T024 Remove final integrated use of `notifyCredentialAddUnavailable` from `src/web/src/features/settings/components/credentials-settings-tab.tsx`
-- [ ] T025 Verify shared UI components exist in `src/web/src/components/shared/filter-bar.tsx`, `src/web/src/components/shared/data-table.tsx`, `src/web/src/components/shared/status-badge.tsx`, `src/web/src/components/shared/view-mode-toggle.tsx`, and `src/web/src/components/shared/card-skeleton.tsx`
-- [ ] T026 Run focused UI Redesign Vitest checks with `npm test -- tier2-ui-redesign -- --passWithNoTests` from `src/web`
+- [X] T019 Merge UI Redesign with `git merge --no-ff tier2/ui-redesign` from `D:\Y3S2\[SE4AI]_TradingClaw`
+- [X] T020 Resolve UI Redesign metadata conflict by keeping `specs/015-tier2-integration` in `.specify/feature.json`
+- [X] T021 Resolve UI Redesign plan pointer conflict by keeping `specs/015-tier2-integration/plan.md` in `AGENTS.md`
+- [X] T022 Resolve UI Redesign design appendix conflicts for shared components in `docs/design/ui-layout.md`
+- [X] T023 Resolve Credentials tab conflict by combining Credential Flow add or rotate behavior with UI Redesign visual polish in `src/web/src/features/settings/components/credentials-settings-tab.tsx`
+- [X] T024 Remove final integrated use of `notifyCredentialAddUnavailable` from `src/web/src/features/settings/components/credentials-settings-tab.tsx`
+- [X] T025 Verify shared UI components exist in `src/web/src/components/shared/filter-bar.tsx`, `src/web/src/components/shared/data-table.tsx`, `src/web/src/components/shared/status-badge.tsx`, `src/web/src/components/shared/view-mode-toggle.tsx`, and `src/web/src/components/shared/card-skeleton.tsx`
+- [X] T026 Run focused UI Redesign Vitest checks with `npm test -- tier2-ui-redesign -- --passWithNoTests` from `src/web`
 - [ ] T027 Merge Reports API with `git merge --no-ff tier2/reports-api` from `D:\Y3S2\[SE4AI]_TradingClaw`
 - [ ] T028 Resolve Reports API metadata conflict by keeping `specs/015-tier2-integration` in `.specify/feature.json`
 - [ ] T029 Resolve Reports API plan pointer conflict by keeping `specs/015-tier2-integration/plan.md` in `AGENTS.md`

@@ -2,7 +2,7 @@
 
 **Branch**: `tier2/ui-redesign` | **Date**: 2026-06-03 | **Spec**: [spec.md](./spec.md)
 
-**Input**: Feature specification from `specs/014-tier2-ui-redesign/spec.md`
+**Input**: Feature specification from `specs/014-ui-redesign/spec.md`
 
 ## Summary
 
@@ -61,7 +61,7 @@ Redesign the Tier 2 Bots, Alerts, Journal, and Settings surfaces using the exist
 ### Documentation (this feature)
 
 ```text
-specs/014-tier2-ui-redesign/
+specs/014-ui-redesign/
 |-- plan.md
 |-- research.md
 |-- data-model.md
@@ -82,7 +82,7 @@ src/web/src/components/shared/
 |-- filter-bar.tsx
 |-- status-badge.tsx
 |-- view-mode-toggle.tsx
-`-- tier2-ui-redesign.test.tsx
+`-- ui-redesign.test.tsx
 
 src/web/src/features/bots/
 |-- index.tsx

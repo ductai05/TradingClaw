@@ -154,5 +154,5 @@
 **Validation Rules**:
 
 - All direct textual conflicts must have a final rule before implementation tasks begin.
-- Generated Spec Kit metadata always resolves to `specs/015-tier2-integration`.
+- Generated Spec Kit metadata always resolves to `specs/015-integration`.
 - Integration checkpoints must be tested even if they do not conflict textually.

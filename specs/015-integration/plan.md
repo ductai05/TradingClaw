@@ -1,8 +1,8 @@
 # Implementation Plan: Tier 2 Integration
 
-**Branch**: `015-tier2-integration` | **Date**: 2026-06-04 | **Spec**: [spec.md](./spec.md)
+**Branch**: `015-integration` | **Date**: 2026-06-04 | **Spec**: [spec.md](./spec.md)
 
-**Input**: Feature specification from `specs/015-tier2-integration/spec.md`
+**Input**: Feature specification from `specs/015-integration/spec.md`
 
 **Command Note**: `.specify/scripts/powershell/setup-plan.ps1 -Json` resolved the correct feature paths but warned that the plan template was not found in this bracketed Windows workspace path. This file manually follows `.specify/templates/plan-template.md`.
 
@@ -44,10 +44,10 @@ The final application must expose `/bots`, `/alerts`, `/journal`, `/reports`, an
 
 ### Step 0 - Prepare the integration branch
 
-1. Confirm current branch is `015-tier2-integration`.
+1. Confirm current branch is `015-integration`.
 2. Commit or otherwise checkpoint the integration spec and plan artifacts before source branch merges.
 3. Record baseline validation state with `git status --short`, `cd src/web && npm test -- --passWithNoTests`, and `cd src/web && npm run build` if feasible.
-4. Keep `.specify/feature.json` pointed at `specs/015-tier2-integration` throughout the integration.
+4. Keep `.specify/feature.json` pointed at `specs/015-integration` throughout the integration.
 
 ### Step 1 - Merge Credential Flow
 
@@ -59,8 +59,8 @@ Expected conflicts:
 
 | File | Conflict Type | Resolution Guideline |
 | --- | --- | --- |
-| `.specify/feature.json` | Generated metadata | Keep `{"feature_directory":"specs/015-tier2-integration"}`. Do not retain `specs/014-credential-flow`. |
-| `AGENTS.md` | Current-plan pointer | Keep the pointer to `specs/015-tier2-integration/plan.md`. Do not point to any 014 plan. |
+| `.specify/feature.json` | Generated metadata | Keep `{"feature_directory":"specs/015-integration"}`. Do not retain `specs/014-credential-flow`. |
+| `AGENTS.md` | Current-plan pointer | Keep the pointer to `specs/015-integration/plan.md`. Do not point to any 014 plan. |
 | `docs/design/ui-layout.md` | Appendix A/B additions | Preserve Credential Flow additions for `AddCredentialDialog`, `CredentialManagement`, and `CredentialConfirmDialog`, but mark them once in the final consolidated appendix. |
 
 Expected non-conflicting additions and edits:
@@ -92,8 +92,8 @@ Expected conflicts:
 
 | File | Conflict Type | Resolution Guideline |
 | --- | --- | --- |
-| `.specify/feature.json` | Generated metadata | Keep `specs/015-tier2-integration`. |
-| `AGENTS.md` | Current-plan pointer | Keep `specs/015-tier2-integration/plan.md`. |
+| `.specify/feature.json` | Generated metadata | Keep `specs/015-integration`. |
+| `AGENTS.md` | Current-plan pointer | Keep `specs/015-integration/plan.md`. |
 | `docs/design/ui-layout.md` | Appendix A/B additions and status changes | Consolidate Credential Flow and UI Redesign entries. `FilterBar`, `DataTable`, `StatusBadge`, `ViewModeToggle`, `CardSkeleton`, credential components, and page updates must appear once as implemented. Remove contradictory missing entries for implemented components. |
 | `src/web/src/features/settings/components/credentials-settings-tab.tsx` | Functional conflict | Keep Credential Flow's Add Credential dialog and mutation semantics. Apply UI Redesign's polished information panels, spacing, responsive grid, and copy where it does not disable add. Remove `notifyCredentialAddUnavailable` for final integrated behavior. |
 
@@ -110,9 +110,9 @@ Expected non-conflicting additions and edits:
 - `src/web/src/components/shared/filter-bar.tsx`
 - `src/web/src/components/shared/status-badge.tsx`
 - `src/web/src/components/shared/view-mode-toggle.tsx`
-- `src/web/src/components/shared/tier2-ui-redesign.test.tsx`
+- `src/web/src/components/shared/ui-redesign.test.tsx`
 - Bots, Alerts, Journal, Profile, Notifications, and Appearance page/component edits
-- `specs/014-tier2-ui-redesign/**`
+- `specs/014-ui-redesign/**`
 
 Post-merge checks:
 
@@ -130,8 +130,8 @@ Expected conflicts:
 
 | File | Conflict Type | Resolution Guideline |
 | --- | --- | --- |
-| `.specify/feature.json` | Generated metadata | Keep `specs/015-tier2-integration`. |
-| `AGENTS.md` | Current-plan pointer | Keep `specs/015-tier2-integration/plan.md`. |
+| `.specify/feature.json` | Generated metadata | Keep `specs/015-integration`. |
+| `AGENTS.md` | Current-plan pointer | Keep `specs/015-integration/plan.md`. |
 | `docs/design/ui-layout.md` | Appendix A/B additions | Preserve Reports API notes for real data hooks, period selector, explicit mock mode, loading states, empty states, and sentiment gap. Merge them into the consolidated Tier 2 appendix without duplicating shared components. |
 
 Expected integration checkpoints:
@@ -167,8 +167,8 @@ Expected conflicts:
 
 | File | Conflict Type | Resolution Guideline |
 | --- | --- | --- |
-| `.specify/feature.json` | Generated metadata | Keep `specs/015-tier2-integration`. |
-| `AGENTS.md` | Current-plan pointer | Keep `specs/015-tier2-integration/plan.md`. |
+| `.specify/feature.json` | Generated metadata | Keep `specs/015-integration`. |
+| `AGENTS.md` | Current-plan pointer | Keep `specs/015-integration/plan.md`. |
 | `docs/design/ui-layout.md` | Appendix A/B additions | Preserve LLM component entries and backend-gap notes. Reconcile `DataTable` status with UI Redesign and Reports decisions. |
 | `src/web/src/features/settings/settings-page.tsx` | Settings tab set | Start from UI Redesign's responsive shell, `tabFromSearch`, query-param handling, `aria-current`, and polished navigation. Add `Brain`, `LLMSettingsTab`, `llm` tab id, and `AI / LLM` tab rendering. The final `SettingsTab` union is `profile | credentials | llm | notifications | appearance`. |
 | `src/web/src/features/settings/settings-page.test.tsx` | Conflicting expectations | Combine UI Redesign state/navigation tests with LLM direct-tab tests. Replace any assertion that AI or LLM is absent with assertions that AI / LLM is present and reachable by click and `/settings?tab=llm`. |
@@ -210,8 +210,8 @@ Post-merge checks:
 
 | File | Branches | Final Rule |
 | --- | --- | --- |
-| `.specify/feature.json` | All four | Always keep `specs/015-tier2-integration`. |
-| `AGENTS.md` | All four | Point SPECKIT block to `specs/015-tier2-integration/plan.md`. |
+| `.specify/feature.json` | All four | Always keep `specs/015-integration`. |
+| `AGENTS.md` | All four | Point SPECKIT block to `specs/015-integration/plan.md`. |
 | `docs/design/ui-layout.md` | All four | Consolidate Appendix A/B into one Tier 2 status. No duplicate implemented/missing component statuses. |
 | `src/web/src/features/settings/components/credentials-settings-tab.tsx` | Credential Flow, UI Redesign | Keep add/rotate/delete behavior from Credential Flow and visual polish from UI Redesign. |
 | `src/web/src/features/settings/settings-page.tsx` | UI Redesign, LLM Settings | Keep UI Redesign shell and query-param logic, add AI / LLM tab from LLM Settings. |
@@ -248,7 +248,7 @@ npm test -- settings-page -- --passWithNoTests
 npm test -- credentials -- --passWithNoTests
 npm test -- llm -- --passWithNoTests
 npm test -- reports -- --passWithNoTests
-npm test -- tier2-ui-redesign -- --passWithNoTests
+npm test -- ui-redesign -- --passWithNoTests
 ```
 
 Manual and browser verification:
@@ -264,7 +264,7 @@ Recommended audit commands:
 
 ```powershell
 Set-Location -LiteralPath 'D:\Y3S2\[SE4AI]_TradingClaw'
-rg -n "014-(credential-flow|tier2-ui-redesign|reports-api|llm-settings)/plan\.md" AGENTS.md
+rg -n "014-(credential-flow|ui-redesign|reports-api|llm-settings)/plan\.md" AGENTS.md
 rg -n "notifyCredentialAddUnavailable|AI / LLM.*absent|LLM.*absent|Add Credential still uses the existing unavailable-flow toast" src/web/src docs/design/ui-layout.md
 rg -n "sk_live|sk-[A-Za-z0-9]|SUPABASE_SERVICE|JWT_SECRET|FERNET|api[_-]?key.*[=:]" src/web/src docs specs
 ```
@@ -294,7 +294,7 @@ rg -n "sk_live|sk-[A-Za-z0-9]|SUPABASE_SERVICE|JWT_SECRET|FERNET|api[_-]?key.*[=
 ### Documentation (this feature)
 
 ```text
-specs/015-tier2-integration/
+specs/015-integration/
 |-- plan.md
 |-- research.md
 |-- data-model.md
@@ -328,12 +328,12 @@ docs/design/ui-layout.md
 AGENTS.md
 .specify/feature.json
 specs/014-credential-flow/
-specs/014-tier2-ui-redesign/
+specs/014-ui-redesign/
 specs/014-reports-api/
 specs/014-llm-settings/
 ```
 
-**Structure Decision**: This is an integration feature, not a new product module. New source files come from the four Tier 2 branches and remain in their existing frontend feature or shared-component directories. Integration-specific documentation stays under `specs/015-tier2-integration`.
+**Structure Decision**: This is an integration feature, not a new product module. New source files come from the four Tier 2 branches and remain in their existing frontend feature or shared-component directories. Integration-specific documentation stays under `specs/015-integration`.
 
 ## Phase 0: Research Summary
 

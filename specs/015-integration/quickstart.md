@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Current branch: `015-tier2-integration`
+- Current branch: `015-integration`
 - Source branches available:
   - `tier2/credential-flow`
   - `tier2/ui-redesign`
@@ -27,8 +27,8 @@ If a merge conflicts, resolve only the current merge, run focused tests, then co
 
 ## Required Conflict Resolutions
 
-- `.specify/feature.json`: keep `specs/015-tier2-integration`.
-- `AGENTS.md`: keep `specs/015-tier2-integration/plan.md`.
+- `.specify/feature.json`: keep `specs/015-integration`.
+- `AGENTS.md`: keep `specs/015-integration/plan.md`.
 - `docs/design/ui-layout.md`: consolidate Appendix A/B once for all Tier 2 implemented and missing components.
 - `src/web/src/features/settings/components/credentials-settings-tab.tsx`: keep Credential Flow behavior and UI Redesign polish.
 - `src/web/src/features/settings/settings-page.tsx`: keep UI Redesign shell and query-param logic, add AI / LLM tab.
@@ -52,7 +52,7 @@ npm test -- settings-page -- --passWithNoTests
 npm test -- credentials -- --passWithNoTests
 npm test -- llm -- --passWithNoTests
 npm test -- reports -- --passWithNoTests
-npm test -- tier2-ui-redesign -- --passWithNoTests
+npm test -- ui-redesign -- --passWithNoTests
 ```
 
 ## Browser Verification
@@ -101,7 +101,7 @@ Viewport checks:
 ```powershell
 Set-Location -LiteralPath 'D:\Y3S2\[SE4AI]_TradingClaw'
 git status --short
-rg -n "014-(credential-flow|tier2-ui-redesign|reports-api|llm-settings)/plan\.md" AGENTS.md
+rg -n "014-(credential-flow|ui-redesign|reports-api|llm-settings)/plan\.md" AGENTS.md
 rg -n "notifyCredentialAddUnavailable|AI / LLM.*absent|LLM.*absent|Add Credential still uses the existing unavailable-flow toast" src/web/src docs/design/ui-layout.md
 rg -n "sk_live|sk-[A-Za-z0-9]|SUPABASE_SERVICE|JWT_SECRET|FERNET|api[_-]?key.*[=:]" src/web/src docs specs
 ```
@@ -133,7 +133,7 @@ Validation commands run from `src/web`:
 - `npm run build`: passed TypeScript compilation and Vite production build.
 - `npm run lint`: passed with one pre-existing warning in `public/mockServiceWorker.js` for an unused eslint-disable directive.
 - `npm test -- --passWithNoTests`: passed 86 test files and 263 tests.
-- Focused checks run during integration: `credentials`, `tier2-ui-redesign`, `reports`, `llm`, `settings-page`, `App`, `bots alerts journal`, and `sidebar bottom-nav root-layout`.
+- Focused checks run during integration: `credentials`, `ui-redesign`, `reports`, `llm`, `settings-page`, `App`, `bots alerts journal`, and `sidebar bottom-nav root-layout`.
 
 Browser verification:
 
@@ -142,8 +142,8 @@ Browser verification:
 - Visual routes verified: `/bots`, `/alerts`, `/journal`, `/reports`, `/settings?tab=profile`, `/settings?tab=credentials`, `/settings?tab=llm`, `/settings?tab=notifications`, and `/settings?tab=appearance`.
 - Viewports captured: 360 px, 768 px, and 1440 px for every verified route.
 - Interaction screenshots captured: Add Credential dialog and AI / LLM save-state after entering mock provider key data.
-- Screenshot artifacts: 29 PNG files under `specs/015-tier2-integration/screenshots/`.
-- Visual verifier: `specs/015-tier2-integration/screenshots/visual-verify.cjs` includes mocked visual-only API responses and console secret checks.
+- Screenshot artifacts: 29 PNG files under `specs/015-integration/screenshots/`.
+- Visual verifier: `specs/015-integration/screenshots/visual-verify.cjs` includes mocked visual-only API responses and console secret checks.
 - Console secret check: no raw mock auth token, exchange key, exchange secret, or LLM provider key appeared in browser console output.
 - Layout overflow check: no overflow candidates were detected by the verifier at the final AI / LLM interaction state.
 

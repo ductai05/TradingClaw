@@ -1,6 +1,6 @@
 # Tasks: TradingClaw Tier 2 UI Redesign
 
-**Input**: Design documents from `specs/014-tier2-ui-redesign/`
+**Input**: Design documents from `specs/014-ui-redesign/`
 
 **Prerequisites**: `plan.md`, `spec.md`, `research.md`, `data-model.md`, `contracts/ui-behavior.md`, `quickstart.md`
 
@@ -12,7 +12,7 @@
 
 **Purpose**: Confirm baseline and prepare shared frontend surface.
 
-- [X] T001 Confirm baseline frontend gates are recorded in `specs/014-tier2-ui-redesign/quickstart.md`
+- [X] T001 Confirm baseline frontend gates are recorded in `specs/014-ui-redesign/quickstart.md`
 - [X] T002 [P] Review existing shared UI primitives in `src/web/src/components/shared/`
 - [X] T003 [P] Review existing page entry files in `src/web/src/features/bots/index.tsx`, `src/web/src/features/alerts/index.tsx`, `src/web/src/features/journal/index.tsx`, and `src/web/src/features/settings/settings-page.tsx`
 
@@ -24,13 +24,13 @@
 
 **CRITICAL**: Complete these before user story implementation.
 
-- [X] T004 [P] Add failing shared component tests for FilterBar, StatusBadge, ViewModeToggle, DataTable, and CardSkeleton in `src/web/src/components/shared/tier2-ui-redesign.test.tsx`
+- [X] T004 [P] Add failing shared component tests for FilterBar, StatusBadge, ViewModeToggle, DataTable, and CardSkeleton in `src/web/src/components/shared/ui-redesign.test.tsx`
 - [X] T005 Implement FilterBar in `src/web/src/components/shared/filter-bar.tsx`
 - [X] T006 Implement StatusBadge in `src/web/src/components/shared/status-badge.tsx`
 - [X] T007 Implement ViewModeToggle in `src/web/src/components/shared/view-mode-toggle.tsx`
 - [X] T008 Implement DataTable in `src/web/src/components/shared/data-table.tsx`
 - [X] T009 Implement CardSkeleton in `src/web/src/components/shared/card-skeleton.tsx`
-- [X] T010 Run shared component tests with `npm test -- src/components/shared/tier2-ui-redesign.test.tsx`
+- [X] T010 Run shared component tests with `npm test -- src/components/shared/ui-redesign.test.tsx`
 
 **Checkpoint**: Shared controls exist, tests pass, and no page behavior has been changed yet.
 
@@ -136,12 +136,12 @@
 
 - [X] T041 [P] Update Appendix A/B for implemented components and page updates in `docs/design/ui-layout.md`
 - [X] T042 [P] Audit frontend paths and secret handling for UI redesign changes in `src/web/src/`
-- [X] T043 Run pre-final Spec Kit analyze and resolve blocking findings in `specs/014-tier2-ui-redesign/`
+- [X] T043 Run pre-final Spec Kit analyze and resolve blocking findings in `specs/014-ui-redesign/`
 - [X] T044 Run frontend build with `npm run build` from `src/web`
 - [ ] T045 Run frontend tests with `npm test -- --passWithNoTests` from `src/web`
 - [ ] T046 Start dev server with `npm run dev -- --port 5174` from `src/web`
 - [ ] T047 Verify `/bots`, `/alerts`, `/journal`, and `/settings` in Browser at 360 px, 768 px, and desktop widths and capture required screenshots
-- [ ] T048 Run post-implementation Spec Kit analyze and resolve remaining blocking findings in `specs/014-tier2-ui-redesign/`
+- [ ] T048 Run post-implementation Spec Kit analyze and resolve remaining blocking findings in `specs/014-ui-redesign/`
 - [ ] T049 Summarize files changed, docs updated, tests added, demo added, validation commands, Browser screenshots, and non-blocking warnings
 
 ---

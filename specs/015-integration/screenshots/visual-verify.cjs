@@ -1,6 +1,6 @@
 async (page) => {
   const baseUrl = "http://127.0.0.1:5173"
-  const screenshotDir = "D:/Y3S2/[SE4AI]_TradingClaw/specs/015-tier2-integration/screenshots"
+  const screenshotDir = "D:/Y3S2/[SE4AI]_TradingClaw/specs/015-integration/screenshots"
   const visualToken = "visual-access-token"
   const credentialKey = "visual-api-key"
   const credentialSecret = "visual-secret-key"

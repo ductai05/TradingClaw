@@ -1,6 +1,6 @@
 # Tasks: Tier 2 Integration
 
-**Input**: Design documents from `specs/015-tier2-integration/`
+**Input**: Design documents from `specs/015-integration/`
 
 **Prerequisites**: [plan.md](./plan.md), [spec.md](./spec.md), [research.md](./research.md), [data-model.md](./data-model.md), [contracts/integration-merge-contract.md](./contracts/integration-merge-contract.md), [quickstart.md](./quickstart.md)
 
@@ -12,14 +12,14 @@
 
 **Purpose**: Confirm integration branch state, source branches, and runnable frontend tooling before merges.
 
-- [X] T001 Confirm the current branch is `015-tier2-integration` from `D:\Y3S2\[SE4AI]_TradingClaw`
+- [X] T001 Confirm the current branch is `015-integration` from `D:\Y3S2\[SE4AI]_TradingClaw`
 - [X] T002 Run `git status --short` from `D:\Y3S2\[SE4AI]_TradingClaw` and confirm only intentional spec or plan artifacts are pending
 - [X] T003 [P] Confirm source branch `tier2/credential-flow` exists from `D:\Y3S2\[SE4AI]_TradingClaw`
 - [X] T004 [P] Confirm source branch `tier2/ui-redesign` exists from `D:\Y3S2\[SE4AI]_TradingClaw`
 - [X] T005 [P] Confirm source branch `tier2/reports-api` exists from `D:\Y3S2\[SE4AI]_TradingClaw`
 - [X] T006 [P] Confirm source branch `tier2/llm-settings` exists from `D:\Y3S2\[SE4AI]_TradingClaw`
-- [X] T007 Confirm `.specify/feature.json` points to `specs/015-tier2-integration` in `.specify/feature.json`
-- [X] T008 Confirm the SPECKIT block points to `specs/015-tier2-integration/plan.md` in `AGENTS.md`
+- [X] T007 Confirm `.specify/feature.json` points to `specs/015-integration` in `.specify/feature.json`
+- [X] T008 Confirm the SPECKIT block points to `specs/015-integration/plan.md` in `AGENTS.md`
 - [X] T009 Install or verify frontend dependencies with `npm install` from `src/web`
 - [X] T010 Run baseline Vitest suite with `npm test -- --passWithNoTests` from `src/web`
 - [X] T011 Run baseline ESLint with `npm run lint` from `src/web`
@@ -34,28 +34,28 @@
 **CRITICAL**: Complete these tasks sequentially. Do not start a later merge until the current merge conflicts and focused checks are resolved.
 
 - [X] T013 Merge Credential Flow with `git merge --no-ff tier2/credential-flow` from `D:\Y3S2\[SE4AI]_TradingClaw`
-- [X] T014 Resolve Credential Flow metadata conflict by keeping `specs/015-tier2-integration` in `.specify/feature.json`
-- [X] T015 Resolve Credential Flow plan pointer conflict by keeping `specs/015-tier2-integration/plan.md` in `AGENTS.md`
+- [X] T014 Resolve Credential Flow metadata conflict by keeping `specs/015-integration` in `.specify/feature.json`
+- [X] T015 Resolve Credential Flow plan pointer conflict by keeping `specs/015-integration/plan.md` in `AGENTS.md`
 - [X] T016 Resolve Credential Flow documentation additions for credential components in `docs/design/ui-layout.md`
 - [X] T017 Verify Add Credential source files exist in `src/web/src/features/settings/components/add-credential-dialog.tsx` and `src/web/src/features/settings/components/add-credential-dialog.test.tsx`
 - [X] T018 Run focused credential Vitest checks with `npm test -- credentials -- --passWithNoTests` from `src/web`
 - [X] T019 Merge UI Redesign with `git merge --no-ff tier2/ui-redesign` from `D:\Y3S2\[SE4AI]_TradingClaw`
-- [X] T020 Resolve UI Redesign metadata conflict by keeping `specs/015-tier2-integration` in `.specify/feature.json`
-- [X] T021 Resolve UI Redesign plan pointer conflict by keeping `specs/015-tier2-integration/plan.md` in `AGENTS.md`
+- [X] T020 Resolve UI Redesign metadata conflict by keeping `specs/015-integration` in `.specify/feature.json`
+- [X] T021 Resolve UI Redesign plan pointer conflict by keeping `specs/015-integration/plan.md` in `AGENTS.md`
 - [X] T022 Resolve UI Redesign design appendix conflicts for shared components in `docs/design/ui-layout.md`
 - [X] T023 Resolve Credentials tab conflict by combining Credential Flow add or rotate behavior with UI Redesign visual polish in `src/web/src/features/settings/components/credentials-settings-tab.tsx`
 - [X] T024 Remove final integrated use of `notifyCredentialAddUnavailable` from `src/web/src/features/settings/components/credentials-settings-tab.tsx`
 - [X] T025 Verify shared UI components exist in `src/web/src/components/shared/filter-bar.tsx`, `src/web/src/components/shared/data-table.tsx`, `src/web/src/components/shared/status-badge.tsx`, `src/web/src/components/shared/view-mode-toggle.tsx`, and `src/web/src/components/shared/card-skeleton.tsx`
-- [X] T026 Run focused UI Redesign Vitest checks with `npm test -- tier2-ui-redesign -- --passWithNoTests` from `src/web`
+- [X] T026 Run focused UI Redesign Vitest checks with `npm test -- ui-redesign -- --passWithNoTests` from `src/web`
 - [X] T027 Merge Reports API with `git merge --no-ff tier2/reports-api` from `D:\Y3S2\[SE4AI]_TradingClaw`
-- [X] T028 Resolve Reports API metadata conflict by keeping `specs/015-tier2-integration` in `.specify/feature.json`
-- [X] T029 Resolve Reports API plan pointer conflict by keeping `specs/015-tier2-integration/plan.md` in `AGENTS.md`
+- [X] T028 Resolve Reports API metadata conflict by keeping `specs/015-integration` in `.specify/feature.json`
+- [X] T029 Resolve Reports API plan pointer conflict by keeping `specs/015-integration/plan.md` in `AGENTS.md`
 - [X] T030 Resolve Reports API design appendix additions for real data hooks, period selector, mock mode, loading states, empty states, and sentiment gap in `docs/design/ui-layout.md`
 - [X] T031 Preserve additive mock-mode typing without hardcoded browser config in `src/web/src/vite-env.d.ts`
 - [X] T032 Run focused Reports Vitest checks with `npm test -- reports -- --passWithNoTests` from `src/web`
 - [X] T033 Merge LLM Settings with `git merge --no-ff tier2/llm-settings` from `D:\Y3S2\[SE4AI]_TradingClaw`
-- [X] T034 Resolve LLM Settings metadata conflict by keeping `specs/015-tier2-integration` in `.specify/feature.json`
-- [X] T035 Resolve LLM Settings plan pointer conflict by keeping `specs/015-tier2-integration/plan.md` in `AGENTS.md`
+- [X] T034 Resolve LLM Settings metadata conflict by keeping `specs/015-integration` in `.specify/feature.json`
+- [X] T035 Resolve LLM Settings plan pointer conflict by keeping `specs/015-integration/plan.md` in `AGENTS.md`
 - [X] T036 Resolve LLM Settings design appendix additions for LLM components and backend-gap notes in `docs/design/ui-layout.md`
 - [X] T037 Resolve final Settings shell conflict in `src/web/src/features/settings/settings-page.tsx`
 - [X] T038 Resolve final Settings test conflict in `src/web/src/features/settings/settings-page.test.tsx`
@@ -160,7 +160,7 @@
 
 ### Tests for User Story 4
 
-- [X] T079 [P] [US4] Add or update shared component tests in `src/web/src/components/shared/tier2-ui-redesign.test.tsx`
+- [X] T079 [P] [US4] Add or update shared component tests in `src/web/src/components/shared/ui-redesign.test.tsx`
 - [X] T080 [P] [US4] Add or update Bots layout tests in `src/web/src/features/bots/bots-page.test.tsx`
 - [X] T081 [P] [US4] Add or update Alerts layout tests in `src/web/src/features/alerts/alerts-page.test.tsx`
 - [X] T082 [P] [US4] Add or update Journal layout and local storage tests in `src/web/src/features/journal/journal-page.test.tsx` and `src/web/src/features/journal/journal-storage.test.ts`
@@ -170,12 +170,12 @@
 
 - [X] T084 [US4] Prefer shared `DataTable` for Reports signal history where behavior fits in `src/web/src/features/reports/components/signal-history-table.tsx`
 - [X] T085 [US4] Prefer shared `DataTable` for LLM usage log where behavior fits in `src/web/src/features/settings/components/llm-usage-log.tsx`
-- [X] T086 [US4] Document any local table exception in `specs/015-tier2-integration/plan.md`
+- [X] T086 [US4] Document any local table exception in `specs/015-integration/plan.md`
 - [X] T087 [US4] Preserve root app shell outlet and overflow behavior in `src/web/src/layouts/root-layout.tsx`
 - [X] T088 [US4] Preserve shared visual tokens and responsive layout behavior in `src/web/src/index.css`
 - [X] T089 [US4] Remove or retain stale Vite demo styles only after confirming usage in `src/web/src/App.css`
 - [X] T090 [US4] Consolidate implemented and missing Tier 2 component statuses in `docs/design/ui-layout.md`
-- [X] T091 [US4] Run shared UI Vitest checks with `npm test -- tier2-ui-redesign -- --passWithNoTests` from `src/web`
+- [X] T091 [US4] Run shared UI Vitest checks with `npm test -- ui-redesign -- --passWithNoTests` from `src/web`
 
 **Checkpoint**: User Story 4 is independently functional and shared component integration is documented.
 
@@ -196,14 +196,14 @@
 - [X] T100 Re-run `npm test -- --passWithNoTests` from `src/web` until the full Vitest suite passes
 - [X] T101 Launch the frontend dev server with `npm run dev -- --host 127.0.0.1` from `src/web`
 - [X] T102 Verify `/bots`, `/alerts`, `/journal`, `/reports`, `/settings`, `/settings?tab=credentials`, and `/settings?tab=llm` in the browser against `src/web/src/app-routes.tsx`
-- [X] T103 Capture visual verification screenshots for Bots, Alerts, Journal, Reports, Settings Profile, Settings Credentials, Settings AI / LLM, Settings Notifications, and Settings Appearance under `specs/015-tier2-integration/`
+- [X] T103 Capture visual verification screenshots for Bots, Alerts, Journal, Reports, Settings Profile, Settings Credentials, Settings AI / LLM, Settings Notifications, and Settings Appearance under `specs/015-integration/`
 - [X] T104 Verify 360 px, 768 px, and desktop widths for horizontal scrolling and overlapping controls in `src/web/src/layouts/root-layout.tsx`, `src/web/src/index.css`, and relevant feature pages
 - [X] T105 Inspect browser console during credential and LLM interactions and confirm no raw secrets or auth tokens are logged from `src/web/src/features/settings`
 - [X] T106 Run stale branch-local guidance and hardcoded browser config audit with `rg -n "notifyCredentialAddUnavailable|AI / LLM.*absent|LLM.*absent|Add Credential still uses the existing unavailable-flow toast|supabaseUrl|apiUrl|wsUrl|VITE_.*=.*http" src/web/src docs/design/ui-layout.md` from `D:\Y3S2\[SE4AI]_TradingClaw`
-- [X] T107 Run stale Spec Kit pointer audit with `rg -n "014-(credential-flow|tier2-ui-redesign|reports-api|llm-settings)/plan\\.md" AGENTS.md` from `D:\Y3S2\[SE4AI]_TradingClaw`
+- [X] T107 Run stale Spec Kit pointer audit with `rg -n "014-(credential-flow|ui-redesign|reports-api|llm-settings)/plan\\.md" AGENTS.md` from `D:\Y3S2\[SE4AI]_TradingClaw`
 - [X] T108 Confirm no new backend application code or database scripts were introduced outside allowed roots with `git diff --name-only develop...HEAD` from `D:\Y3S2\[SE4AI]_TradingClaw`
 - [X] T109 Confirm `LIVE_TRADING_ENABLED=false` remains unchanged in `.env` and relevant config or docs under `D:\Y3S2\[SE4AI]_TradingClaw`
-- [X] T110 Update completion notes and final merge inventory status in `specs/015-tier2-integration/quickstart.md` with commands run, screenshots captured, unresolved-conflict status, and any documented shared component exceptions
+- [X] T110 Update completion notes and final merge inventory status in `specs/015-integration/quickstart.md` with commands run, screenshots captured, unresolved-conflict status, and any documented shared component exceptions
 - [X] T111 Run final `git status --short` from `D:\Y3S2\[SE4AI]_TradingClaw` and confirm only intentional integration changes remain
 
 ---

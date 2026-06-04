@@ -1,12 +1,12 @@
 # Feature Specification: Tier 2 Integration
 
-**Feature Branch**: `015-tier2-integration`
+**Feature Branch**: `015-integration`
 
 **Created**: 2026-06-04
 
 **Status**: Draft
 
-**Input**: User description: "Create the integration specification for merging the 4 Tier 2 worktrees. Read the specifications of the 4 features located under specs/014-credential-flow/, specs/014-tier2-ui-redesign/, specs/014-reports-api/, and specs/014-llm-settings/. Identify the file overlaps and points of integration such as the main Settings page, the app routing configuration, common UI layouts, and the global styles. Focus on how the overlapping settings tabs will be combined, how routes will be exposed, and how shared component libraries will be unified."
+**Input**: User description: "Create the integration specification for merging the 4 Tier 2 worktrees. Read the specifications of the 4 features located under specs/014-credential-flow/, specs/014-ui-redesign/, specs/014-reports-api/, and specs/014-llm-settings/. Identify the file overlaps and points of integration such as the main Settings page, the app routing configuration, common UI layouts, and the global styles. Focus on how the overlapping settings tabs will be combined, how routes will be exposed, and how shared component libraries will be unified."
 
 **Integration Source Inventory**: The four source worktrees are `tier2/credential-flow`, `tier2/ui-redesign`, `tier2/reports-api`, and `tier2/llm-settings`. The merge inventory identifies overlapping work in the Settings shell, Settings tests, Credentials tab, design appendix, Spec Kit feature metadata, and project current-plan pointer. Route exposure, root layout, shared UI components, runtime environment typing, and global styles are integration checkpoints even when only one feature branch directly changed them.
 
@@ -80,7 +80,7 @@ A reviewer can inspect the merged frontend and find one shared Tier 2 component 
 
 ### Edge Cases
 
-- If multiple branches changed generated Spec Kit metadata, the final metadata points to `specs/015-tier2-integration` and does not retain a stale 014 feature pointer.
+- If multiple branches changed generated Spec Kit metadata, the final metadata points to `specs/015-integration` and does not retain a stale 014 feature pointer.
 - If multiple branches changed the project current-plan pointer, the final project guidance must not point to only one Tier 2 source branch during integration planning.
 - If a test from the UI Redesign branch asserts that AI or LLM settings are absent, the final merged test expectation is updated because AI / LLM is now part of the integrated Tier 2 Settings surface.
 - If the UI Redesign branch left Add Credential unavailable, the final Credentials tab uses the implemented Add Credential dialog from Credential Flow while preserving the redesigned visual grouping.
@@ -119,7 +119,7 @@ A reviewer can inspect the merged frontend and find one shared Tier 2 component 
 - **FR-020**: Frontend runtime configuration MUST come from `VITE_*` values and MUST NOT hardcode Supabase keys, API URLs, WebSocket URLs, auth tokens, or browser-exposed secrets.
 - **FR-021**: All API calls introduced or retained by the merged Tier 2 features MUST go through the shared frontend API client with loading and error states.
 - **FR-022**: The final design documentation MUST consolidate all four branch updates into one coherent Appendix A/B update, without listing implemented components as missing.
-- **FR-023**: The 014 feature specification directories from each source branch MUST remain available as source artifacts, while final active Spec Kit metadata for this branch points to `specs/015-tier2-integration`.
+- **FR-023**: The 014 feature specification directories from each source branch MUST remain available as source artifacts, while final active Spec Kit metadata for this branch points to `specs/015-integration`.
 - **FR-024**: The merged test suite MUST include coverage for Settings tab integration, credential add/rotate/delete, AI / LLM controls and states, Reports data states, shared component behavior, route exposure, and responsive layout expectations.
 - **FR-025**: The integration MUST include a minimal runnable demo or quickstart path that verifies `/bots`, `/alerts`, `/journal`, `/reports`, `/settings?tab=credentials`, and `/settings?tab=llm`.
 - **FR-026**: The integration MUST preserve `LIVE_TRADING_ENABLED=false` as the default and MUST NOT add or enable trading execution.

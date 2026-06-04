@@ -51,10 +51,6 @@ Phase 3A `/bots`, `/monitor/status`, `/monitor/alerts`, and `/tutor/explain` end
 | `GET /api/v1/monitor/status` | Supabase JWT | Return Phase 3A simulation counts and deterministic component health. | ✅ Phase 3A |
 | `GET /api/v1/monitor/alerts` | Supabase JWT | Return current-user simulation alerts, newest first. | ✅ Phase 3A |
 | `POST /api/v1/tutor/explain` | Supabase JWT | Return deterministic rule-based explanations; alert explanations are owner-scoped. | ✅ Phase 3A |
-| `GET /api/v1/signals` | Supabase JWT | List active Kronos BUY/SELL signals for an asset. | ✅ Spec 014 |
-| `GET /api/v1/signals/{signal_id}/explanation` | Supabase JWT | Return Vietnamese signal explanation and top SHAP factors. | ✅ Spec 014 |
-| `POST /api/v1/signals/{signal_id}/order-preview` | Supabase JWT | Create sandbox-only order preview from a signal. Never routes to live exchange execution. | ✅ Spec 014 |
-| `GET /api/v1/news/summaries/latest` | Supabase JWT | Return latest daily or spike market-news summary with sentiment and fact scores. | ✅ Spec 014 |
 | `POST /api/v1/agent-results` | `X-Agent-Api-Key` | Legacy/planned agent result ingestion; not used by Phase 3A Monitor/Tutor. | ✅ Phase 1 |
 | `GET /api/v1/agent-results/me` | Supabase JWT | Frontend retrieval of user-specific AI results. | ✅ Phase 1 |
 | `POST /api/v1/agent-outputs/{insight\|monitor\|tutor\|backtest\|riskguard}` | Supabase JWT | Create typed agent output for the current user. | 🔜 Phase 2 |
@@ -74,10 +70,6 @@ Phase 3A `/bots`, `/monitor/status`, `/monitor/alerts`, and `/tutor/explain` end
 | `GET /api/v1/llm-usage/admin/summary` | Admin JWT | Summarize all usage. | 🔜 Phase 2 |
 
 Binance sandbox routes are Testnet-only. `LIVE_TRADING_ENABLED=true` does not unlock live trading for these routes. Unsupported legacy provider values fail validation before service dispatch, and legacy Binance OHLCV delegates to the sandbox candle service.
-
-Spec 014 signal order previews are also sandbox-only. The preview endpoint returns
-`mode="sandbox"` and warning text; it does not place live, paper, or Testnet
-orders by itself.
 
 Phase 3A `/bots`, `/monitor/status`, `/monitor/alerts`, and `/tutor/explain` endpoints are simulation-only. They must not be implemented by reusing persisted smart-order execution, order placement, LLM provider, LangGraph, or BE-6.5 behavior.
 
@@ -112,14 +104,6 @@ Order execution records are future/planned context for later phases. Phase 3A do
 ### `api_usage_logs`
 
 LLM token/cost tracking is future/planned context for later phases. Phase 3A does not call LLM providers and does not write LLM usage logs.
-
-### Spec 014 signal and news tables
-
-`src/db/005_signals_news_pipeline.sql` adds `trading_signals`,
-`signal_shap_features`, `signal_explanations`, `news_items`, `news_clusters`,
-`news_summaries`, and `news_summary_items`. These tables persist Kronos signal
-snapshots, top SHAP factors, Vietnamese explanations, normalized crawled news,
-deduplicated clusters, and dashboard-ready summary items.
 
 ## Environment Variables
 

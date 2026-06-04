@@ -11,8 +11,6 @@ import {
   mapMonitorAlertsDto,
   mapMonitorStatusDto,
 } from "./dashboard-api"
-import { getLatestNewsSummary } from "./news-summary-api"
-import { createSignalOrderPreview, getSignalExplanation, getSignals } from "./signals-api"
 
 describe("dashboard-api", () => {
   beforeEach(() => {
@@ -104,33 +102,6 @@ describe("dashboard-api", () => {
       { method: "get", params: { limit: 3 }, url: API_ENDPOINTS.monitorAlerts },
     ])
     expect(apiClient.defaults.adapter).not.toBeNull()
-  })
-
-  it("calls signal and news endpoints through the shared API client", async () => {
-    const seenRequests: Array<{ method?: string; params?: unknown; url?: string }> = []
-    installApiMock((config) => {
-      seenRequests.push({ method: config.method, params: config.params, url: config.url })
-      if (config.url === API_ENDPOINTS.signals) return { items: [], total: 0 }
-      if (config.url === API_ENDPOINTS.signalExplanation("sig-1")) {
-        return { signal_id: "sig-1", language: "vi", explanation: "ok", factors: [], fallback_used: false }
-      }
-      if (config.url === API_ENDPOINTS.signalOrderPreview("sig-1")) {
-        return { signal_id: "sig-1", mode: "sandbox", asset_symbol: "BTCUSDT", direction: "BUY", quantity: 0.01, order_type: "MARKET", warning: "sandbox" }
-      }
-      return { summary_type: "DAILY", generated_at: "2026-06-04T00:00:00Z", status: "READY", items: [{ rank: 1, headline: "h", sentiment_label: "neutral", fact_score: 0.8, importance_score: 0.7, summary_text: "s" }] }
-    })
-
-    await getSignals("BTCUSDT", 2)
-    await getSignalExplanation("sig-1")
-    await createSignalOrderPreview("sig-1", 0.01)
-    await getLatestNewsSummary("DAILY")
-
-    expect(seenRequests).toEqual([
-      { method: "get", params: { asset_symbol: "BTCUSDT", limit: 2 }, url: API_ENDPOINTS.signals },
-      { method: "get", params: undefined, url: API_ENDPOINTS.signalExplanation("sig-1") },
-      { method: "post", params: undefined, url: API_ENDPOINTS.signalOrderPreview("sig-1") },
-      { method: "get", params: { summary_type: "DAILY" }, url: API_ENDPOINTS.latestNewsSummary },
-    ])
   })
 
   it("classifies dashboard backend errors for protected workflow states", () => {

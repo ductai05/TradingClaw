@@ -21,10 +21,6 @@ from src.apps.services.agent_result_service import AgentResultService
 from src.apps.services.credential_service import CredentialService
 from src.apps.services.simulation_store import SimulationStore
 from src.apps.services.binance_sandbox_service import BinanceSandboxService
-from src.apps.services.kronos_signal_service import KronosSignalService
-from src.apps.services.news_summary_service import NewsSummaryService
-from src.apps.services.signal_explainer_service import SignalExplainerService
-from src.apps.services.signal_order_service import SignalOrderService
 
 # ── Test constants ───────────────────────────────────────────────────
 TEST_JWT_SECRET = "test-" + "jwt-" + "secret-" + "for-unit-tests-safe"
@@ -314,13 +310,6 @@ def test_app(
     app = main_module.create_app()
     app.state.simulation_store = simulation_store
     app.state.ws_manager = object()
-    app.state.kronos_signal_service = KronosSignalService()
-    app.state.signal_explainer_service = SignalExplainerService()
-    app.state.signal_order_service = SignalOrderService(
-        app.state.kronos_signal_service,
-        test_settings,
-    )
-    app.state.news_summary_service = NewsSummaryService()
     app.state.binance_sandbox_service = BinanceSandboxService(
         settings=test_settings,
         credential_service=CredentialService(fake_credential_repo, test_settings),

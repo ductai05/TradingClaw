@@ -1,49 +1,54 @@
 import { Card, CardContent } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import { type Bot } from '@/types/bot'
 import { cn } from '@/lib/utils'
-import { TrendingUp, TrendingDown } from 'lucide-react'
+import { StatusBadge } from '@/components/shared/status-badge'
 
 interface BotCardProps {
   bot: Bot
   onClick?: () => void
 }
 
-const statusStyle: Record<string, string> = {
-  active: 'bg-green-500/15 text-green-400 border-green-500/30',
-  paused: 'bg-yellow-500/15 text-yellow-400 border-yellow-500/30',
-  error: 'bg-red-500/15 text-red-400 border-red-500/30',
-  stopped: 'bg-muted text-muted-foreground border-border',
+function formatPnl(bot: Bot) {
+  const entryPrice = Number(bot.simulation.config.entry_price ?? 0)
+  const peakPrice = Number(bot.simulation.runtime_state.peak_price ?? bot.simulation.config.entry_price ?? 0)
+  if (!Number.isFinite(entryPrice) || !Number.isFinite(peakPrice) || entryPrice <= 0) return "PnL --"
+
+  const percentage = ((peakPrice - entryPrice) / entryPrice) * 100
+  const sign = percentage >= 0 ? "+" : ""
+  return `PnL ${sign}${percentage.toFixed(2)}%`
 }
 
 export function BotCard({ bot, onClick }: BotCardProps) {
-  const isUp = bot.pnl >= 0
-  const TrendIcon = isUp ? TrendingUp : TrendingDown
+  const pnl = formatPnl(bot)
+  const pnlPositive = pnl.includes("+")
 
   return (
     <Card
-      className="cursor-pointer transition-colors hover:bg-card/80"
+      className="interactive-lift cursor-pointer border border-glass-border bg-card/80 shadow-[0_18px_60px_hsl(var(--primary)/0.08)] transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:bg-card/90 focus-within:border-primary/40"
       onClick={onClick}
+      role="button"
+      tabIndex={0}
     >
-      <CardContent className="pt-4">
-        <div className="flex items-start justify-between mb-3">
-          <div>
+      <CardContent className="pt-1">
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <div className="min-w-0">
             <p className="font-medium">{bot.name}</p>
-            <p className="text-xs text-muted-foreground mt-0.5">{bot.symbol} · {bot.strategy}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{bot.strategy}</p>
           </div>
-          <Badge className={cn('text-xs border capitalize', statusStyle[bot.status])}>
-            {bot.status}
-          </Badge>
+          <StatusBadge status={bot.status} />
         </div>
 
-        <div className="flex items-center justify-between text-sm">
-          <div className="flex items-center gap-1.5">
-            <TrendIcon className={cn('h-3.5 w-3.5', isUp ? 'text-green-400' : 'text-red-400')} />
-            <span className={cn('font-medium tabular-nums', isUp ? 'text-green-400' : 'text-red-400')}>
-              {isUp ? '+' : ''}{bot.pnlPct.toFixed(2)}%
-            </span>
+        <div className="grid gap-3">
+          <div className="flex items-end justify-between gap-3 rounded-lg border border-border/70 bg-background/55 px-3 py-2">
+            <span className="text-xs text-muted-foreground">Symbol</span>
+            <span className="font-medium">{bot.symbol}</span>
           </div>
-          <span className="text-muted-foreground text-xs">{bot.trades} trades</span>
+          <div className="flex items-end justify-between gap-3">
+            <span className={cn("text-sm font-semibold", pnlPositive ? "text-emerald-600 dark:text-emerald-300" : "text-muted-foreground")}>
+              {pnl}
+            </span>
+            <span className="text-xs text-muted-foreground">{bot.alertCount} alerts</span>
+          </div>
         </div>
       </CardContent>
     </Card>

@@ -1,11 +1,7 @@
-import { useQuery } from '@tanstack/react-query'
-import { fetchSignal } from '../api'
-
-export function useSignal(symbol: string) {
-  return useQuery({
-    queryKey: ['signal', symbol],
-    queryFn: () => fetchSignal(symbol),
-    staleTime: 30_000,
-    enabled: !!symbol,
-  })
+export function useSignalUnavailable(symbol: string) {
+  return {
+    symbol,
+    title: 'Signal backend unavailable',
+    description: 'The active backend contract does not expose a real AI signal endpoint.',
+  }
 }

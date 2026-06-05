@@ -1,4 +1,4 @@
-import { http } from './client'
+import { api } from '@/lib/api-client'
 
 export interface ApiAdapter {
   get<T>(url: string, params?: Record<string, unknown>): Promise<T>
@@ -9,19 +9,15 @@ export interface ApiAdapter {
 
 export const apiAdapter: ApiAdapter = {
   get: async <T>(url: string, params?: Record<string, unknown>) => {
-    const res = await http.get<T>(url, { params })
-    return res.data
+    return api.get<T>(url, { params })
   },
   post: async <T>(url: string, body?: unknown) => {
-    const res = await http.post<T>(url, body)
-    return res.data
+    return api.post<T>(url, body)
   },
   put: async <T>(url: string, body?: unknown) => {
-    const res = await http.put<T>(url, body)
-    return res.data
+    return api.put<T>(url, body)
   },
   delete: async <T>(url: string) => {
-    const res = await http.delete<T>(url)
-    return res.data
+    return api.delete<T>(url)
   },
 }

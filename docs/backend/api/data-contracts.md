@@ -1,0 +1,164 @@
+# Data Contracts / DTOs - TradingClaw Backend
+
+> **Source**: Migrated from `docs/api/data-contracts.md` on 2026-05-23 and reconciled for Phase 3A.
+
+## Current Phase 3A Contract Boundary
+
+Phase 3A is in-memory, simulation-only, rule-based/deterministic, no real orders, no LLM providers, no LangChain/LangGraph/Groq, no credential decryption, and no DB migrations.
+
+This document separates current Phase 3A DTOs from future/planned DTOs. Future DTOs must not be treated as active backend contracts for Phase 3A.
+
+## Current Phase 3A DTOs
+
+### Bot Engine Simulation
+
+```python
+class SimulationType(str, Enum):
+    trailing_stop = "trailing_stop"
+    oco = "oco"
+
+class SimulationStatus(str, Enum):
+    RUNNING = "RUNNING"
+    TRIGGERED = "TRIGGERED"
+    STOPPED = "STOPPED"
+
+class AlertType(str, Enum):
+    trailing_stop_triggered = "trailing_stop_triggered"
+    take_profit_triggered = "take_profit_triggered"
+    stop_loss_triggered = "stop_loss_triggered"
+
+class TrailingStopConfig(BaseModel):
+    entry_price: str
+    trailing_distance: str
+
+class OCOConfig(BaseModel):
+    entry_price: str
+    take_profit_price: str
+    stop_loss_price: str
+
+class TickInput(BaseModel):
+    symbol: str
+    price: str
+    timestamp: datetime
+
+class Alert(BaseModel):
+    alert_id: UUID
+    simulation_id: UUID
+    alert_type: AlertType
+    trigger_price: str
+    tick: TickInput
+    metadata: dict
+    mode: str = "simulation"
+    created_at: datetime
+```
+
+Phase 3A alert DTOs are simulation alerts only. They are not exchange orders and are not persisted to smart-order tables.
+
+### Monitor Agent API
+
+Phase 3A Monitor Agent DTOs are deterministic/status-oriented only:
+
+```python
+class MonitorStatusResponse(BaseModel):
+    total_simulations: int
+    by_status: dict[str, int]
+    components: dict[str, str]
+    timestamp: datetime
+
+class AlertListResponse(BaseModel):
+    alerts: list[Alert]
+    total: int
+    limit: int
+```
+
+The required component keys are `bot_engine`, `websocket_manager`, `market_data_service`, and `backend`.
+
+### Tutor Agent API
+
+Phase 3A Tutor Agent DTOs are rule-based only:
+
+```python
+class TutorRequest(BaseModel):
+    topic: str
+    alert_id: UUID | None = None
+
+class TutorExplanation(BaseModel):
+    topic: str
+    explanation: str
+    parameters: dict | None = None
+```
+
+Supported topics are `trailing_stop`, `oco`, `alert`, and `limitations`. Alert explanations must use owner-scoped alert lookup and must return 404/not found for another user's alert ID.
+
+## Existing Phase 1-2 DTO Families
+
+These contracts belong to the existing backend foundation and are not expanded by Phase 3A:
+
+- user profile DTOs
+- exchange credential metadata DTOs with masked secrets
+- market data DTOs such as ticker, asset, and OHLCV responses
+- WebSocket market payload DTOs
+- legacy `agent_results` ingestion/retrieval DTOs
+
+## Binance Sandbox DTOs
+
+Active for the Binance Testnet sandbox feature:
+
+- `CandleResponse`: `symbol`, `interval`, `source`, `retrieved_at`, `limit`, and `candles`.
+- `Candle`: `open_time`, `close_time`, OHLC values, `volume`, `trade_count`, and `source=binance_testnet`.
+- `BalanceResponse`: `source=binance_testnet`, `account_mode=sandbox`, `updated_at`, and `balances`.
+- `BalanceItem`: `asset`, `free`, `locked`, `total`, `source`, and `updated_at`.
+- `SandboxOrderRequest`: Spot `MARKET` or `LIMIT` orders only. Extra live, margin, futures, leverage, stop, OCO, trailing-stop, and withdrawal fields are rejected.
+- `SandboxOrder`: normalized Testnet order response with `order_id`, `client_order_id`, status, quantities, fills, virtual balance impact, and `source=binance_testnet`.
+- `ApiError`: stable `code`, `message`, and optional `details`.
+
+Phase 3A must keep Phase 1-2 APIs compatible but does not add new persistence or LLM contracts to them.
+
+## Future / Out of Scope For Phase 3A DTOs
+
+The DTO groups below are future/planned only. They must not be used to implement Phase 3A Bot Engine, Monitor Agent, or Tutor Agent behavior.
+
+### Future Orders and Smart Orders
+
+```python
+class OrderRequest(BaseModel): ...
+class OrderResult(BaseModel): ...
+class OrderCreate(BaseModel): ...
+class SmartOrderConfig(BaseModel): ...
+```
+
+Future order DTOs may support paper/testnet/live order flows in a later phase. Phase 3A does not place orders, submit orders, create order records, or persist smart orders.
+
+### Future Risk, Psychology, Tutor Reports, and Backtest
+
+```python
+class RiskSettings(BaseModel): ...
+class PsychologyFlag(BaseModel): ...
+class BehaviorPattern(BaseModel): ...
+class TutorReport(BaseModel): ...
+class BacktestRequest(BaseModel): ...
+class BacktestMetrics(BaseModel): ...
+class TradeRecord(BaseModel): ...
+```
+
+These DTOs are planned for later RiskGuard, behavioral tutor, reporting, and backtest phases. Phase 3A Tutor is rule-based and does not produce tutor reports or psychology logs.
+
+### Future LLM and Cost Governance
+
+```python
+class LLMResult(BaseModel): ...
+class UsageReport(BaseModel): ...
+class ProviderHealth(BaseModel): ...
+```
+
+These DTOs are Future / Out of Scope for Phase 3A. Phase 3A does not call Groq, OpenRouter, Gemini, OpenAI, LangChain, LangGraph, or any LLM provider. It does not expose `LLMResult`, provider-cost, LLM usage, semantic-cache, or cost-governance DTOs as active Phase 3A API contracts.
+
+## Validation Notes
+
+Phase 3A validation must include:
+
+- OpenAPI coverage for the 7 new Phase 3A endpoints.
+- No raw API secrets in response DTOs.
+- No LLM provider DTOs in Phase 3A endpoint responses.
+- No order execution DTOs in Phase 3A endpoint responses.
+- No database migration or semantic-cache DTO dependency for Phase 3A.

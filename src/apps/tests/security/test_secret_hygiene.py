@@ -1,0 +1,64 @@
+"""Repository hygiene checks for inactive provider references and secrets."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+
+FORBIDDEN_PROVIDER_PATTERN = re.compile(
+    "|".join(
+        [
+            "VN" + "Direct",
+            "vn" + "direct",
+            "vn" + "direct_client",
+            "VN" + "DirectClient",
+            "provider_" + "retired",
+            "retired " + "provider",
+        ]
+    )
+)
+SECRET_PATTERN = re.compile(
+    r"(?i)(api[_-]?key|secret[_-]?key|jwt|token)\s*[:=]\s*['\"]?[A-Za-z0-9_-]{24,}"
+)
+
+NEGATIVE_TEST_ALLOWLIST = {
+    Path("src/apps/tests/api/test_market_data_routes.py"),
+    Path("src/apps/tests/services/test_credentials.py"),
+    Path("src/apps/tests/security/test_secret_hygiene.py"),
+}
+
+
+def _files(*roots: str) -> list[Path]:
+    collected: list[Path] = []
+    for root in roots:
+        path = Path(root)
+        if path.is_file():
+            collected.append(path)
+        elif path.exists():
+            collected.extend(p for p in path.rglob("*") if p.is_file())
+    return collected
+
+
+def test_no_retired_provider_references_on_active_surfaces():
+    offenders: list[str] = []
+    for path in _files("src/apps", "docs/backend", "bruno", ".env.example"):
+        if path in NEGATIVE_TEST_ALLOWLIST:
+            continue
+        if path.suffix.lower() not in {".py", ".md", ".bru", ".example"}:
+            continue
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        if FORBIDDEN_PROVIDER_PATTERN.search(text):
+            offenders.append(path.as_posix())
+    assert offenders == []
+
+
+def test_no_raw_secret_values_in_active_artifacts():
+    offenders: list[str] = []
+    for path in _files("src/apps", "docs/backend", "bruno", ".env.example"):
+        if path.suffix.lower() not in {".py", ".md", ".bru", ".example"}:
+            continue
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        if SECRET_PATTERN.search(text):
+            offenders.append(path.as_posix())
+    assert offenders == []

@@ -1,3 +1,4 @@
+import { useState, type FormEvent, type ReactNode } from 'react'
 import {
   Sheet,
   SheetContent,
@@ -6,46 +7,144 @@ import {
   SheetDescription,
 } from '@/components/ui/sheet'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { type Bot } from '@/types/bot'
 import { cn } from '@/lib/utils'
+import { isApiError } from '@/lib/api-errors'
+import { useProcessBotTick, useStopBotSimulation } from '../hooks/use-bots'
+import { simulationEventsFromAlerts } from '../bot-wizard'
+import type { PriceLevel } from '../types'
+import { BotPerformanceSummary } from './bot-performance-summary'
+import { BotPriceLevels } from './bot-price-levels'
+import { SimulationHistoryTimeline } from './simulation-history-timeline'
 
 interface BotDetailDrawerProps {
   bot: Bot | null
   onClose: () => void
 }
 
-const statusStyle: Record<string, string> = {
+const statusStyle: Record<Bot['status'], string> = {
   active: 'bg-green-500/15 text-green-400 border-green-500/30',
-  paused: 'bg-yellow-500/15 text-yellow-400 border-yellow-500/30',
-  error: 'bg-red-500/15 text-red-400 border-red-500/30',
+  triggered: 'bg-yellow-500/15 text-yellow-400 border-yellow-500/30',
   stopped: 'bg-muted text-muted-foreground border-border',
 }
 
+function priceLevelsFromBot(bot: Bot): PriceLevel[] {
+  const config = bot.simulation.config as Record<string, unknown>
+  const entry = String(config.entry_price ?? 'n/a')
+  if (bot.simulation.simulation_type === 'trailing_stop') {
+    return [
+      { label: 'Entry', value: entry, tone: 'entry' },
+      { label: 'Trail', value: String(config.trailing_distance ?? 'n/a'), tone: 'risk' },
+    ]
+  }
+  return [
+    { label: 'Entry', value: entry, tone: 'entry' },
+    { label: 'Take profit', value: String(config.take_profit_price ?? 'n/a'), tone: 'profit' },
+    { label: 'Stop loss', value: String(config.stop_loss_price ?? 'n/a'), tone: 'risk' },
+  ]
+}
+
 export function BotDetailDrawer({ bot, onClose }: BotDetailDrawerProps) {
+  const [tickPrice, setTickPrice] = useState('53000.00')
+  const tickMutation = useProcessBotTick(bot?.id ?? '')
+  const stopMutation = useStopBotSimulation(bot?.id ?? '')
+
+  function handleTick(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!bot) return
+    tickMutation.mutate({
+      symbol: bot.symbol,
+      price: tickPrice,
+      timestamp: new Date().toISOString(),
+    })
+  }
+
+  const mutationError = tickMutation.error ?? stopMutation.error
+  const message = mutationError
+    ? isApiError(mutationError)
+      ? mutationError.message
+      : 'Backend mutation failed.'
+    : null
+
   return (
     <Sheet open={!!bot} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent side="right" className="w-80">
+      <SheetContent side="right" className="w-96 overflow-y-auto">
         {bot && (
           <>
-            <SheetHeader className="mb-6">
+            <SheetHeader className="mb-2">
               <SheetTitle>{bot.name}</SheetTitle>
               <SheetDescription>{bot.strategy}</SheetDescription>
             </SheetHeader>
 
-            <div className="space-y-4 text-sm">
+            <div className="space-y-4 px-4 pb-4 text-sm">
               <Row label="Status">
                 <Badge className={cn('text-xs border capitalize', statusStyle[bot.status])}>
                   {bot.status}
                 </Badge>
               </Row>
               <Row label="Symbol">{bot.symbol}</Row>
-              <Row label="Total P&L">
-                <span className={cn(bot.pnl >= 0 ? 'text-green-400' : 'text-red-400')}>
-                  {bot.pnl >= 0 ? '+' : ''}${bot.pnl.toFixed(2)} ({bot.pnlPct.toFixed(2)}%)
-                </span>
+              <Row label="Alerts">{bot.alertCount}</Row>
+              <Row label="Last tick">
+                {bot.lastTickAt ? new Date(bot.lastTickAt).toLocaleString() : 'No ticks'}
               </Row>
-              <Row label="Total Trades">{bot.trades}</Row>
               <Row label="Created">{new Date(bot.createdAt).toLocaleDateString()}</Row>
+
+              <div className="rounded-lg border border-border bg-muted/30 p-3">
+                <p className="mb-2 text-xs font-medium uppercase text-muted-foreground">Config</p>
+                <pre className="whitespace-pre-wrap text-xs text-muted-foreground">
+                  {JSON.stringify(bot.simulation.config, null, 2)}
+                </pre>
+              </div>
+
+              <BotPriceLevels levels={priceLevelsFromBot(bot)} />
+              <BotPerformanceSummary
+                performance={{
+                  alertCount: bot.alertCount,
+                  lastTickAt: bot.lastTickAt,
+                  status: bot.status,
+                }}
+              />
+              <SimulationHistoryTimeline
+                events={simulationEventsFromAlerts(bot.simulation.alerts)}
+              />
+
+              <form className="rounded-lg border border-border p-3" onSubmit={handleTick}>
+                <label className="text-sm">
+                  <span className="mb-1 block text-xs text-muted-foreground">Manual tick price</span>
+                  <input
+                    className="h-9 w-full rounded-md border border-border bg-background px-2"
+                    value={tickPrice}
+                    onChange={(event) => setTickPrice(event.target.value)}
+                    disabled={bot.status !== 'active'}
+                  />
+                </label>
+                <Button className="mt-3 w-full" type="submit" disabled={bot.status !== 'active' || tickMutation.isPending}>
+                  {tickMutation.isPending ? 'Submitting' : 'Submit tick'}
+                </Button>
+              </form>
+
+              {tickMutation.data && (
+                <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs">
+                  Tick processed: {tickMutation.data.tick_processed ? 'yes' : 'no'}
+                  {tickMutation.data.alert && (
+                    <p className="mt-1 text-muted-foreground">
+                      Alert: {tickMutation.data.alert.alert_type} at {tickMutation.data.alert.trigger_price}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <Button
+                className="w-full"
+                variant="outline"
+                disabled={bot.status !== 'active' || stopMutation.isPending}
+                onClick={() => stopMutation.mutate()}
+              >
+                {stopMutation.isPending ? 'Stopping' : 'Stop simulation'}
+              </Button>
+
+              {message && <p className="text-sm text-destructive">{message}</p>}
             </div>
           </>
         )}
@@ -54,11 +153,11 @@ export function BotDetailDrawer({ bot, onClose }: BotDetailDrawerProps) {
   )
 }
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-center justify-between">
+    <div className="flex items-center justify-between gap-3">
       <span className="text-muted-foreground">{label}</span>
-      <span>{children}</span>
+      <span className="text-right">{children}</span>
     </div>
   )
 }

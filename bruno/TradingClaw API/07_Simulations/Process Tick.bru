@@ -1,0 +1,47 @@
+meta {
+  name: Process Tick
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{base_url}}{{api_prefix}}/bots/simulations/{{simulation_id}}/ticks
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jwt}}
+}
+
+script:pre-request {
+  bru.setEnvVar("tick_timestamp", new Date().toISOString());
+}
+
+body:json {
+  {
+    "symbol": "BTCUSDT",
+    "price": "65000.00",
+    "timestamp": "{{tick_timestamp}}"
+  }
+}
+
+script:post-response {
+  const data = res.getBody();
+  if (data && data.alert && data.alert.alert_id) {
+    bru.setEnvVar("alert_id", data.alert.alert_id);
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.tick_processed: eq true
+}
+
+docs {
+  # Inject Manual Price Tick
+  
+  Manually injects a price tick event into the running simulation engine.
+  If the price triggers the strategy rules (e.g. hits trailing stop-loss), the engine returns an `alert` payload.
+  This request automatically extracts the `alert_id` if present and saves it in the environment.
+}

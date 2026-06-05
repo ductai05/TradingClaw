@@ -1,6 +1,6 @@
-import { useQuery } from '@tanstack/react-query'
-import { fetchPortfolio } from '../api'
-
-export function usePortfolio() {
-  return useQuery({ queryKey: ['portfolio'], queryFn: fetchPortfolio, staleTime: 30_000 })
+export function usePortfolioUnavailable() {
+  return {
+    title: 'Portfolio backend unavailable',
+    description: 'The current backend contract does not expose portfolio holdings for this screen.',
+  }
 }

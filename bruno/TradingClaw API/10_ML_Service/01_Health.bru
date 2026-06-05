@@ -1,0 +1,22 @@
+meta {
+  name: Health Check
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{ml_base_url}}/health
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq healthy
+}
+
+docs {
+  # Health Check
+  
+  Checks the loaded status of Kronos, FinBERT, and Isolation Forest models.
+}

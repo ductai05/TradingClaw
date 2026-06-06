@@ -1,7 +1,6 @@
 # TradingClaw Backend Documentation
 
 > **Source**: Migrated from `docs/api/` and `docs/architecture/` on 2026-05-23.
-> For the legacy (pre-migration) originals, see [`docs/backend-legacy/`](../backend-legacy/README.md).
 
 ## Reading Order (New Developers)
 

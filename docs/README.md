@@ -56,7 +56,7 @@ In Cursor, run the slash command or ask an agent:
 | `/speckit-git-feature` | Create a feature branch with an ordinal number and short name |
 | `/speckit-git-validate` | Check that the branch name follows the convention |
 
-Common convention: `001-short-name` or `002-smart-order-api`, matching the folder `docs/specs/00N-short-name/`.
+Common convention: `001-short-name` or `002-smart-order-api`, matching the folder `specs/00N-short-name/`.
 
 ### 1.2 Spec Kit Chain (Required by the Constitution)
 
@@ -66,7 +66,7 @@ The order is **fixed**:
 /speckit-specify  ->  /speckit-plan  ->  /speckit-tasks  ->  /speckit-implement
 ```
 
-| Command | Input | Output (in `docs/specs/00N-.../`) |
+| Command | Input | Output (in `specs/00N-.../`) |
 |---------|-------|-----------------------------------|
 | **`/speckit-specify`** | Feature description in Vietnamese or English | `spec.md` with user stories, FRs, acceptance criteria, and implemented SC-xx items |
 | **`/speckit-plan`** | `spec.md` + constitution | `plan.md` with technical approach, Constitution Check, and file paths |
@@ -81,7 +81,7 @@ The order is **fixed**:
 | `/speckit-checklist` | The feature needs its own acceptance checklist |
 | `/speckit-analyze` | After `tasks.md`; checks drift across spec / plan / tasks / constitution |
 
-Current feature configuration: [`.specify/feature.json`](../.specify/feature.json) points to `docs/specs/001-update-documentation`.
+Current feature configuration: [`.specify/feature.json`](../.specify/feature.json) points to `specs/001-update-documentation`.
 
 Feature index: [`specs/README.md`](specs/README.md).
 
@@ -105,10 +105,10 @@ This is the **priority reading stack for coding agents and developers**. Read th
 |-----------|------------------|--------------------------------|
 | **Business flow / acceptance** | [`design/scenarios.md`](design/scenarios.md), matching SC-xx section | [`design/wireframes.md`](design/wireframes.md) for UI |
 | **Schema / migration** | [`architecture/database-design.md`](backend/architecture/database-design.md) | [`src/db/`](../src/db/) for actual SQL |
-| **REST / WebSocket** | [`api/endpoints.md`](backend/api/endpoints.md) | `docs/api/openapi.yaml` when available (NFR-M-03) |
-| **DTO / types** | [`api/data-contracts.md`](backend/api/data-contracts.md) | `src/apps/schemas/` |
-| **LLM / quota / fallback** | [`api/llm-providers.md`](api/llm-providers.md) | `nfr.md` (NFR-P-05, NFR-A-03, NFR-S-05) |
-| **ML inference** | [`architecture/ml-models.md`](architecture/ml-models.md) | Scenario SC-01 / SC-02 |
+| **REST / WebSocket** | [`backend/api/endpoints.md`](backend/api/endpoints.md) | `/openapi.json` from FastAPI (NFR-M-03) |
+| **DTO / types** | [`backend/api/data-contracts.md`](backend/api/data-contracts.md) | `src/apps/schemas/` |
+| **LLM / quota / fallback** | [`backend/api/llm-providers.md`](backend/api/llm-providers.md) | `nfr.md` (NFR-P-05, NFR-A-03, NFR-S-05) |
+| **ML inference** | [`backend/architecture/ml-models.md`](backend/architecture/ml-models.md) | Scenario SC-01 / SC-02 |
 | **Security / audit** | `nfr.md` (Security section) | SC-06 in `scenarios.md` |
 
 ### 2.2 Matrix: v1 Scenario -> Tables & API
@@ -126,8 +126,8 @@ This is the **priority reading stack for coding agents and developers**. Read th
 
 | Role | Reading Order When Taking a Task |
 |------|----------------------------------|
-| **Backend** | `spec.md` -> `scenarios.md` -> `database-design.md` -> `data-contracts.md` -> `backend-endpoints.md` |
-| **Frontend** | `spec.md` -> `wireframes.md` -> `backend-endpoints.md` -> `data-contracts.md` |
+| **Backend** | `spec.md` -> `scenarios.md` -> `backend/architecture/database-design.md` -> `backend/api/data-contracts.md` -> `backend/api/endpoints.md` |
+| **Frontend** | `spec.md` -> `wireframes.md` -> `backend/api/endpoints.md` -> `backend/api/data-contracts.md` |
 | **Full-stack** | Backend stack + `wireframes.md` |
 | **QA** | `scenarios.md` edge cases -> `nfr.md` -> `spec.md` acceptance -> `tasks.md` |
 
@@ -161,7 +161,7 @@ src/apps/
 1. Identify the task's **SC-xx** scenario.
 2. Read the **main flow and edge cases** in `scenarios.md`.
 3. Schema: read `database-design.md` and `src/db/`; if a table is missing, add a new forward-only migration file named `src/db/00N_*.sql`.
-4. Contract: update `backend/api/endpoints.md` and `openapi.yaml` when available.
+4. Contract: update `backend/api/endpoints.md` and verify against generated schema.
 5. Add code and tests in `src/apps/tests/`.
 6. Check related **NFR P0** requirements such as JWT, RLS, audit logging, and quota if the task calls an LLM.
 
@@ -230,13 +230,8 @@ docs/
 |-- README.md          <- process + index (this file)
 |-- nfr.md             <- NFR P0/P1/P2 IDs to cite in PRs
 |-- backend/           <- ACTIVE backend documentation (migrated 2026-05-23)
-|-- backend-legacy/    <- ARCHIVED pre-migration backend docs
-|-- specs/             <- Spec Kit per feature
-|-- api/               <- legacy endpoints, DTOs, LLM contract (see backend/)
-|-- architecture/      <- legacy overview, database-design, ml-models (see backend/)
 |-- design/            <- scenarios, wireframes
-|-- testing/           <- project-wide test plan, frontend testing, Bruno guide
-`-- management/        <- charter when available
+`-- testing/           <- project-wide test plan, frontend testing, Bruno guide
 ```
 
 ---
@@ -262,21 +257,21 @@ docs/
 
 Current example: [`001-update-documentation/spec.md`](specs/001-update-documentation/spec.md).
 
-### `api/` - Implementation Contracts
+### `backend/api/` - Implementation Contracts
 
 | File | When to Open |
 |------|--------------|
-| [`backend-endpoints.md`](api/backend-endpoints.md) | Legacy routes reference (see [`backend/api/endpoints.md`](backend/api/endpoints.md)) |
-| [`data-contracts.md`](api/data-contracts.md) | Legacy DTOs (see [`backend/api/data-contracts.md`](backend/api/data-contracts.md)) |
-| [`llm-providers.md`](api/llm-providers.md) | Legacy LLM chain (see [`backend/api/llm-providers.md`](backend/api/llm-providers.md)) |
+| [`backend/api/endpoints.md`](backend/api/endpoints.md) | Active routes reference |
+| [`backend/api/data-contracts.md`](backend/api/data-contracts.md) | Active DTOs |
+| [`backend/api/llm-providers.md`](backend/api/llm-providers.md) | Active LLM chain |
 
-### `architecture/`
+### `backend/architecture/`
 
 | File | When to Open |
 |------|--------------|
-| [`overview.md`](architecture/overview.md) | Four-layer architecture, agents, and flows |
-| [`database-design.md`](architecture/database-design.md) | **DB source of truth** for v1/v2 tables, RLS, and indexes |
-| [`ml-models.md`](architecture/ml-models.md) | Kronos, FinBERT, Llama, and AI integration |
+| [`backend/architecture/overview.md`](backend/architecture/overview.md) | Four-layer architecture, agents, and flows |
+| [`backend/architecture/database-design.md`](backend/architecture/database-design.md) | **DB source of truth** for v1/v2 tables, RLS, and indexes |
+| [`backend/architecture/ml-models.md`](backend/architecture/ml-models.md) | Kronos, FinBERT, Llama, and AI integration |
 
 ### `design/`
 
@@ -294,10 +289,10 @@ Current example: [`001-update-documentation/spec.md`](specs/001-update-documenta
 | **First time entering the project** | Step 0 onboarding table -> constitution |
 | **New feature** | Step 1 Spec Kit -> `specs/00N-.../` |
 | **Existing task in `tasks.md`** | Step 2 matrix -> Step 3 implement |
-| **API-only change** | `backend-endpoints.md` + `data-contracts.md` + matching SC in `scenarios.md` |
+| **API-only change** | `backend/api/endpoints.md` + `backend/api/data-contracts.md` + matching SC in `scenarios.md` |
 | **DB-only change** | `backend/architecture/database-design.md` + `src/db/` |
 | **LLM-only change** | `backend/api/llm-providers.md` + SC-09/10 in `scenarios.md` |
-| **New frontend screen** | `wireframes.md` + `backend-endpoints.md` |
+| **New frontend screen** | `wireframes.md` + `backend/api/endpoints.md` |
 | **PR review** | Constitution + NFR P0 + `spec.md` acceptance |
 
 ---
@@ -310,6 +305,5 @@ Current example: [`001-update-documentation/spec.md`](specs/001-update-documenta
 | [`src/db/`](../src/db/) | SQL source of truth for the schema |
 | [`src/web/`](../src/web/) | Vite + React frontend |
 | [`docs/backend/`](backend/) | Active backend documentation |
-| [`docs/backend-legacy/`](backend-legacy/) | Archived pre-migration backend docs |
 | [`.specify/`](../.specify/) | Spec Kit templates, constitution, workflows |
 | [`README.md`](../README.md) | Environment setup and local development |

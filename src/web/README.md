@@ -62,6 +62,25 @@ and prunes both the localStorage and sessionStorage Supabase session adapters.
 If the remote sign-out call fails, the user is still signed out locally and sees
 a warning toast.
 
+The public auth routes include `/login`, `/register`, `/forgot-password`,
+`/reset-password`, and `/docs`. Register links the terms text to
+`/docs#policy`, which renders markdown-backed policy and tutorial content from
+`docs/tradingclaw-terms.md` and `docs/tradingclaw-tutorial.md`. The docs page
+is public so users can review policy, credential setup, trading safety, and AI
+usage notes before creating an account.
+
+Forgot-password requests use Supabase Auth and redirect reset links back to
+`/reset-password`. The reset route remains available during Supabase recovery
+sessions instead of redirecting authenticated recovery users away from the form.
+The reset form validates password strength and confirmation locally, then calls
+Supabase `updateUser` without logging or storing tokens.
+
+Settings profile now includes a change-password workflow. Users must enter the
+current password, new password, and confirmation. The auth hook verifies the
+current password by reauthenticating with the current user's email before calling
+Supabase `updateUser` with the new password. Password values are not stored in
+browser preferences, docs, toasts, or logs.
+
 Profile data is loaded and saved through the shared API client at the profile
 endpoint defined in `src/web/src/lib/api-contracts.ts`. The current-user
 backend contract is `/profiles/me`; `/profile` remains a frontend route only.

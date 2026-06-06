@@ -4,6 +4,7 @@ import { normalizeAuthError } from "@/features/auth/auth-errors"
 import type {
   AuthError,
   AuthUser,
+  ChangePasswordInput,
   ForgotPasswordInput,
   LoginInput,
   RegisterInput,
@@ -154,6 +155,77 @@ export function useAuth() {
     [],
   )
 
+  const changePassword = useCallback(
+    async (input: ChangePasswordInput): Promise<AuthActionResult> => {
+      const store = useAuthStore.getState()
+      store.setLoading(true)
+      store.setError(null)
+
+      if (input.password !== input.confirmPassword) {
+        const validationError: AuthError = {
+          code: "password_mismatch",
+          message: "Passwords do not match.",
+          source: "validation",
+          recoverable: true,
+          field: "confirmPassword",
+        }
+        store.setError(validationError)
+        return { error: validationError }
+      }
+
+      const { data: userData, error: userError } = await supabase.auth.getUser()
+      const email = userData.user?.email
+
+      if (userError || !email) {
+        const normalized = userError
+          ? normalizeAuthError(userError, "Sign in again before changing your password.")
+          : {
+              code: "current_user_missing",
+              message: "Sign in again before changing your password.",
+              source: "supabase",
+              recoverable: false,
+            } satisfies AuthError
+        store.setError(normalized)
+        return { error: normalized }
+      }
+
+      const reauthResult = await supabase.auth.signInWithPassword({
+        email,
+        password: input.currentPassword,
+      })
+
+      if (reauthResult.error) {
+        const normalized = normalizeAuthError(
+          reauthResult.error,
+          "Current password could not be verified.",
+        )
+        store.setError(normalized)
+        return { error: normalized }
+      }
+
+      if (reauthResult.data.session) {
+        const storageMode = getAuthStorageMode()
+        store.setSession(
+          mapSupabaseSession(reauthResult.data.session, storageMode === "local", storageMode),
+          reauthResult.data.session.access_token,
+        )
+      }
+
+      const { error } = await supabase.auth.updateUser({ password: input.password })
+
+      if (error) {
+        const normalized = normalizeAuthError(error, "Unable to update password.")
+        store.setError(normalized)
+        return { error: normalized }
+      }
+
+      store.setLoading(false)
+      store.setLastAuthEvent("user_updated")
+      return { error: null }
+    },
+    [],
+  )
+
   const getCurrentUser = useCallback(async (): Promise<AuthActionResult<AuthUser | null>> => {
     const { data, error } = await supabase.auth.getUser()
 
@@ -174,6 +246,7 @@ export function useAuth() {
     logout,
     forgotPassword,
     resetPassword,
+    changePassword,
     getCurrentUser,
   }
 }

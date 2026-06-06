@@ -56,6 +56,12 @@ export interface ResetPasswordInput {
   confirmPassword: string
 }
 
+export interface ChangePasswordInput {
+  currentPassword: string
+  password: string
+  confirmPassword: string
+}
+
 export function mapSupabaseUser(user: User): AuthUser {
   return {
     id: user.id,

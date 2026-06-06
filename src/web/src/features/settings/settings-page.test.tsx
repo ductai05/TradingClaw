@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { cleanup, render, screen, within } from "@testing-library/react"
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { MemoryRouter } from "react-router-dom"
@@ -9,12 +9,18 @@ import { ThemeProvider } from "@/providers/theme-provider"
 import { NOTIFICATION_PREFERENCES_STORAGE_KEY } from "./settings-schemas"
 import SettingsPage from "./settings-page"
 
+const useAuthMock = vi.hoisted(() => vi.fn())
+
 vi.mock("@/components/shared/toast-events", () => ({
   notifySettingsFailed: vi.fn(),
   notifySettingsSaved: vi.fn(),
   notifySuccess: vi.fn(),
   notifyWarning: vi.fn(),
   notifyProfileSaved: vi.fn(),
+}))
+
+vi.mock("@/hooks/use-auth", () => ({
+  useAuth: useAuthMock,
 }))
 
 function createTestClient() {
@@ -47,6 +53,9 @@ describe("SettingsPage states", () => {
       avatar_url: "",
       risk_level: "medium",
     }))
+    useAuthMock.mockReturnValue({
+      changePassword: vi.fn().mockResolvedValue({ error: null }),
+    })
   })
 
   afterEach(() => {
@@ -198,5 +207,34 @@ describe("SettingsPage states", () => {
     expect(screen.getByText("Preview workspace")).toBeDefined()
     await user.click(screen.getByRole("button", { name: /dark/i }))
     expect(screen.getByText("Selected theme: Dark")).toBeDefined()
+  })
+
+  it("validates and submits change-password values from the profile tab", async () => {
+    const user = userEvent.setup()
+    const changePassword = vi.fn().mockResolvedValue({ error: null })
+    useAuthMock.mockReturnValue({ changePassword })
+
+    renderSettings("/settings")
+
+    await screen.findByText("Identity")
+    await user.type(screen.getByLabelText("Current password"), "OldPass1!")
+    await user.type(screen.getByLabelText("New password"), "Trading2!")
+    await user.type(screen.getByLabelText("Confirm new password"), "Trading3!")
+    await user.click(screen.getByRole("button", { name: /^change password$/i }))
+
+    expect(await screen.findByText("Passwords do not match.")).toBeDefined()
+    expect(changePassword).not.toHaveBeenCalled()
+
+    await user.clear(screen.getByLabelText("Confirm new password"))
+    await user.type(screen.getByLabelText("Confirm new password"), "Trading2!")
+    await user.click(screen.getByRole("button", { name: /^change password$/i }))
+
+    await waitFor(() => {
+      expect(changePassword).toHaveBeenCalledWith({
+        currentPassword: "OldPass1!",
+        password: "Trading2!",
+        confirmPassword: "Trading2!",
+      })
+    })
   })
 })

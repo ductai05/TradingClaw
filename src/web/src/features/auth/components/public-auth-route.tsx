@@ -11,12 +11,13 @@ export function PublicAuthRoute() {
   const location = useLocation()
   const { initialized, isAuthenticated, loading } = useAuth()
   const redirectPath = (location.state as AuthRedirectState | null)?.from?.pathname ?? "/"
+  const isPasswordRecoveryRoute = location.pathname === "/reset-password"
 
   if (loading || !initialized) {
     return <LoadingSpinner fullPage />
   }
 
-  if (isAuthenticated) {
+  if (isAuthenticated && !isPasswordRecoveryRoute) {
     return <Navigate to={redirectPath} replace />
   }
 

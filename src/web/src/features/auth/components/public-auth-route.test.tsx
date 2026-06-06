@@ -17,6 +17,7 @@ function renderPublicRoute(authState: unknown, initialEntry: string | { pathname
       <Routes>
         <Route element={<PublicAuthRoute />}>
           <Route path="/login" element={<div>login screen</div>} />
+          <Route path="/reset-password" element={<div>reset screen</div>} />
         </Route>
         <Route path="/reports" element={<div>reports screen</div>} />
         <Route path="/" element={<div>dashboard screen</div>} />
@@ -47,6 +48,15 @@ describe("PublicAuthRoute", () => {
     )
 
     expect(await screen.findByText("reports screen")).toBeDefined()
+  })
+
+  it("keeps authenticated recovery sessions on the reset-password route", async () => {
+    renderPublicRoute(
+      { initialized: true, isAuthenticated: true, loading: false },
+      "/reset-password#type=recovery&access_token=redacted",
+    )
+
+    expect(await screen.findByText("reset screen")).toBeDefined()
   })
 
   it("shows a loading spinner until auth initialization finishes", () => {

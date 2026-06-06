@@ -69,6 +69,6 @@ Before finishing implementation, run the relevant tests and summarize:
 - commands used for validation
 
 <!-- SPECKIT START -->
-For additional context about technologies to be used, project structure,
-shell commands, and other important information, read the current plan
+For additional context about the current TradingClaw UI/UX integration
+program, read `specs/016-tradingclaw-ui-program/plan.md`.
 <!-- SPECKIT END -->

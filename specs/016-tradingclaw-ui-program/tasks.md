@@ -254,6 +254,24 @@
 - [X] T118 [US7] Define Backend D0.1 implementation acceptance criteria, tests, docs, demos, and secret scans in `docs/design/phase-g2-market-contract-spec.md`
 - [X] T119 [US7] Run docs-only validation, `git diff --check`, markdown script discovery, and static secret scans for changed docs
 
+### Backend D0.1 Implementation Tasks for Phase D Market Contracts
+
+**Approved subset**: T120 through T132 implement backend contracts only. They do not authorize frontend Market redesign, Dashboard real data, ML integration, provider backend, Supabase Auth changes, mock removal, database changes beyond `src/db/005_market_phase_d_contracts.sql`, or live trading.
+
+- [X] T120 [US7] Add migration `src/db/005_market_phase_d_contracts.sql` for credential status, validation events, sandbox order alignment, order fills, order status events, and asset trading-rule metadata
+- [X] T121 [US7] Extend credential schemas, repository, service, and routes for safe status metadata, validation, and enable/disable state
+- [X] T122 [US7] Require `binance_testnet` credential `connected` status to pass account balance capability validation
+- [X] T123 [US7] Block disabled credentials from validation, balance retrieval, and sandbox order placement
+- [X] T124 [US7] Add sandbox order persistence repository and wire `POST /api/v1/orders` to persist orders, fills, and status events
+- [X] T125 [US7] Add owner-scoped `GET /api/v1/orders` and `GET /api/v1/orders/{order_id}` with URL-safe opaque pagination
+- [X] T126 [US7] Extend market data schemas, service, route, and Binance client for asset summaries and trading rules with funding explicitly unsupported for Spot Testnet
+- [X] T127 [US7] Add read-only order book endpoint `GET /api/v1/market-data/{provider}/order-book/{symbol}`
+- [X] T128 [US7] Add read-only recent trades endpoint `GET /api/v1/market-data/{provider}/trades/{symbol}`
+- [X] T129 [US7] Add migration, credential, order persistence, market route, and safety tests under `src/apps/tests`
+- [X] T130 [US7] Update backend API docs, data contracts, WebSocket ownership docs, Binance sandbox docs, demo guide, and design audits for Backend D0.1
+- [X] T131 [US7] Run backend lint and tests for Backend D0.1
+- [X] T132 [US7] Run diff check and static scans for secrets, raw credential exposure, and live-trading enablement
+
 ---
 
 ## Phase 10: Final Verification and Handoff
@@ -289,16 +307,16 @@
 | FR-011 toast close and close-all | T033, T041, T042, T043 |
 | FR-012 bot creation modal | T044, T045, T048, T049, T050, T054 |
 | FR-013 journal creation modal | T046, T047, T051, T052, T053, T054 |
-| FR-014 market workspace improvements | T055-T064, T068 |
-| FR-015 trading safety | T012, T058, T065, T068, T108 |
-| FR-016 controlled market stream status | T059, T066, T068 |
-| FR-017 credential validation states | T007, T012, T058, T065 |
+| FR-014 market workspace improvements | T055-T064, T068, T126-T128 |
+| FR-015 trading safety | T012, T058, T065, T068, T108, T120, T123-T125, T132 |
+| FR-016 controlled market stream status | T059, T066, T068, T130 |
+| FR-017 credential validation states | T007, T012, T058, T065, T120-T123 |
 | FR-018 dashboard real/unavailable data | T069-T079 |
 | FR-019 ML integration via backend | T005, T080-T090, T092-T095 |
 | FR-020 careful mock-data removal | T011, T074, T091, T107 |
-| FR-021 API and DB audits before broad integration | T007-T012, T096-T101 |
+| FR-021 API and DB audits before broad integration | T007-T012, T096-T101, T111-T132 |
 | FR-022 frontend root and shared API client | T009, T040, T062, T067, T089, T107 |
-| FR-023 backend root and database root | T080-T088, T092-T094, T105, T108 |
+| FR-023 backend root and database root | T080-T088, T092-T094, T105, T108, T120-T131 |
 | FR-024 per-phase implementation details | T001, T110 |
 | FR-025 browser QA viewports | T006, T028, T043, T054, T068, T079, T095, T109 |
 
@@ -309,7 +327,7 @@
 - Phase A, represented by User Story 1, is the recommended first implementation phase.
 - Phase B can run after Phase A or in parallel only if it does not change shared auth routing.
 - Phase C can run after Phase A because it has limited backend contract risk.
-- Phase D should wait for relevant Phase G API gap findings for assets, funding, credentials, and order logs.
+- Phase D should use Backend D0.1 contracts for assets, funding unsupported state, credentials, order history, fills, order book, and recent trades.
 - Phase E should wait for relevant Phase G API gap findings for portfolio and market trend.
 - Phase F must wait for ML backend contract approval and secret handling review.
 - Phase G audit tasks are read-only and can start early.

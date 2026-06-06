@@ -1,12 +1,48 @@
 # Phase G2 Market Contract Specification
 
-Status: specification complete, implementation not started
+Status: Backend D0.1 implemented on 2026-06-07
 Scope: database migration design and backend API contracts for Phase D Market
-Date: 2026-06-06
+Date: 2026-06-06, updated 2026-06-07
 
 This document defines the smallest backend contract set needed before Phase D Market can safely implement a Binance-inspired workspace with real credential status, sandbox order logs, asset summaries, trading rules, order book, recent trades, and controlled stream behavior.
 
-No frontend Market UI, Dashboard redesign, ML integration, database migration, backend route implementation, mock removal, or live trading behavior is implemented by this document.
+Backend D0.1 has implemented the minimum backend contracts described here. No frontend Market UI, Dashboard redesign, ML integration, provider backend, Supabase Auth change, mock removal, or live trading behavior is implemented by this document or the D0.1 code slice.
+
+## Backend D0.1 Implementation Status
+
+Implemented files:
+
+- `src/db/005_market_phase_d_contracts.sql`
+- `src/apps/schemas/credentials.py`
+- `src/apps/schemas/binance_sandbox.py`
+- `src/apps/schemas/market_data.py`
+- `src/apps/repositories/credential_repository.py`
+- `src/apps/repositories/order_repository.py`
+- `src/apps/services/credential_service.py`
+- `src/apps/services/binance_sandbox_service.py`
+- `src/apps/services/market_data_service.py`
+- `src/apps/external/binance_client.py`
+- `src/apps/api/routes/credentials.py`
+- `src/apps/api/routes/binance_sandbox.py`
+- `src/apps/api/routes/market_data.py`
+
+Implemented contracts:
+
+- Credential status fields and validation events.
+- `POST /api/v1/credentials/{exchange_name}/validate`.
+- `PATCH /api/v1/credentials/{exchange_name}/state`.
+- Sandbox order persistence behind `POST /api/v1/orders`.
+- Owner-scoped `GET /api/v1/orders` and `GET /api/v1/orders/{order_id}`.
+- `order_fills` and `order_status_events` persistence.
+- `GET /api/v1/market-data/{provider}/asset-summaries`.
+- `GET /api/v1/market-data/{provider}/order-book/{symbol}`.
+- `GET /api/v1/market-data/{provider}/trades/{symbol}`.
+- Stream ownership documentation remains ticker-only for `/ws/market/{symbol}`.
+
+Validation completed:
+
+- `python -m pytest src/apps/tests -q`
+- `python -m ruff check src/apps`
 
 ## Inputs Reviewed
 
@@ -74,7 +110,7 @@ Phase D Market is blocked by these exact backend contracts:
 
 ## Backend D0.1 Boundary
 
-Backend D0.1 is the recommended first implementation slice after this design is approved.
+Backend D0.1 is the implemented backend slice for the minimum Phase D Market contracts.
 
 Backend D0.1 may add:
 
@@ -720,36 +756,34 @@ Future candle delta policy:
 
 ## Backend File Targets For D0.1
 
-Planned migration:
+Implemented migration:
 
 - `src/db/005_market_phase_d_contracts.sql`
 
-Planned backend schemas:
+Implemented backend schemas:
 
 - `src/apps/schemas/credentials.py`
 - `src/apps/schemas/binance_sandbox.py`
 - `src/apps/schemas/market_data.py`
 
-Planned repositories:
+Implemented repositories:
 
 - `src/apps/repositories/credential_repository.py`
 - `src/apps/repositories/order_repository.py`
-- `src/apps/repositories/asset_repository.py` if asset rules are persisted
 
-Planned services:
+Implemented services:
 
 - `src/apps/services/credential_service.py`
 - `src/apps/services/binance_sandbox_service.py`
 - `src/apps/services/market_data_service.py`
 
-Planned routes:
+Implemented routes:
 
 - `src/apps/api/routes/credentials.py`
 - `src/apps/api/routes/binance_sandbox.py`
 - `src/apps/api/routes/market_data.py`
-- `src/apps/api/routes/ws_market.py` only if stream frame tests require small adjustments
 
-Planned docs:
+Updated docs:
 
 - `docs/backend/api/endpoints.md`
 - `docs/backend/api/data-contracts.md`
@@ -830,9 +864,9 @@ Backend D0.1 is complete only when:
 11. No raw secrets are exposed in responses, logs, docs, demos, tests, screenshots, or browser artifacts.
 12. Backend tests, route/OpenAPI tests, migration tests, and secret scans pass.
 
-## Remaining Blockers After This Specification
+## Remaining Blockers After Backend D0.1
 
-Implementation is still required before Phase D can claim real backend coverage for:
+Backend D0.1 removes the hard backend blockers for Phase D real-data wiring in these areas:
 
 - Credential connected status.
 - Credential disabled state.
@@ -844,29 +878,35 @@ Implementation is still required before Phase D can claim real backend coverage 
 - Order book.
 - Recent trades.
 
-The current frontend may still proceed with Phase D visual work only if these surfaces are shown as unavailable or disabled and no mock is presented as real data.
+Remaining Phase D constraints:
+
+- The frontend must apply these contracts through the shared API client and must not create ad hoc clients.
+- The database migration must be applied in the target environment before order history and credential status can be relied on.
+- Funding remains explicitly unsupported for Binance Spot Testnet. The frontend must not show numeric funding rates for this scope.
+- `/ws/market/{symbol}` remains ticker-only. Phase D should own one workspace stream per selected symbol and use REST for candles, order book, and recent trades.
+- Market mock removal is still a separate decision. Do not remove useful fallbacks until the deployed backend has the migration and contracts available.
 
 ## Recommended Next Prompt
 
 Use this prompt for the next implementation approval:
 
 ```text
-Approve Backend D0.1 only.
+Approve Phase D Market frontend redesign only.
 
-Use the existing specs/016-tradingclaw-ui-program master spec and docs/design/phase-g2-market-contract-spec.md.
+Use specs/016-tradingclaw-ui-program, docs/design/phase-g2-market-contract-spec.md, docs/design/backend-frontend-api-gap-audit.md, and docs/backend/api/endpoints.md.
 
-Implement the minimum backend contracts for Phase D Market:
-1. Credential validation status and capability checks using Binance Testnet balance retrieval.
-2. Credential disabled state.
-3. Sandbox order persistence.
-4. Order fills.
-5. Order status events.
-6. Authenticated paginated order history endpoints.
-7. Asset summary and trading rules endpoint with funding explicitly unsupported for Spot Testnet.
-8. Read-only order book and recent trades endpoints.
-9. Stream ownership documentation and tests.
+Implement Phase D Market frontend redesign using the Backend D0.1 contracts only:
+1. Asset selector from `GET /api/v1/market-data/{provider}/asset-summaries`.
+2. Candle history from existing backend candle/OHLCV contracts.
+3. Read-only order book from `GET /api/v1/market-data/{provider}/order-book/{symbol}`.
+4. Recent trades from `GET /api/v1/market-data/{provider}/trades/{symbol}`.
+5. Credential status and disabled states from credential list, validate, and state endpoints.
+6. Sandbox order submission through existing `POST /api/v1/orders`.
+7. Order and fill logs through `GET /api/v1/orders` and `GET /api/v1/orders/{order_id}`.
+8. One Market workspace-owned ticker stream per selected symbol.
+9. Explicit unsupported funding state for Binance Spot Testnet.
 
-Do not implement frontend Market redesign, Dashboard real data, ML integration, provider backend, Supabase Auth changes, mock removal, or live trading.
+Do not implement Dashboard real data, ML integration, provider backend, Supabase Auth changes, database migrations, mock removal beyond verified real replacements, or live trading.
 
-Before coding, add tests for migration/RLS, credential validation states, order history/fills/events, asset summaries, order book, recent trades, WebSocket frame safety, secret hygiene, and live-trading safety. Then implement only the backend files required by the approved contract and update docs/backend API docs and demo guide.
+Before coding, run Spec Kit analyze for Phase D, add focused frontend tests, then implement only the Market frontend files. Run browser QA at 375px, 768px, 1024px, and 1440px, plus lint, tests, build, diff check, and static scans for secrets and out-of-scope backend changes.
 ```

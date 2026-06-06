@@ -269,6 +269,29 @@ curl -s -X PUT http://localhost:8000/api/v1/credentials/binance_testnet \
   -d '{"api_key":"<binance-testnet-api-key>","secret_key":"<binance-testnet-secret-key>","key_label":"binance-testnet"}' | python -m json.tool
 ```
 
+Validate the Testnet credential through account balance capability:
+
+```bash
+curl -s -X POST http://localhost:8000/api/v1/credentials/binance_testnet/validate \
+  -H "Authorization: Bearer ${JWT}" \
+  -H "Content-Type: application/json" \
+  -d '{"capability":"account_balance"}' | python -m json.tool
+```
+
+Disable and re-enable the Testnet credential:
+
+```bash
+curl -s -X PATCH http://localhost:8000/api/v1/credentials/binance_testnet/state \
+  -H "Authorization: Bearer ${JWT}" \
+  -H "Content-Type: application/json" \
+  -d '{"enabled":false}' | python -m json.tool
+
+curl -s -X PATCH http://localhost:8000/api/v1/credentials/binance_testnet/state \
+  -H "Authorization: Bearer ${JWT}" \
+  -H "Content-Type: application/json" \
+  -d '{"enabled":true}' | python -m json.tool
+```
+
 Fetch candles:
 
 ```bash
@@ -299,6 +322,38 @@ curl -s -X POST http://localhost:8000/api/v1/orders \
   -H "Content-Type: application/json" \
   -d '{"symbol":"BTCUSDT","side":"BUY","type":"LIMIT","quantity":"0.001","price":"50000.00","time_in_force":"GTC","client_order_id":"demo-limit-001"}' | python -m json.tool
 ```
+
+List persisted sandbox order history:
+
+```bash
+curl -s "http://localhost:8000/api/v1/orders?limit=10" \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+```
+
+Read one sandbox order detail:
+
+```bash
+export ORDER_ID="<order_id_from_history>"
+
+curl -s http://localhost:8000/api/v1/orders/${ORDER_ID} \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+```
+
+Fetch Phase D Market selector data:
+
+```bash
+curl -s "http://localhost:8000/api/v1/market-data/binance/asset-summaries?symbols=BTCUSDT,ETHUSDT&limit=2" | python -m json.tool
+```
+
+Fetch read-only order book and recent trades:
+
+```bash
+curl -s "http://localhost:8000/api/v1/market-data/binance/order-book/BTCUSDT?limit=20" | python -m json.tool
+
+curl -s "http://localhost:8000/api/v1/market-data/binance/trades/BTCUSDT?limit=20" | python -m json.tool
+```
+
+Funding remains unsupported for Binance Spot Testnet. The asset summary response must return `funding.supported=false`, `funding.state="unsupported"`, and null funding rate fields unless a later approved futures data source is implemented.
 
 Manual timing check:
 

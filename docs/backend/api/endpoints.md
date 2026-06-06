@@ -73,21 +73,21 @@ Binance sandbox routes are Testnet-only. `LIVE_TRADING_ENABLED=true` does not un
 
 Phase 3A `/bots`, `/monitor/status`, `/monitor/alerts`, and `/tutor/explain` endpoints are simulation-only. They must not be implemented by reusing persisted smart-order execution, order placement, LLM provider, LangGraph, or BE-6.5 behavior.
 
-## Planned Phase G2 Market Contracts
+## Backend D0.1 Active Market Contracts
 
-Status: proposed in `docs/design/phase-g2-market-contract-spec.md`, not active until Backend D0.1 is implemented and tested.
+Status: implemented and covered by backend tests. Apply `src/db/005_market_phase_d_contracts.sql` before relying on these persistence-backed fields in an environment.
 
 | Endpoint | Auth | Purpose | Status |
 | --- | --- | --- | --- |
-| `POST /api/v1/credentials/{exchange_name}/validate` | Supabase JWT | Perform a real provider capability check and persist sanitized credential status. `binance_testnet` should use account balance retrieval first. | Proposed Backend D0.1 |
-| `PATCH /api/v1/credentials/{exchange_name}/state` | Supabase JWT | Enable or disable a saved credential without deleting encrypted values. Disabled credentials cannot validate, fetch balances, or place sandbox orders. | Proposed Backend D0.1 |
-| `GET /api/v1/orders` | Supabase JWT | List current user's persisted sandbox order records with pagination. | Proposed Backend D0.1 |
-| `GET /api/v1/orders/{order_id}` | Supabase JWT | Read one owner-scoped sandbox order record with fills and status events. Cross-user reads return 404. | Proposed Backend D0.1 |
-| `GET /api/v1/market-data/{provider}/asset-summaries` | Public | Return batch asset selector data with ticker fields, trading rules, and explicit funding support state. | Proposed Backend D0.1 |
-| `GET /api/v1/market-data/{provider}/order-book/{symbol}` | Public | Return read-only on-demand order book depth. | Proposed Backend D0.1 |
-| `GET /api/v1/market-data/{provider}/trades/{symbol}` | Public | Return read-only on-demand recent trades. | Proposed Backend D0.1 |
+| `POST /api/v1/credentials/{exchange_name}/validate` | Supabase JWT | Perform a real provider capability check and persist sanitized credential status. `binance_testnet` uses account balance retrieval first. | Implemented Backend D0.1 |
+| `PATCH /api/v1/credentials/{exchange_name}/state` | Supabase JWT | Enable or disable a saved credential without deleting encrypted values. Disabled credentials cannot validate, fetch balances, or place sandbox orders. | Implemented Backend D0.1 |
+| `GET /api/v1/orders` | Supabase JWT | List current user's persisted sandbox order records with URL-safe opaque cursor pagination. | Implemented Backend D0.1 |
+| `GET /api/v1/orders/{order_id}` | Supabase JWT | Read one owner-scoped sandbox order record with fills and status events. Cross-user reads return 404. | Implemented Backend D0.1 |
+| `GET /api/v1/market-data/{provider}/asset-summaries` | Public | Return batch asset selector data with ticker fields, trading rules, and explicit funding support state. | Implemented Backend D0.1 |
+| `GET /api/v1/market-data/{provider}/order-book/{symbol}` | Public | Return read-only on-demand order book depth. | Implemented Backend D0.1 |
+| `GET /api/v1/market-data/{provider}/trades/{symbol}` | Public | Return read-only on-demand recent trades. | Implemented Backend D0.1 |
 
-Planned Phase G2 safety rules:
+Backend D0.1 safety rules:
 
 - Credential `connected` status must require a real provider capability check. Namespace-only validation is insufficient.
 - Sandbox order history must remain Binance Spot Testnet only.
@@ -107,7 +107,7 @@ Indexes: `user_id`. RLS: authenticated users can manage only rows where `auth.ui
 
 ### `exchange_credentials`
 
-Fields: `id`, `user_id`, `exchange_name`, `encrypted_api_key`, `encrypted_secret_key`, `key_label`, `metadata`, `created_at`, `updated_at`.
+Fields: `id`, `user_id`, `exchange_name`, `encrypted_api_key`, `encrypted_secret_key`, `key_label`, `metadata`, `enabled`, `connection_status`, `last_checked_at`, `last_error_code`, `last_error_message`, `capabilities`, `status_updated_at`, `created_at`, `updated_at`.
 Security: RLS is enabled and direct `anon`/`authenticated` grants are revoked.
 
 ### `agent_results` (LEGACY)
@@ -122,7 +122,11 @@ Smart-order persistence is future/planned context for later phases. Phase 3A doe
 
 ### `orders`
 
-Order execution records are future/planned context for later phases. Phase 3A does not create order records and does not execute paper, testnet, or live orders. Any future live mode must require `LIVE_TRADING_ENABLED=true`, explicit confirmation, unlocked user state, verified trade-capable credentials, sufficient balance, a met trigger condition, and a unique user idempotency key.
+Backend D0.1 uses `orders` for persisted Binance Spot Testnet sandbox order history only. The sandbox service writes `source=binance_testnet`, `account_mode=sandbox`, and `mode=testnet`; `src/db/005_market_phase_d_contracts.sql` adds constraints that prevent D0.1 rows from representing live trading. Any future live mode must require a separate approved migration and backend safety review.
+
+### `order_fills` / `order_status_events`
+
+Backend D0.1 adds owner-readable, service-written fill and status-event tables for sandbox order detail. Browser clients can select their own rows through RLS but cannot directly insert, update, or delete these records.
 
 ### `api_usage_logs`
 

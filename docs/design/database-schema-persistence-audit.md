@@ -313,3 +313,34 @@ Do not add order book or recent trades tables for Backend D0.1. These are fast-c
 ### Exact Next Phase
 
 Recommended exact next phase: Backend D0.1. Implement `src/db/005_market_phase_d_contracts.sql`, backend repositories, services, route schemas, tests, and backend API docs for the Phase G2 Market contract. Do not start Phase D frontend real-data work until Backend D0.1 passes migration, route, OpenAPI, safety, and secret-hygiene tests.
+
+## Backend D0.1 Migration Update
+
+Date: 2026-06-07
+
+Backend D0.1 added `src/db/005_market_phase_d_contracts.sql` and implemented the minimum persistence set needed before Phase D Market frontend real-data wiring:
+
+| Feature | Backend D0.1 schema support | Remaining schema blocker |
+| --- | --- | --- |
+| Credential validation status | Added `enabled`, `connection_status`, `last_checked_at`, sanitized error fields, safe `capabilities`, and `credential_validation_events` | Apply migration `005` in each target environment before relying on status |
+| Credential disabled state | Added `enabled` and `disabled` status support | None for Phase D |
+| Sandbox order history | Extended `orders` with sandbox/Testnet alignment fields and user/status/symbol time indexes | None for Phase D after migration `005` is applied |
+| Order fills | Added `order_fills` with owner RLS and order relationship | None for Phase D after migration `005` is applied |
+| Order status events | Added `order_status_events` with owner RLS and sanitized event fields | None for Phase D after migration `005` is applied |
+| Symbol trading rules | Extended `assets` with precision, min quantity, min notional, step size, tick size, supported intervals, supported order types, and funding support state | Persisted asset refresh remains service-policy dependent; current endpoint can fetch on demand |
+| Order book and recent trades | No durable tables added by design | None for Phase D because D0.1 uses read-only on-demand endpoints |
+| Funding | Added explicit unsupported state on asset metadata | Futures funding remains out of scope and requires a separate approved contract |
+
+Security/RLS update:
+
+- `credential_validation_events`, `order_fills`, and `order_status_events` are owner-readable through RLS.
+- Browser roles do not receive insert, update, or delete grants for the new event/fill tables.
+- The `orders` parent table remains owner-readable. Service-role backend writes are required for sandbox order persistence.
+- Backend D0.1 does not use `smart_orders` and does not alter its existing live-mode allowance. A later safety migration should still isolate or tighten `smart_orders` before any live-related feature is considered.
+
+Updated Phase D blocker status:
+
+- Resolved after migration `005` is applied: credential status, disabled state, sandbox order history, fills, status events, asset trading-rule metadata.
+- Still not part of Phase D backend scope: portfolio history, Dashboard real data persistence, bot definitions, journal persistence, notifications, alerts persistence, and ML result records.
+
+Recommended exact next phase: Phase D Market frontend redesign using Backend D0.1 contracts. Do not remove frontend mocks blindly, do not add futures funding, and do not enable live trading.

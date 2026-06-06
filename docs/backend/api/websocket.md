@@ -56,9 +56,9 @@ requiring manual REST tick injection.
 - `src/apps/tests/services/test_websocket_manager.py`
 - `src/apps/tests/services/test_bot_tick_evaluator.py`
 
-## Planned Phase G2 Market Workspace Ownership Rules
+## Backend D0.1 Market Workspace Ownership Rules
 
-Status: proposed in `docs/design/phase-g2-market-contract-spec.md`, not active behavior changes unless Backend D0.1 explicitly updates tests and route code.
+Status: documented for Backend D0.1. The route behavior remains ticker-only and backward compatible.
 
 Current `WS /ws/market/{symbol}` remains ticker-only for Backend D0.1. It does not stream candles, order book, recent trades, or funding data.
 

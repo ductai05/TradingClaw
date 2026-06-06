@@ -244,3 +244,30 @@ Recommended next implementation phase: Backend D0.1, not Phase D frontend. Backe
 Remaining blocker if Backend D0.1 is not approved:
 
 - Phase D frontend may restructure the Market workspace only with explicit unavailable or disabled states for credential validation, order logs, trade logs, funding, order book, and recent trades. It must not remove mocks or present unsupported data as real.
+
+## Backend D0.1 Implementation Update
+
+Date: 2026-06-07
+
+Backend D0.1 has implemented the minimum backend contract set that this audit identified as blocking Phase D Market real-data wiring:
+
+| Frontend need | Backend D0.1 status | Remaining frontend responsibility |
+| --- | --- | --- |
+| Credential validation with real capability check | Implemented `POST /api/v1/credentials/{exchange_name}/validate`; `binance_testnet` validation calls account balance retrieval before setting `connected` | Call through the shared API client, show disabled/error/timeout states, and never expose secrets |
+| Credential disabled state | Implemented `PATCH /api/v1/credentials/{exchange_name}/state`; disabled credentials cannot validate, fetch balances, or place sandbox orders | Disable dependent order/balance UI when `enabled=false` or `connection_status=disabled` |
+| Sandbox order log and trade log | Implemented persistence behind `POST /api/v1/orders`, plus `GET /api/v1/orders` and `GET /api/v1/orders/{order_id}` | Replace local-only order log state only after the deployed environment has migration `005` applied |
+| Order fills and status timeline | Implemented `order_fills` and `order_status_events` tables with owner-scoped API detail response | Render fills and sanitized events without provider raw payload assumptions |
+| Asset selector summaries and trading rules | Implemented `GET /api/v1/market-data/{provider}/asset-summaries` | Use backend trading rules for pre-validation, while backend remains authoritative |
+| Funding rate | Explicitly unsupported/null for Binance Spot Testnet | Display unsupported state, not a numeric rate |
+| Order book | Implemented read-only `GET /api/v1/market-data/{provider}/order-book/{symbol}` | Treat as volatile on-demand data |
+| Recent trades | Implemented read-only `GET /api/v1/market-data/{provider}/trades/{symbol}` | Treat as volatile on-demand data |
+| Market stream ownership | Documented ticker-only stream rules remain active | Use one workspace-owned ticker stream per selected symbol and REST for book/trades/candles |
+
+Updated blockers:
+
+- Phase D is no longer blocked by missing backend contracts for credential status, sandbox order history, fills, status events, asset summaries, order book, or recent trades.
+- Phase D remains blocked in any environment where `src/db/005_market_phase_d_contracts.sql` has not been applied.
+- Funding remains unsupported for Spot Testnet. Any futures funding UI requires a separate approved read-only futures data contract.
+- Mock-data removal remains a separate implementation decision and should only happen after each deployed backend source is verified.
+
+Recommended exact next phase: Phase D Market frontend redesign using Backend D0.1 contracts. Do not start Dashboard real data, ML integration, provider backend, database schema changes, or live trading.

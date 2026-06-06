@@ -110,6 +110,11 @@ Active for the Binance Testnet sandbox feature:
 - `BalanceItem`: `asset`, `free`, `locked`, `total`, `source`, and `updated_at`.
 - `SandboxOrderRequest`: Spot `MARKET` or `LIMIT` orders only. Extra live, margin, futures, leverage, stop, OCO, trailing-stop, and withdrawal fields are rejected.
 - `SandboxOrder`: normalized Testnet order response with `order_id`, `client_order_id`, status, quantities, fills, virtual balance impact, and `source=binance_testnet`.
+- `OrderHistoryResponse`: paginated current-user sandbox order records plus `next_cursor`.
+- `SandboxOrderRecord`: persisted sandbox order summary with order id, client order id, symbol, side, order type, status, source, account mode, quantities, fill count, and timestamps.
+- `SandboxOrderDetail`: one owner-scoped order with fills and sanitized status events.
+- `OrderFillRecord`: price, quantity, commission, commission asset, provider trade id if available, and fill timestamp.
+- `OrderStatusEventRecord`: submitted, accepted, filled, partially filled, rejected, cancelled, or failed event with sanitized error fields.
 - `ApiError`: stable `code`, `message`, and optional `details`.
 
 Phase 3A must keep Phase 1-2 APIs compatible but does not add new persistence or LLM contracts to them.
@@ -163,18 +168,18 @@ Phase 3A validation must include:
 - No order execution DTOs in Phase 3A endpoint responses.
 - No database migration or semantic-cache DTO dependency for Phase 3A.
 
-## Planned Phase G2 Market DTOs
+## Backend D0.1 Market DTOs
 
-Status: proposed in `docs/design/phase-g2-market-contract-spec.md`, not active until Backend D0.1 is implemented and tested.
+Status: implemented and covered by backend tests. Apply `src/db/005_market_phase_d_contracts.sql` before relying on persisted order and credential status data in an environment.
 
-Planned credential DTOs:
+Credential DTOs:
 
 - `CredentialConnectionStatus`: `unknown`, `connected`, `invalid`, `timeout`, `insufficient_permission`, `disabled`, `error`.
 - `CredentialValidationRequest`: requested capability, initially `account_balance`.
 - `CredentialValidationResponse`: exchange name, status, capability, checked timestamp, sanitized error code, sanitized message, and safe capability metadata.
 - Extended `CredentialResponse`: existing masked metadata plus `enabled`, `connection_status`, `last_checked_at`, sanitized error fields, and safe capabilities. It must never include raw keys, encrypted keys, signatures, provider payloads, tokens, or account secrets.
 
-Planned order DTOs:
+Order DTOs:
 
 - `OrderHistoryResponse`: paginated list of current-user sandbox order records plus `next_cursor`.
 - `SandboxOrderRecord`: persisted sandbox order summary with order id, client order id, symbol, side, order type, status, source, account mode, quantities, fill count, and timestamps.
@@ -182,7 +187,7 @@ Planned order DTOs:
 - `OrderFillRecord`: price, quantity, commission, commission asset, provider trade id if available, and fill timestamp.
 - `OrderStatusEventRecord`: submitted, accepted, filled, partially filled, rejected, cancelled, or failed event with sanitized error fields.
 
-Planned market DTOs:
+Market DTOs:
 
 - `MarketAssetSummaryResponse`: provider, source, retrieved timestamp, assets, and unavailable entries.
 - `MarketAssetSummary`: symbol, base asset, quote asset, display name, icon key, status, ticker fields, trading rules, and funding support object.
@@ -191,7 +196,7 @@ Planned market DTOs:
 - `OrderBookResponse`: symbol, provider, source, retrieved timestamp, last update id, bid levels, and ask levels.
 - `RecentTradesResponse`: symbol, provider, source, retrieved timestamp, and recent trade rows. Trade side may be `buy`, `sell`, or `unknown`.
 
-Planned DTO safety requirements:
+DTO safety requirements:
 
 - Numeric exchange values remain decimal strings in HTTP responses unless an existing contract already uses another safe representation.
 - Response models must be explicit Pydantic models so OpenAPI documents request and response shapes.

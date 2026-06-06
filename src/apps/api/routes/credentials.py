@@ -4,11 +4,18 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from starlette.responses import JSONResponse
 from starlette.responses import Response
 
 from src.apps.dependencies.auth import get_current_user
-from src.apps.schemas.credentials import CredentialCreate, CredentialResponse
+from src.apps.schemas.credentials import (
+    CredentialCreate,
+    CredentialResponse,
+    CredentialStateRequest,
+    CredentialValidationRequest,
+    CredentialValidationResponse,
+)
 from src.apps.services.credential_service import CredentialService
 
 router = APIRouter(prefix="/credentials", tags=["credentials"])
@@ -119,6 +126,76 @@ async def verify_credential(
     _validate_exchange(exchange_name)
     _ = user_id
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/{exchange_name}/validate",
+    response_model=CredentialValidationResponse,
+    responses=_PROVIDER_REJECTION_RESPONSE,
+)
+async def validate_credential(
+    exchange_name: str,
+    body: CredentialValidationRequest,
+    request: Request,
+    user_id: UUID = Depends(get_current_user),
+    service: CredentialService = Depends(_get_service),
+):
+    """Validate a credential through a real provider capability check."""
+    _validate_exchange(exchange_name)
+    if exchange_name != "binance_testnet":
+        result, http_status = await service.validate_credential(
+            user_id,
+            exchange_name,
+            capability=body.capability,
+            capability_checker=_unsupported_capability_check,
+        )
+    else:
+        sandbox_service = request.app.state.binance_sandbox_service
+
+        async def check_balance() -> dict:
+            await sandbox_service.get_balances(user_id)
+            return {
+                "account_balance": True,
+                "sandbox_order": True,
+                "market_data": True,
+                "stream": False,
+            }
+
+        result, http_status = await service.validate_credential(
+            user_id,
+            exchange_name,
+            capability=body.capability,
+            capability_checker=check_balance,
+        )
+    if http_status == status.HTTP_200_OK:
+        return result
+    return JSONResponse(
+        status_code=http_status,
+        content=result.model_dump(mode="json"),
+    )
+
+
+async def _unsupported_capability_check() -> dict:
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Capability validation is unavailable for this exchange.",
+    )
+
+
+@router.patch(
+    "/{exchange_name}/state",
+    response_model=CredentialResponse,
+    responses=_PROVIDER_REJECTION_RESPONSE,
+)
+async def set_credential_state(
+    exchange_name: str,
+    body: CredentialStateRequest,
+    user_id: UUID = Depends(get_current_user),
+    service: CredentialService = Depends(_get_service),
+) -> CredentialResponse:
+    """Enable or disable a saved credential without exposing secrets."""
+    _validate_exchange(exchange_name)
+    return await service.set_enabled(user_id, exchange_name, enabled=body.enabled)
 
 
 @router.delete(

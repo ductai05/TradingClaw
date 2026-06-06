@@ -27,20 +27,14 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
       <div className="mx-auto grid min-h-dvh w-full max-w-6xl grid-cols-1 gap-6 px-4 py-4 md:grid-cols-[minmax(0,1fr)_minmax(360px,420px)] md:px-8 md:py-6">
         <section className="hidden min-h-[640px] flex-col justify-between py-6 md:flex">
           <AuthLogo />
-          <div className="mt-8 grid max-w-xl gap-6">
-            <div className="grid gap-4">
-              <div className="flex w-fit items-center gap-2 rounded-full border border-emerald-300/25 bg-emerald-300/10 px-3 py-1 text-xs uppercase tracking-[0.18em] text-emerald-200">
-                <Crosshair className="h-3.5 w-3.5" aria-hidden="true" />
-                TradingClaw command layer
-              </div>
-              <div className="grid gap-3">
-                <h2 className="max-w-2xl text-5xl font-semibold leading-tight tracking-normal text-white">
-                  Claw into the market with controlled signals.
-                </h2>
-                <p className="max-w-xl text-base leading-7 text-slate-300">
-                  TradingClaw combines terminal-grade market monitoring, sandbox-first execution, and AI-assisted review in one protected workspace.
-                </p>
-              </div>
+          <div className="mt-4 grid max-w-xl gap-6">
+            <div className="grid gap-3">
+              <h2 className="max-w-2xl text-5xl font-semibold leading-tight tracking-normal text-white">
+                Claw into the market with controlled signals.
+              </h2>
+              <p className="max-w-xl text-base leading-7 text-slate-300">
+                TradingClaw combines terminal-grade market monitoring, sandbox-first execution, and AI-assisted review in one protected workspace.
+              </p>
             </div>
 
             <div className="grid gap-3 rounded-lg border border-white/10 bg-slate-950/70 p-4 shadow-2xl shadow-emerald-950/20 backdrop-blur">

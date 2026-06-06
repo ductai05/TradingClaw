@@ -44,10 +44,22 @@ export const resetPasswordSchema = z
     message: "Passwords do not match.",
   })
 
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Current password is required."),
+    password: passwordPolicy,
+    confirmPassword: z.string().min(1, "Confirm your new password."),
+  })
+  .refine((value) => value.password === value.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "Passwords do not match.",
+  })
+
 export type LoginFormValues = z.input<typeof loginSchema>
 export type RegisterFormValues = z.input<typeof registerSchema>
 export type ForgotPasswordFormValues = z.input<typeof forgotPasswordSchema>
 export type ResetPasswordFormValues = z.input<typeof resetPasswordSchema>
+export type ChangePasswordFormValues = z.input<typeof changePasswordSchema>
 
 export function getPasswordStrength(password: string) {
   const checks = [

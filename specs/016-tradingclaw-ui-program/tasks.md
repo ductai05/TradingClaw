@@ -1,0 +1,311 @@
+# Tasks: TradingClaw UI/UX Integration Improvement Program
+
+**Input**: Design documents from `specs/016-tradingclaw-ui-program/`
+
+**Prerequisites**: `plan.md`, `spec.md`, `research.md`, `data-model.md`, `contracts/`, `quickstart.md`
+
+**Tests**: Required for every implementation phase. Frontend phases require Vitest/Testing Library plus lint, test, build, and browser QA. Backend phases require pytest unit tests, route/OpenAPI tests, docs, demos, and secret hygiene checks.
+
+**Implementation Gate**: Stop after this planning task. Do not implement Phase A until the user approves it.
+
+## Phase 1: Setup and Planning Baseline
+
+**Purpose**: Preserve planning-only state and prepare reviewable implementation phases.
+
+- [ ] T001 Confirm planning docs exist in `docs/design/tradingclaw-ui-review.md` and `docs/design/tradingclaw-ui-roadmap.md`
+- [ ] T002 Confirm active Spec Kit path is `specs/016-tradingclaw-ui-program` in `.specify/feature.json`
+- [ ] T003 Confirm no product code files under `src/web/src`, `src/apps`, or `src/db` were changed during planning
+- [ ] T004 [P] Confirm frontend baseline commands are recorded in `specs/016-tradingclaw-ui-program/quickstart.md`
+- [ ] T005 [P] Confirm ML integration references `docs/backend/deployment/ml-service-deployment.md` without repeating secret values in `specs/016-tradingclaw-ui-program/contracts/ml-service-contract.md`
+- [ ] T006 [P] Confirm browser QA viewport requirements are recorded for 375px, 768px, 1024px, and 1440px in `docs/design/tradingclaw-ui-roadmap.md`
+
+---
+
+## Phase 2: Foundational Audits and Shared Contracts
+
+**Purpose**: Complete audit gates before broad data-source implementation.
+
+- [ ] T007 [P] Create Backend to Frontend API Gap Audit in `docs/design/backend-frontend-api-gap-audit.md`
+- [ ] T008 [P] Create Database Schema Audit in `docs/design/database-schema-audit.md`
+- [ ] T009 [P] Map frontend API contracts in `src/web/src/lib/api-contracts.ts` to backend route files under `src/apps/api/routes`
+- [ ] T010 [P] Map current database tables from `src/db/001_backend_tables.sql`, `src/db/002_v1_schema.sql`, `src/db/003_allow_binance_testnet_credentials.sql`, and `src/db/004_vndirect_purge_and_llm_token_logs.sql` in `docs/design/database-schema-audit.md`
+- [ ] T011 Document mock-data replacement policy for dashboard, market, reports, settings, journal, and MSW fixtures in `docs/design/backend-frontend-api-gap-audit.md`
+- [ ] T012 Document safety constraints for `LIVE_TRADING_ENABLED=false`, sandbox/Testnet orders, provider secrets, and ML keys in `docs/design/backend-frontend-api-gap-audit.md`
+
+**Checkpoint**: This is Phase G1 prerequisite audit work. Broad data integrations in Phases D, E, and F cannot remove mocks or change contracts until T007 through T012 are complete.
+
+---
+
+## Phase 3: User Story 1 - Auth, Docs, and Password Recovery (Priority: P1)
+
+**Goal**: Improve auth landing, terms/docs, reset-password handling, and change-password flow.
+
+**Independent Test**: Validate auth route behavior and forms with mocked Supabase/auth calls, then browser QA `/login`, `/register`, `/forgot-password`, `/reset-password`, and docs/tutorial routes.
+
+### Tests for User Story 1
+
+- [X] T013 [P] [US1] Add register terms-link test in `src/web/src/features/auth/pages/register-page.test.tsx`
+- [X] T014 [P] [US1] Add reset recovery route tests in `src/web/src/features/auth/pages/reset-password-page.test.tsx`
+- [X] T015 [P] [US1] Add change-password validation tests in `src/web/src/features/settings/settings-page.test.tsx`
+- [X] T016 [P] [US1] Add docs/tutorial route tests in `src/web/src/App.test.tsx`
+- [X] T017 [US1] Add Supabase auth hook tests for recovery and change-password behavior in `src/web/src/hooks/use-auth.test.ts`
+
+### Implementation for User Story 1
+
+- [X] T018 [US1] Refine auth landing brand layout in `src/web/src/features/auth/components/auth-layout.tsx`
+- [X] T019 [US1] Link register terms text to docs/tutorial route in `src/web/src/features/auth/pages/register-page.tsx`
+- [X] T020 [US1] Add docs/tutorial route registration in `src/web/src/app-routes.tsx`
+- [X] T021 [US1] Create docs/tutorial page in `src/web/src/features/docs/index.tsx`
+- [X] T022 [P] [US1] Create terms markdown in `docs/tradingclaw-terms.md`
+- [X] T023 [P] [US1] Create tutorial markdown in `docs/tradingclaw-tutorial.md`
+- [X] T024 [US1] Adjust public auth route recovery handling in `src/web/src/features/auth/components/public-auth-route.tsx`
+- [X] T025 [US1] Add change-password action to `src/web/src/hooks/use-auth.ts`
+- [X] T026 [US1] Add change-password UI in `src/web/src/features/settings/components/profile-settings-tab.tsx`
+- [X] T027 [US1] Update auth/settings docs in `src/web/README.md`
+- [X] T028 [US1] Run browser QA for `/login`, `/register`, `/forgot-password`, `/reset-password`, and docs/tutorial route at 375px, 768px, 1024px, and 1440px
+
+**Checkpoint**: Phase A can ship independently after tests, build, browser QA, and secret scan pass.
+
+---
+
+## Phase 4: User Story 2 - Account Settings, Avatar, Provider Config, and Notifications (Priority: P1)
+
+**Goal**: Replace misleading header/status/profile/provider/toast behavior with accurate, accessible flows.
+
+**Independent Test**: Validate topbar status, avatar dropdown, provider config fields, notification close/close-all controls, and secret redaction.
+
+### Tests for User Story 2
+
+- [ ] T029 [P] [US2] Add topbar status and removed-search tests in `src/web/src/layouts/topbar.test.tsx`
+- [ ] T030 [P] [US2] Add avatar dropdown tests in `src/web/src/layouts/topbar.test.tsx`
+- [ ] T031 [P] [US2] Add profile avatar contract tests in `src/web/src/features/profile/profile-api.test.ts`
+- [ ] T032 [P] [US2] Add OpenAI-compatible provider tests in `src/web/src/features/settings/components/llm-provider-config.test.tsx`
+- [ ] T033 [P] [US2] Add toast close-all tests in `src/web/src/components/shared/toast-events.test.tsx`
+
+### Implementation for User Story 2
+
+- [ ] T034 [US2] Remove global symbol search from `src/web/src/layouts/topbar.tsx`
+- [ ] T035 [US2] Add real backend status hook in `src/web/src/layouts/topbar.tsx`
+- [ ] T036 [US2] Add avatar dropdown UI in `src/web/src/layouts/topbar.tsx`
+- [ ] T037 [US2] Add avatar/profile shared mapping in `src/web/src/features/profile/profile-api.ts`
+- [ ] T038 [US2] Document avatar backend gap in `docs/design/backend-frontend-api-gap-audit.md`
+- [ ] T039 [US2] Extend provider configuration UI in `src/web/src/features/settings/components/llm-provider-config.tsx`
+- [ ] T040 [US2] Extend provider types without browser secret storage in `src/web/src/features/settings/llm-api.ts`
+- [ ] T041 [US2] Add close and close-all behavior in `src/web/src/components/shared/toast-provider.tsx`
+- [ ] T042 [US2] Update toast styles in `src/web/src/components/ui/sonner.tsx`
+- [ ] T043 [US2] Run browser QA for protected shell and Settings tabs at 375px, 768px, 1024px, and 1440px
+
+**Checkpoint**: Phase B can ship after avatar/provider contract gaps are either implemented with approved backend work or explicitly shown as unavailable.
+
+---
+
+## Phase 5: User Story 3 - Bot and Journal Creation Modals (Priority: P2)
+
+**Goal**: Move bot and journal creation into accessible modal flows.
+
+**Independent Test**: Validate modal trigger, focus trap, stepper/progress, submit/cancel, validation, success, and error states.
+
+### Tests for User Story 3
+
+- [ ] T044 [P] [US3] Add Bots "+ Create Bot" modal tests in `src/web/src/features/bots/bots-page.test.tsx`
+- [ ] T045 [P] [US3] Add wizard-in-dialog focus tests in `src/web/src/features/bots/components/bot-creation-wizard.test.tsx`
+- [ ] T046 [P] [US3] Add Journal new-entry modal tests in `src/web/src/features/journal/journal-page.test.tsx`
+- [ ] T047 [P] [US3] Add Journal form validation tests in `src/web/src/features/journal/components/journal-entry-form.test.tsx`
+
+### Implementation for User Story 3
+
+- [ ] T048 [US3] Add top-right "+ Create Bot" button in `src/web/src/features/bots/index.tsx`
+- [ ] T049 [US3] Wrap existing bot wizard in Dialog in `src/web/src/features/bots/components/bot-creation-wizard.tsx`
+- [ ] T050 [US3] Preserve bot creation result and retry behavior in `src/web/src/features/bots/components/bot-create-result.tsx`
+- [ ] T051 [US3] Open Journal entry form in Dialog in `src/web/src/features/journal/index.tsx`
+- [ ] T052 [US3] Adjust Journal form layout for modal constraints in `src/web/src/features/journal/components/journal-entry-form.tsx`
+- [ ] T053 [US3] Preserve localStorage fallback in `src/web/src/features/journal/journal-storage.ts`
+- [ ] T054 [US3] Run browser QA for `/bots` and `/journal` at 375px, 768px, 1024px, and 1440px
+
+**Checkpoint**: Phase C can ship without backend contract changes.
+
+---
+
+## Phase 6: User Story 4 - Market Trading Workspace (Priority: P2)
+
+**Goal**: Improve Binance-inspired market workspace, chart behavior, stream state, asset selector, and sandbox order workflow.
+
+**Independent Test**: Validate chart behavior with mocked lightweight-charts, stream state with fake WebSocket client, and browser chart interactions.
+
+### Tests for User Story 4
+
+- [ ] T055 [P] [US4] Add asset selector tests in `src/web/src/features/market/components/symbol-search.test.tsx`
+- [ ] T056 [P] [US4] Add market workspace selected asset layout tests in `src/web/src/features/market/components/market-workspace.test.tsx`
+- [ ] T057 [P] [US4] Add candlestick latest-focus and no-repeat-fit tests in `src/web/src/features/market/components/candlestick-chart.test.tsx`
+- [ ] T058 [P] [US4] Add order panel credential, balance, validation, and order-log tests in `src/web/src/features/market/components/order-panel.test.tsx`
+- [ ] T059 [P] [US4] Add stream warning suppression tests in `src/web/src/features/market/market-stream.test.ts`
+
+### Implementation for User Story 4
+
+- [ ] T060 [US4] Replace primary horizontal asset strip with selected asset header in `src/web/src/features/market/components/market-workspace.tsx`
+- [ ] T061 [US4] Add asset selector popup data model in `src/web/src/features/market/components/symbol-search.tsx`
+- [ ] T062 [US4] Add supported-asset API mapping in `src/web/src/features/market/api.ts` only when existing backend data supports it
+- [ ] T063 [US4] Refine latest-candle focus and resize behavior in `src/web/src/features/market/components/candlestick-chart.tsx`
+- [ ] T064 [US4] Add chart context menu staging for horizontal line and new order in `src/web/src/features/market/components/candlestick-chart.tsx`
+- [ ] T065 [US4] Add credential selection, sandbox label, order log, and trade log in `src/web/src/features/market/components/order-panel.tsx`
+- [ ] T066 [US4] Replace noisy stream warning toasts with controlled state in `src/web/src/features/market/market-stream.ts`
+- [ ] T067 [US4] Keep raw WebSocket construction isolated in `src/web/src/lib/websocket-client.ts`
+- [ ] T068 [US4] Run browser chart QA for `/market/BTCUSDT` at 375px, 768px, 1024px, and 1440px
+
+**Checkpoint**: Phase D can ship only after chart interaction QA shows nonblank chart, stable drag/zoom, and no unsafe order submission.
+
+---
+
+## Phase 7: User Story 5 - Dashboard Real Data and Backend Status (Priority: P2)
+
+**Goal**: Replace dashboard mock/derived values with real backend data where available and explicit unavailable states elsewhere.
+
+**Independent Test**: Validate dashboard API mapping and widget states with shared API client mocks.
+
+### Tests for User Story 5
+
+- [ ] T069 [P] [US5] Add dashboard API tests for candle/ticker-backed market trend in `src/web/src/features/dashboard/dashboard-api.test.ts`
+- [ ] T070 [P] [US5] Add dashboard summary tests for unavailable portfolio in `src/web/src/features/dashboard/dashboard-summary.test.ts`
+- [ ] T071 [P] [US5] Add dashboard chart tests in `src/web/src/features/dashboard/components/dashboard-chart-card.test.tsx`
+- [ ] T072 [P] [US5] Add backend status widget tests in `src/web/src/features/dashboard/dashboard-page.test.tsx`
+
+### Implementation for User Story 5
+
+- [ ] T073 [US5] Use real candle/ticker data for BTCUSDT Market Trend in `src/web/src/features/dashboard/components/dashboard-chart-card.tsx`
+- [ ] T074 [US5] Remove `src/web/src/features/dashboard/dashboard-mock-candles.ts` only after T073 has a verified real replacement
+- [ ] T075 [US5] Update dashboard status and portfolio mapping in `src/web/src/features/dashboard/dashboard-api.ts`
+- [ ] T076 [US5] Update unavailable portfolio copy in `src/web/src/features/dashboard/dashboard-summary.ts`
+- [ ] T077 [US5] Update Portfolio widgets in `src/web/src/features/dashboard/components/portfolio-value-card.tsx` and `src/web/src/features/dashboard/components/portfolio-summary-bar.tsx`
+- [ ] T078 [US5] Update Market overview card data sources in `src/web/src/features/dashboard/components/market-overview-card.tsx`
+- [ ] T079 [US5] Run browser QA for `/` at 375px, 768px, 1024px, and 1440px
+
+**Checkpoint**: Phase E can ship only after unavailable data is not fabricated.
+
+---
+
+## Phase 8: User Story 6 - ML Integration and Mock-Data Removal (Priority: P3)
+
+**Goal**: Integrate deployed Kronos, FinBERT, and Isolation Forest through backend-mediated APIs and remove mocks only when real replacements exist.
+
+**Independent Test**: Validate backend fake ML client, route/OpenAPI contracts, frontend report states, and secret hygiene scans.
+
+### Tests for User Story 6
+
+- [ ] T080 [P] [US6] Add backend ML client tests in `src/apps/tests/test_ml_client.py`
+- [ ] T081 [P] [US6] Add backend ML route/OpenAPI tests in `src/apps/tests/test_ml_routes.py`
+- [ ] T082 [P] [US6] Add frontend report ML data tests in `src/web/src/features/reports/api/reports-api.test.ts`
+- [ ] T083 [P] [US6] Add frontend report unavailable-state tests in `src/web/src/features/reports/reports-page.test.tsx`
+- [ ] T084 [P] [US6] Add ML secret hygiene checks in `src/apps/tests/security/test_secret_hygiene.py`
+
+### Implementation for User Story 6
+
+- [ ] T085 [US6] Implement server-side ML client in `src/apps/services/ml_client.py`
+- [ ] T086 [US6] Define ML request and response schemas in `src/apps/schemas/ml.py`
+- [ ] T087 [US6] Add backend ML routes in `src/apps/api/routes/ml.py`
+- [ ] T088 [US6] Register ML routes in `src/apps/main.py`
+- [ ] T089 [US6] Add frontend ML report mappings in `src/web/src/features/reports/api/reports-api.ts`
+- [ ] T090 [US6] Update report hooks in `src/web/src/features/reports/api/use-report-data.ts`
+- [ ] T091 [US6] Remove report mock data in `src/web/src/features/reports/reports-mock-data.ts` only after real ML data path is verified
+- [ ] T092 [US6] Update ML deployment docs without exposing secrets in `docs/backend/deployment/ml-service-deployment.md`
+- [ ] T093 [US6] Update backend endpoint docs in `docs/backend/api/endpoints.md`
+- [ ] T094 [US6] Update demo guide in `docs/backend/testing/demo-guide.md`
+- [ ] T095 [US6] Run browser QA for `/reports`, `/market`, and `/` at 375px, 768px, 1024px, and 1440px
+
+**Checkpoint**: Phase F can ship only after backend ML secret handling and frontend unavailable states pass.
+
+---
+
+## Phase 9: User Story 7 - API Gap and Database Schema Audit (Priority: P1)
+
+**Phase G2 note**: T007 through T012 provide the prerequisite audit gate before Phases D, E, and F. T096 through T101 close the audit with detailed cleanup, migration, and follow-up recommendations before backend contract or database schema changes are approved.
+
+**Goal**: Complete API and DB audit deliverables before broad data integration, schema cleanup, or mock removal.
+
+**Independent Test**: Cross-check audit documents against active backend docs, route files, schemas, repositories, database migrations, frontend API contracts, and feature clients.
+
+### Audit Tasks for User Story 7
+
+- [ ] T096 [P] [US7] Compare `docs/backend/api/endpoints.md` with `src/apps/api/routes` in `docs/design/backend-frontend-api-gap-audit.md`
+- [ ] T097 [P] [US7] Compare `src/web/src/lib/api-contracts.ts` with feature API clients in `docs/design/backend-frontend-api-gap-audit.md`
+- [ ] T098 [P] [US7] Compare `docs/backend/architecture/database-design.md` with `src/db` migrations in `docs/design/database-schema-audit.md`
+- [ ] T099 [P] [US7] Classify active, planned, legacy, unused, and unsafe-to-remove schema artifacts in `docs/design/database-schema-audit.md`
+- [ ] T100 [US7] Create follow-up implementation recommendations in `docs/design/backend-frontend-api-gap-audit.md`
+- [ ] T101 [US7] Create migration risk and rollback recommendations in `docs/design/database-schema-audit.md`
+
+**Checkpoint**: Phase G is audit-only. It must not implement backend contracts, migrations, or mock removal.
+
+---
+
+## Phase 10: Final Verification and Handoff
+
+**Purpose**: Complete validation, regression guard, and implementation handoff.
+
+- [ ] T102 Run `npm.cmd run lint` from `src/web` after frontend implementation phases
+- [ ] T103 Run `npm.cmd test` from `src/web` after frontend implementation phases
+- [ ] T104 Run `npm.cmd run build` from `src/web` after frontend implementation phases
+- [ ] T105 Run `python -m pytest src/apps/tests/ -v` after backend implementation phases
+- [ ] T106 Run `python -m pytest src/apps/tests/security/test_secret_hygiene.py -v` after backend implementation phases
+- [ ] T107 Run frontend secret and client scans documented in `specs/016-tradingclaw-ui-program/quickstart.md`
+- [ ] T108 Run `git diff --name-only -- src/db` and verify DB changes exist only in approved migration phases
+- [ ] T109 Capture browser QA evidence under `output/playwright/016-tradingclaw-ui-program/`
+- [ ] T110 Summarize files changed, docs updated, tests added, demos added, commands run, risks, and next phase approval status
+
+---
+
+## Requirement Coverage Map
+
+| Requirement | Primary task coverage |
+|---|---|
+| FR-001 phased planning before code | T001-T006, T110 |
+| FR-002 auth brand layout | T013, T018, T028 |
+| FR-003 register terms hyperlink | T013, T019, T020, T022, T028 |
+| FR-004 Supabase reset-password flow | T014, T017, T024, T028 |
+| FR-005 change-password feature | T015, T017, T025, T026, T028 |
+| FR-006 remove header search | T029, T034, T043 |
+| FR-007 backend status indicator | T029, T035, T072, T079 |
+| FR-008 avatar dropdown profile links | T030, T036, T043 |
+| FR-009 durable avatar contract | T031, T037, T038 |
+| FR-010 OpenAI-compatible provider configuration | T032, T039, T040, T043 |
+| FR-011 toast close and close-all | T033, T041, T042, T043 |
+| FR-012 bot creation modal | T044, T045, T048, T049, T050, T054 |
+| FR-013 journal creation modal | T046, T047, T051, T052, T053, T054 |
+| FR-014 market workspace improvements | T055-T064, T068 |
+| FR-015 trading safety | T012, T058, T065, T068, T108 |
+| FR-016 controlled market stream status | T059, T066, T068 |
+| FR-017 credential validation states | T007, T012, T058, T065 |
+| FR-018 dashboard real/unavailable data | T069-T079 |
+| FR-019 ML integration via backend | T005, T080-T090, T092-T095 |
+| FR-020 careful mock-data removal | T011, T074, T091, T107 |
+| FR-021 API and DB audits before broad integration | T007-T012, T096-T101 |
+| FR-022 frontend root and shared API client | T009, T040, T062, T067, T089, T107 |
+| FR-023 backend root and database root | T080-T088, T092-T094, T105, T108 |
+| FR-024 per-phase implementation details | T001, T110 |
+| FR-025 browser QA viewports | T006, T028, T043, T054, T068, T079, T095, T109 |
+
+## Dependencies and Execution Order
+
+- Phase 1 must be complete before implementation approval.
+- Phase 2 audit gates must be complete before broad data changes in Phases D, E, and F.
+- Phase A, represented by User Story 1, is the recommended first implementation phase.
+- Phase B can run after Phase A or in parallel only if it does not change shared auth routing.
+- Phase C can run after Phase A because it has limited backend contract risk.
+- Phase D should wait for relevant Phase G API gap findings for assets, funding, credentials, and order logs.
+- Phase E should wait for relevant Phase G API gap findings for portfolio and market trend.
+- Phase F must wait for ML backend contract approval and secret handling review.
+- Phase G audit tasks are read-only and can start early.
+
+## Parallel Opportunities
+
+- T007 and T008 can run in parallel because they write separate audit docs.
+- Tests within a user story can run in parallel when they touch separate files.
+- Phase C bot and journal tasks can run in parallel after shared dialog patterns are agreed.
+- Phase D chart tests and order panel tests can run in parallel because they target separate components.
+- Phase G API audit and DB audit can run in parallel.
+
+## MVP First
+
+Implement only Phase A first:
+
+1. Complete T013 through T028.
+2. Run frontend lint, tests, build, browser QA, and secret scans.
+3. Stop for review before Phase B.

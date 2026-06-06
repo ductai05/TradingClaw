@@ -29,7 +29,13 @@ export function CandlestickChart({
   const chartRef = useRef<IChartApi | null>(null)
   const candleSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
   const volumeSeriesRef = useRef<ISeriesApi<'Histogram'> | null>(null)
+  const isInitialLoadRef = useRef(true)
   const { data: candles, error, isError, isLoading, refetch } = useCandles(symbol, 'binance', timeframe)
+
+  // Reset initial-load flag when symbol or timeframe changes
+  useEffect(() => {
+    isInitialLoadRef.current = true
+  }, [symbol, timeframe])
 
   useEffect(() => {
     if (!containerRef.current) return
@@ -44,8 +50,23 @@ export function CandlestickChart({
         horzLines: { color: '#1f2937' },
       },
       crosshair: { mode: 1 },
-      rightPriceScale: { borderColor: '#374151' },
-      timeScale: { borderColor: '#374151', timeVisible: true },
+      rightPriceScale: {
+        borderColor: '#374151',
+        // Keep candles occupying ~70% of the chart height.
+        // Without this, dragging into empty space causes auto-scale to
+        // compress candles into a flat line (the "squished" bug).
+        scaleMargins: { top: 0.1, bottom: 0.2 },
+      },
+      timeScale: {
+        borderColor: '#374151',
+        timeVisible: true,
+        // Leave a small gap on the right so the last candle isn't glued to the edge
+        rightOffset: 5,
+        // Prevent zooming out so far that candles become invisible dots
+        minBarSpacing: 2,
+        // Prevent dragging into the infinite-empty-past
+        fixLeftEdge: true,
+      },
       width: containerRef.current.clientWidth,
       height: 340,
     })
@@ -57,6 +78,9 @@ export function CandlestickChart({
       wickUpColor: '#22c55e',
       wickDownColor: '#ef4444',
     })
+
+    // Place volume on a separate, overlay price scale so it never
+    // interferes with the main candle price axis.
     volumeSeriesRef.current = chart.addSeries(HistogramSeries, {
       color: '#374151',
       priceFormat: { type: 'volume' },
@@ -104,7 +128,12 @@ export function CandlestickChart({
       })),
     )
 
-    chartRef.current.timeScale().fitContent()
+    // Only auto-fit on the very first data load (or after symbol/timeframe change).
+    // Subsequent streaming updates must NOT override the user's scroll/zoom position.
+    if (isInitialLoadRef.current) {
+      chartRef.current.timeScale().fitContent()
+      isInitialLoadRef.current = false
+    }
   }, [candles])
 
   return (

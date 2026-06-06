@@ -183,27 +183,27 @@ This matrix maps each P0 NFR to the test files and commands that verify complian
 | NFR-P-03 | REST API p95 <= 300ms (warm cache) | Future: k6 load test | Planned |
 | NFR-P-05 | LLM call p95 <= 2s | Future: prober + OTel span | Planned (no LLM in Phase 3A) |
 | NFR-S-01 | 500 concurrent users | Future: load test | Planned |
-| NFR-S-05 | LLM cost <= $200/month | `services/test_llm_usage_logging.py` (token tracking) | Partial |
+| NFR-S-05 | LLM cost <= $200/month | Future: cost report from api_usage_logs | Planned (no LLM in Phase 3A) |
 | NFR-A-01 | Backend uptime >= 99% | `api/test_health_routes.py` | Partial |
 | NFR-A-03 | Graceful LLM degradation | Future: chaos test | Planned (no LLM in Phase 3A) |
 | NFR-A-04 | Exchange API failure handling | `external/test_binance_client.py`, `external/test_binance_sandbox_client.py` | Covered |
 | NFR-SEC-01 | TLS 1.2+ in transit | Future: SSL Labs scan | Planned |
-| NFR-SEC-02 | AES-256-GCM credential encryption | `core/test_encryption.py`, `services/test_credentials.py` | Covered |
-| NFR-SEC-03 | Reject withdrawal-capable keys | `services/test_credentials.py` | Covered |
+| NFR-SEC-02 | AES-256-GCM credential encryption | `core/test_encryption.py`, `services/test_credential_service.py` | Covered |
+| NFR-SEC-03 | Reject withdrawal-capable keys | `services/test_credential_service.py` | Covered |
 | NFR-SEC-04 | JWT RS256 verification | `api/test_auth_routes.py` | Covered |
 | NFR-SEC-05 | RLS on user-owned tables | `db/test_provider_purge_migration.py` | Partial |
 | NFR-SEC-06 | Audit trail for sensitive actions | Future: `test_audit_logs.py` | Planned |
 | NFR-SEC-07 | No secrets in repo | `security/test_secret_hygiene.py` | Covered |
 | NFR-SEC-09 | OWASP Top 10 baseline | Future: OWASP ZAP | Planned |
 | NFR-PR-01 | Minimum PII storage | Code review | Manual |
-| NFR-PR-03 | API key never in cleartext responses | `services/test_credentials.py`, `security/test_secret_hygiene.py` | Covered |
-| NFR-PR-04 | LLM payload not stored verbatim | `services/test_llm_usage_logging.py` | Covered |
+| NFR-PR-03 | API key never in cleartext responses | `services/test_credential_service.py`, `security/test_secret_hygiene.py` | Covered |
+| NFR-PR-04 | LLM payload not stored verbatim | Future: code review after LLM integration | Planned (no LLM in Phase 3A) |
 | NFR-M-01 | Backend coverage >= 80% | `pytest --cov=src/apps --cov-report=term-missing` | Covered (92%) |
 | NFR-M-02 | Frontend `tsc --noEmit` passes | `npm run build` in CI | Covered |
 | NFR-M-03 | OpenAPI source of truth | `api/test_binance_sandbox_openapi.py`, bot route OpenAPI assertions | Partial |
 | NFR-M-04 | Forward-only migrations | `db/test_provider_purge_migration.py` | Covered |
 | NFR-T-01 | Live trading disabled by default | `core/test_binance_sandbox_config.py`, `core/test_app_config.py` | Covered |
-| NFR-T-02 | Withdrawal never available | `services/test_credentials.py` | Covered |
+| NFR-T-02 | Withdrawal never available | `services/test_credential_service.py` | Covered |
 | NFR-DEP-01 | Backend runs on Python 3.12 container | `.github/workflows/backend.yml` (python-version: 3.12) | Covered |
 | NFR-DEP-02 | Frontend builds to static assets | `.github/workflows/frontend.yml` (npm run build) | Covered |
 
@@ -329,7 +329,7 @@ Secret variables must never be committed to the repository.
 | No load/performance testing | NFR-P-01 through NFR-P-06 | P0-P1 | k6 or Locust scripts in a future spec |
 | No OWASP automated scanning | NFR-SEC-09 | P0 | OWASP ZAP in CI pipeline |
 | No E2E browser testing | N/A | P2 | Playwright or Cypress when UI stabilizes |
-| Backend coverage CI gate not enforced | NFR-M-01 | P0 | Add `--cov-fail-under=80` to backend CI |
+| Backend coverage CI gate not enforced | NFR-M-01 | P0 | Done: Added `--cov-fail-under=80` to backend CI |
 | Frontend coverage not measured in CI | N/A | P1 | Add `@vitest/coverage-v8` and report |
 | Audit log test file missing | NFR-SEC-06 | P0 | Create `test_audit_logs.py` |
 | Rate limiting tests | NFR-SEC-08 | P1 | After `slowapi` middleware is implemented |

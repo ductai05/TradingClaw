@@ -103,7 +103,7 @@ Audited actions include:
 
 - `src/apps/tests/api/test_auth_routes.py`
 - `src/apps/tests/core/test_encryption.py`
-- `src/apps/tests/services/test_credentials.py`
+- `src/apps/tests/services/test_credential_service.py`
 - `test_audit_logs.py` — future/planned
 
 ## Demo Procedure

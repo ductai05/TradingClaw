@@ -40,7 +40,11 @@ src/apps/tests/
 │   ├── test_tutor_routes.py                 # Tutor explanation routes ✅ Phase 3A
 │   ├── test_market_data_routes.py           # Market data REST routes ✅ Phase 2
 │   ├── test_binance_sandbox_routes.py       # Binance sandbox REST routes
-│   └── test_binance_sandbox_openapi.py      # Binance sandbox OpenAPI schema assertions
+│   ├── test_binance_sandbox_openapi.py      # Binance sandbox OpenAPI schema assertions
+│   ├── test_agent_results_routes.py         # Agent results ingestion routes
+│   ├── test_credential_routes.py            # Credential CRUD routes
+│   ├── test_profile_routes.py               # Profile CRUD routes
+│   └── test_ws_market_routes.py             # WebSocket market data streaming routes
 ├── core/                                    # Configuration and encryption tests
 │   ├── test_app_config.py                   # Application config / settings
 │   ├── test_binance_sandbox_config.py       # Sandbox config guards (LIVE_TRADING_ENABLED, TESTNET)
@@ -56,8 +60,8 @@ src/apps/tests/
 ├── security/                                # Security and secret hygiene
 │   └── test_secret_hygiene.py               # Scans code/docs/Bruno for leaked secrets
 └── services/                                # Service-layer business logic tests
-    ├── test_profiles.py                     # Profile CRUD ✅ Phase 1
-    ├── test_credentials.py                  # Credential management ✅ Phase 1
+    ├── test_profile_service.py              # Profile CRUD ✅ Phase 1
+    ├── test_credential_service.py           # Credential management ✅ Phase 1
     ├── test_bot_engine.py                   # Trailing stop / OCO engine ✅ Phase 3A
     ├── test_simulation_store.py             # In-memory simulation store ✅ Phase 3A
     ├── test_bot_tick_evaluator.py            # Background tick evaluation
@@ -65,7 +69,9 @@ src/apps/tests/
     ├── test_binance_sandbox_service.py       # Sandbox service (funds, idempotency, orders)
     ├── test_market_data_service.py           # Market data routing & errors ✅ Phase 2
     ├── test_websocket_manager.py             # WebSocket streaming, pings, fallback ✅ Phase 2
-    └── test_llm_usage_logging.py             # LLM token usage logging
+    ├── test_agent_result_service.py          # Agent result ingestion service
+    ├── test_monitor_service.py               # Monitor alerts and status service
+    └── test_tutor_service.py                 # Tutor explanation service
 ```
 
 Future/planned test files (not yet implemented):
@@ -95,7 +101,7 @@ The Phase 3A test slice covers 63 tests in this implementation. It includes pure
 Required remediation checks:
 
 - owner-scoped tutor alert explanation with `test_tutor_alert_cross_user_404`
-- monitor component contract for `bot_engine`, `websocket_manager`, `market_data_service`, and `backend`
+- monitor component contract for 'bot_engine', 'bot_tick_evaluator', 'websocket_manager', 'market_data_service', and 'backend'
 - monitor alert ordering and default limit 50
 - trailing-distance greater than entry price rejected
 - zero price rejected
@@ -124,9 +130,11 @@ class FakeBinanceClient:
         return Ticker(symbol=symbol, price=Decimal("67000.00"), ...)
 ```
 
-## Migration Testing
+## Migration Testing (Planned)
 
 Migration testing applies to existing Phase 1-2 database schema only. Phase 3A must not add `src/db` migrations or table changes.
+
+> File `test_migrations.py` chưa được implement. Sẽ thực hiện khi có ephemeral Postgres trong CI.
 
 `src/apps/tests/test_migrations.py`:
 

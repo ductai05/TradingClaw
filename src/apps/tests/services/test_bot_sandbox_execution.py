@@ -203,3 +203,41 @@ def test_bot_execution_does_not_import_exchange_clients_or_live_flags():
     assert "BinanceSandboxClient" not in text
     assert "LIVE_TRADING_ENABLED" not in text
     assert "api.binance.com" not in text
+
+
+def test_phase3a_does_not_import_llm_dependencies():
+    paths = [
+        Path("src/apps/services/simulation_store.py"),
+        Path("src/apps/services/bot_engine.py"),
+        Path("src/apps/services/bot_tick_evaluator.py"),
+        Path("src/apps/services/monitor_service.py"),
+        Path("src/apps/services/tutor_service.py"),
+    ]
+    text = "\n".join(path.read_text(encoding="utf-8") for path in paths if path.exists())
+    for kw in ["langchain", "langchain_core", "langgraph", "groq", "openai", "openrouter", "LLMProvider", "AgentOrchestrator"]:
+        assert kw not in text
+
+
+def test_phase3a_does_not_import_credential_decryption():
+    paths = [
+        Path("src/apps/services/simulation_store.py"),
+        Path("src/apps/services/bot_engine.py"),
+        Path("src/apps/services/bot_tick_evaluator.py"),
+        Path("src/apps/services/monitor_service.py"),
+        Path("src/apps/services/tutor_service.py"),
+    ]
+    text = "\n".join(path.read_text(encoding="utf-8") for path in paths if path.exists())
+    for kw in ["decrypt", "get_decrypted_credential", "CredentialService"]:
+        assert kw not in text
+
+
+def test_phase3a_does_not_add_db_migrations():
+    db_dir = Path("src/db")
+    if not db_dir.exists():
+        return
+    for sql_file in db_dir.glob("**/*.sql"):
+        content = sql_file.read_text(encoding="utf-8").lower()
+        name = sql_file.name.lower()
+        for kw in ["simulation", "bot_engine", "trailing_stop", "oco", "monitor_service", "tutor_service"]:
+            assert kw not in name
+            assert kw not in content

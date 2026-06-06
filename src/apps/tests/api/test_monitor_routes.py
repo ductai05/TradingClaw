@@ -205,3 +205,15 @@ async def test_no_auth_401(async_client):
     response = await async_client.get("/api/v1/monitor/status")
 
     assert response.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_monitor_alerts_cross_user_isolation(async_client, auth_headers, auth_headers_b):
+    await _create_alert(async_client, auth_headers)
+
+    response = await async_client.get("/api/v1/monitor/alerts", headers=auth_headers_b)
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total"] == 0
+    assert data["alerts"] == []

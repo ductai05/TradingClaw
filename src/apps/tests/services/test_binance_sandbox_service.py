@@ -252,3 +252,20 @@ async def test_get_candles_handles_provider_unavailable():
         await service.get_candles(symbol="BTCUSDT", interval="1h", limit=20)
     assert "Binance Testnet unavailable" in str(exc_info.value)
 
+
+@pytest.mark.asyncio
+async def test_place_order_rejects_insufficient_base_asset_for_sell():
+    body = SandboxOrderRequest(
+        symbol="BTCUSDT",
+        side="SELL",
+        type="MARKET",
+        quantity="1.0",
+        client_order_id="poor-sell-1",
+    )
+    class LowBaseBalanceClient(FakeBinanceSandboxClient):
+        async def get_account_balances(self) -> list[dict[str, str]]:
+            return [{"asset": "BTC", "free": "0.0001", "locked": "0"}]
+            
+    with pytest.raises(SandboxInsufficientFunds):
+        await _service(LowBaseBalanceClient()).place_order(USER_A_ID, body)
+

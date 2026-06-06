@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 _RETIRED_PROVIDER = "vn" + "direct"
-MIGRATION = Path(f"src/db/004_{_RETIRED_PROVIDER}_purge_and_llm_token_logs.sql")
+MIGRATION = Path(f"src/db/004_{_RETIRED_PROVIDER}_purge.sql")
 
 
 def test_migration_prunes_retired_provider_rows_before_constraints():
@@ -32,17 +32,3 @@ def test_migration_tightens_exchange_constraints():
     assert "check (exchange in ('binance', 'binance_testnet'))" in sql
 
 
-def test_migration_creates_llm_token_logs_table():
-    sql = MIGRATION.read_text(encoding="utf-8")
-    assert "create table if not exists public.llm_token_logs" in sql
-    for column in (
-        "id uuid primary key",
-        "user_id uuid",
-        "model_name text not null",
-        "prompt_tokens integer not null",
-        "completion_tokens integer not null",
-        "total_tokens integer not null",
-        "cost numeric(18, 10) not null",
-        "timestamp timestamptz not null",
-    ):
-        assert column in sql

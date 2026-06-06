@@ -135,16 +135,33 @@ LLM token/cost tracking is future/planned context for later phases. Phase 3A doe
 
 ## Unit Test References
 
-- `src/apps/tests/services/test_profiles.py`
-- `src/apps/tests/services/test_credentials.py`
-- `src/apps/tests/services/test_market_data_service.py`
-- `src/apps/tests/api/test_market_data_routes.py`
-- `src/apps/tests/services/test_websocket_manager.py`
-- `src/apps/tests/services/test_bot_engine.py`
-- `src/apps/tests/services/test_simulation_store.py`
-- `src/apps/tests/api/test_bot_routes.py`
-- `src/apps/tests/api/test_monitor_routes.py`
-- `src/apps/tests/api/test_tutor_routes.py`
+- src/apps/tests/services/test_profile_service.py
+- src/apps/tests/services/test_credential_service.py
+- src/apps/tests/services/test_market_data_service.py
+- src/apps/tests/api/test_market_data_routes.py
+- src/apps/tests/services/test_websocket_manager.py
+- src/apps/tests/services/test_bot_engine.py
+- src/apps/tests/services/test_simulation_store.py
+- src/apps/tests/api/test_bot_routes.py
+- src/apps/tests/api/test_monitor_routes.py
+- src/apps/tests/api/test_tutor_routes.py
+- src/apps/tests/services/test_binance_sandbox_service.py
+- src/apps/tests/services/test_bot_tick_evaluator.py
+- src/apps/tests/services/test_bot_sandbox_execution.py
+- src/apps/tests/services/test_agent_result_service.py
+- src/apps/tests/services/test_monitor_service.py
+- src/apps/tests/services/test_tutor_service.py
+- src/apps/tests/api/test_binance_sandbox_routes.py
+- src/apps/tests/api/test_binance_sandbox_openapi.py
+- src/apps/tests/api/test_health_routes.py
+- src/apps/tests/api/test_auth_routes.py
+- src/apps/tests/external/test_binance_client.py
+- src/apps/tests/external/test_binance_sandbox_client.py
+- src/apps/tests/external/test_binance_ws.py
+- src/apps/tests/core/test_encryption.py
+- src/apps/tests/core/test_app_config.py
+- src/apps/tests/core/test_binance_sandbox_config.py
+- src/apps/tests/security/test_secret_hygiene.py
 
 Future smart-order persistence, order execution, and provider-cost tests are not Phase 3A tests.
 

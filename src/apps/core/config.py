@@ -55,10 +55,6 @@ class Settings(BaseSettings):
     WS_RECONNECT_DELAY: int = 5     # seconds before reconnect attempt
     WS_POLLING_FALLBACK_TIMEOUT: int = 30  # seconds before switching to polling
 
-    # LLM usage logging
-    LLM_USAGE_LOGGING_ENABLED: bool = True
-    LLM_DEFAULT_INPUT_COST_PER_1M: str = "0"
-    LLM_DEFAULT_OUTPUT_COST_PER_1M: str = "0"
 
     # ── Helpers ──────────────────────────────────────────────────────
     @property

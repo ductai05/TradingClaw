@@ -22,7 +22,6 @@ from src.apps.api.routes.ws_market import router as ws_market_router
 from src.apps.core.config import get_settings
 from src.apps.external.binance_client import BinanceClient
 from src.apps.external.registry import ConnectorRegistry
-from src.apps.middleware.llm_usage_logging import LLMUsageLoggingMiddleware
 from src.apps.services.binance_sandbox_service import BinanceSandboxService
 from src.apps.services.bot_tick_evaluator import BotTickEvaluator
 from src.apps.services.market_data_service import MarketDataService
@@ -95,7 +94,6 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
-    application.add_middleware(LLMUsageLoggingMiddleware)
 
     application.include_router(health_router)
     application.include_router(profiles_router, prefix=settings.API_PREFIX)

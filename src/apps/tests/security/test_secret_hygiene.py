@@ -24,7 +24,7 @@ SECRET_PATTERN = re.compile(
 
 NEGATIVE_TEST_ALLOWLIST = {
     Path("src/apps/tests/api/test_market_data_routes.py"),
-    Path("src/apps/tests/services/test_credentials.py"),
+    Path("src/apps/tests/services/test_credential_service.py"),
     Path("src/apps/tests/security/test_secret_hygiene.py"),
 }
 

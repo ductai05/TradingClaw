@@ -42,5 +42,5 @@ change the user-facing response.
 
 ## Tests
 
-- `src/apps/tests/services/test_llm_usage_logging.py`
+- Future/planned LLM tests (no LLM in Phase 3A)
 - `src/apps/tests/db/test_provider_purge_migration.py`

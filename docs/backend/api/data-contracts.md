@@ -71,7 +71,7 @@ class AlertListResponse(BaseModel):
     limit: int
 ```
 
-The required component keys are `bot_engine`, `websocket_manager`, `market_data_service`, and `backend`.
+The required component keys are 'bot_engine', 'bot_tick_evaluator', 'websocket_manager', 'market_data_service', and 'backend'.
 
 ### Tutor Agent API
 

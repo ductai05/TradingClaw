@@ -238,6 +238,16 @@ def create_test_jwt(
     return jwt.encode(payload, secret, algorithm="HS256")
 
 
+class FakeWebSocketManager:
+    """In-memory WebSocket manager fake."""
+    
+    async def subscribe(self, websocket, symbols: list[str] | str):
+        pass
+
+    async def unsubscribe(self, websocket, symbols: list[str] | str):
+        pass
+
+
 # ── App Fixture ──────────────────────────────────────────────────────
 def _build_test_settings(**overrides) -> Settings:
     """Create a Settings object for testing."""
@@ -309,7 +319,7 @@ def test_app(
     monkeypatch.setattr(main_module, "get_settings", lambda: test_settings)
     app = main_module.create_app()
     app.state.simulation_store = simulation_store
-    app.state.ws_manager = object()
+    app.state.ws_manager = FakeWebSocketManager()
     app.state.binance_sandbox_service = BinanceSandboxService(
         settings=test_settings,
         credential_service=CredentialService(fake_credential_repo, test_settings),

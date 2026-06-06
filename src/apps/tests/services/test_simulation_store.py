@@ -236,3 +236,26 @@ def test_zero_price_rejected():
             price="0",
             timestamp=datetime.now(timezone.utc),
         )
+
+
+def test_oco_process_tick_terminal_state_ignored():
+    store = SimulationStore()
+    sim = store.create(USER_A_ID, _oco_create())
+    store.process_tick(USER_A_ID, sim.simulation_id, _tick("55100.00"))
+
+    result = store.process_tick(USER_A_ID, sim.simulation_id, _tick("47000.00", seconds=1))
+
+    assert result.status == SimulationStatus.TRIGGERED
+    assert result.tick_processed is False
+    assert result.alert is None
+    assert len(store.get(USER_A_ID, sim.simulation_id).alerts) == 1
+
+
+def test_process_tick_mismatched_symbol_is_ignored():
+    store = SimulationStore()
+    sim = store.create(USER_A_ID, _trailing_create("BTCUSDT"))
+
+    result = store.process_tick(USER_A_ID, sim.simulation_id, _tick("55000.00", symbol="ETHUSDT"))
+
+    assert result.tick_processed is False
+    assert store.get(USER_A_ID, sim.simulation_id).runtime_state.peak_price == "50000.00"

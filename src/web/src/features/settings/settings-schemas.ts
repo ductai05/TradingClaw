@@ -7,7 +7,13 @@ import type {
 
 export const profileFormSchema = z.object({
   fullName: z.string().trim().min(2, "Full name is required."),
-  avatarUrl: z.string().trim().url("Avatar must be a valid URL.").or(z.literal("")),
+  avatarUrl: z
+    .string()
+    .trim()
+    .refine(
+      (val) => val === "" || val.startsWith("data:image/") || z.string().url().safeParse(val).success,
+      "Avatar must be a valid URL or image upload.",
+    ),
   riskLevel: z.enum(["low", "medium", "high"]),
 })
 

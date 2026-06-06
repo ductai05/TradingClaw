@@ -111,20 +111,22 @@
 
 ### Tests for User Story 3
 
-- [ ] T044 [P] [US3] Add Bots "+ Create Bot" modal tests in `src/web/src/features/bots/bots-page.test.tsx`
-- [ ] T045 [P] [US3] Add wizard-in-dialog focus tests in `src/web/src/features/bots/components/bot-creation-wizard.test.tsx`
-- [ ] T046 [P] [US3] Add Journal new-entry modal tests in `src/web/src/features/journal/journal-page.test.tsx`
-- [ ] T047 [P] [US3] Add Journal form validation tests in `src/web/src/features/journal/components/journal-entry-form.test.tsx`
+**Phase C approved subset**: T044, T045, T046, T047, T048, T049, T050, T051, T052, T053, and T054 are approved for Bots and Journal creation modals only. No Market, Dashboard, ML, Provider, Auth, backend route, or database schema work is approved in Phase C.
+
+- [x] T044 [P] [US3] Add Bots "+ Create Bot" modal tests in `src/web/src/features/bots/bots-page.test.tsx`
+- [x] T045 [P] [US3] Add wizard-in-dialog focus tests in `src/web/src/features/bots/components/bot-creation-wizard.test.tsx`
+- [x] T046 [P] [US3] Add Journal new-entry modal tests in `src/web/src/features/journal/journal-page.test.tsx`
+- [x] T047 [P] [US3] Add Journal form validation tests in `src/web/src/features/journal/components/journal-entry-form.test.tsx`
 
 ### Implementation for User Story 3
 
-- [ ] T048 [US3] Add top-right "+ Create Bot" button in `src/web/src/features/bots/index.tsx`
-- [ ] T049 [US3] Wrap existing bot wizard in Dialog in `src/web/src/features/bots/components/bot-creation-wizard.tsx`
-- [ ] T050 [US3] Preserve bot creation result and retry behavior in `src/web/src/features/bots/components/bot-create-result.tsx`
-- [ ] T051 [US3] Open Journal entry form in Dialog in `src/web/src/features/journal/index.tsx`
-- [ ] T052 [US3] Adjust Journal form layout for modal constraints in `src/web/src/features/journal/components/journal-entry-form.tsx`
-- [ ] T053 [US3] Preserve localStorage fallback in `src/web/src/features/journal/journal-storage.ts`
-- [ ] T054 [US3] Run browser QA for `/bots` and `/journal` at 375px, 768px, 1024px, and 1440px
+- [x] T048 [US3] Add top-right "+ Create Bot" button in `src/web/src/features/bots/index.tsx`
+- [x] T049 [US3] Wrap existing bot wizard in Dialog in `src/web/src/features/bots/components/bot-creation-wizard.tsx`
+- [x] T050 [US3] Preserve bot creation result and retry behavior in `src/web/src/features/bots/components/bot-create-result.tsx`
+- [x] T051 [US3] Open Journal entry form in Dialog in `src/web/src/features/journal/index.tsx`
+- [x] T052 [US3] Adjust Journal form layout for modal constraints in `src/web/src/features/journal/components/journal-entry-form.tsx`
+- [x] T053 [US3] Preserve localStorage fallback in `src/web/src/features/journal/journal-storage.ts`
+- [x] T054 [US3] Run browser QA for `/bots` and `/journal` at 375px, 768px, 1024px, and 1440px
 
 **Checkpoint**: Phase C can ship without backend contract changes.
 

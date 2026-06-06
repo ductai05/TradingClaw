@@ -97,13 +97,13 @@ describe("Dashboard page", () => {
     renderDashboard()
 
     await waitFor(() => {
-      expect(screen.getByText("Bot status unavailable")).toBeDefined()
+      expect(screen.getByText("Portfolio value unavailable")).toBeDefined()
       expect(screen.getAllByText("BTCUSDT").length).toBeGreaterThan(0)
       expect(screen.getByText("stop loss triggered at 68420")).toBeDefined()
     })
   })
 
-  it("keeps bot status usable when monitor alerts fail", async () => {
+  it("keeps portfolio value usable when monitor alerts fail", async () => {
     installApiMock((config) => {
       if (config.url === API_ENDPOINTS.monitorAlerts) {
         throw new NormalizedApiError({
@@ -124,8 +124,7 @@ describe("Dashboard page", () => {
     renderDashboard()
 
     await waitFor(() => {
-      expect(screen.getByText("Running")).toBeDefined()
-      expect(screen.getByText("2")).toBeDefined()
+      expect(screen.getByText("Portfolio Value")).toBeDefined()
       expect(screen.getByText("Dashboard alerts require authentication")).toBeDefined()
     })
   })

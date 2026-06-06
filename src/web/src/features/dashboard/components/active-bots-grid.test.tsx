@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { MemoryRouter } from "react-router-dom"
 
 import { NormalizedApiError } from "@/lib/api-errors"
 import { ActiveBotsGrid } from "./active-bots-grid"
@@ -12,14 +13,16 @@ describe("ActiveBotsGrid", () => {
 
   it("renders running, triggered, stopped, and unavailable counts", () => {
     render(
-      <ActiveBotsGrid
-        statuses={[
-          { status: "running", label: "Running", count: 2 },
-          { status: "triggered", label: "Triggered", count: 1 },
-          { status: "stopped", label: "Stopped", count: 3 },
-          { status: "unavailable", label: "Unavailable", count: 1 },
-        ]}
-      />,
+      <MemoryRouter>
+        <ActiveBotsGrid
+          statuses={[
+            { status: "running", label: "Running", count: 2 },
+            { status: "triggered", label: "Triggered", count: 1 },
+            { status: "stopped", label: "Stopped", count: 3 },
+            { status: "unavailable", label: "Unavailable", count: 1 },
+          ]}
+        />
+      </MemoryRouter>,
     )
 
     expect(screen.getByText("Running")).toBeDefined()
@@ -32,24 +35,34 @@ describe("ActiveBotsGrid", () => {
   it("renders skeletons, empty state, and retryable network state", async () => {
     const user = userEvent.setup()
     const onRetry = vi.fn()
-    const { container, rerender } = render(<ActiveBotsGrid loading />)
+    const { container, rerender } = render(
+      <MemoryRouter>
+        <ActiveBotsGrid loading />
+      </MemoryRouter>,
+    )
 
     expect(container.querySelector('[data-slot="skeleton"]')).not.toBeNull()
 
-    rerender(<ActiveBotsGrid statuses={[]} />)
+    rerender(
+      <MemoryRouter>
+        <ActiveBotsGrid statuses={[]} />
+      </MemoryRouter>,
+    )
     expect(screen.getByText("No bot status reported")).toBeDefined()
 
     rerender(
-      <ActiveBotsGrid
-        error={
-          new NormalizedApiError({
-            code: "network_error",
-            message: "Backend unreachable.",
-            retryable: true,
-          })
-        }
-        onRetry={onRetry}
-      />,
+      <MemoryRouter>
+        <ActiveBotsGrid
+          error={
+            new NormalizedApiError({
+              code: "network_error",
+              message: "Backend unreachable.",
+              retryable: true,
+            })
+          }
+          onRetry={onRetry}
+        />
+      </MemoryRouter>,
     )
     await user.click(screen.getByRole("button", { name: /retry/i }))
     expect(onRetry).toHaveBeenCalledTimes(1)

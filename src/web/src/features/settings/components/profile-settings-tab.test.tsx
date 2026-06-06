@@ -58,6 +58,9 @@ describe("ProfileSettingsTab", () => {
 
     const client = renderTab()
 
+    const editBtn = await screen.findByLabelText(/edit name/i)
+    await user.click(editBtn)
+
     const fullName = await screen.findByLabelText(/full name/i)
     expect((fullName as HTMLInputElement).value).toBe("Cached Trader")
 

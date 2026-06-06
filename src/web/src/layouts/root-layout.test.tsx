@@ -31,6 +31,14 @@ vi.mock("@/features/profile/use-profile", () => ({
   useProfile: profileMock,
 }))
 
+vi.mock("@/features/dashboard/hooks/use-dashboard-data", () => ({
+  useMonitorStatus: () => ({
+    data: { running: 2, triggered: 1, stopped: 3, total: 6 },
+    isPending: false,
+    isError: false,
+  }),
+}))
+
 vi.mock("@/components/shared/toast-events", () => ({
   notifySignOut: vi.fn(),
 }))

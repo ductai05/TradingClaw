@@ -14,7 +14,6 @@ import { isApiError } from '@/lib/api-errors'
 import { useProcessBotTick, useStopBotSimulation } from '../hooks/use-bots'
 import { simulationEventsFromAlerts } from '../bot-wizard'
 import type { PriceLevel } from '../types'
-import { BotPerformanceSummary } from './bot-performance-summary'
 import { BotPriceLevels } from './bot-price-levels'
 import { SimulationHistoryTimeline } from './simulation-history-timeline'
 
@@ -88,23 +87,7 @@ export function BotDetailDrawer({ bot, onClose }: BotDetailDrawerProps) {
               <Row label="Last tick">
                 {bot.lastTickAt ? new Date(bot.lastTickAt).toLocaleString() : 'No ticks'}
               </Row>
-              <Row label="Created">{new Date(bot.createdAt).toLocaleDateString()}</Row>
-
-              <div className="rounded-lg border border-border bg-muted/30 p-3">
-                <p className="mb-2 text-xs font-medium uppercase text-muted-foreground">Config</p>
-                <pre className="whitespace-pre-wrap text-xs text-muted-foreground">
-                  {JSON.stringify(bot.simulation.config, null, 2)}
-                </pre>
-              </div>
-
               <BotPriceLevels levels={priceLevelsFromBot(bot)} />
-              <BotPerformanceSummary
-                performance={{
-                  alertCount: bot.alertCount,
-                  lastTickAt: bot.lastTickAt,
-                  status: bot.status,
-                }}
-              />
               <SimulationHistoryTimeline
                 events={simulationEventsFromAlerts(bot.simulation.alerts)}
               />

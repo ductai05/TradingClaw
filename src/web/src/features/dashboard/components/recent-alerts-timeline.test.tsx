@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { MemoryRouter } from "react-router-dom"
 
 import { NormalizedApiError } from "@/lib/api-errors"
 import { RecentAlertsTimeline } from "./recent-alerts-timeline"
@@ -19,26 +20,28 @@ describe("RecentAlertsTimeline", () => {
 
   it("renders alert severity labels", () => {
     render(
-      <RecentAlertsTimeline
-        alerts={[
-          {
-            id: "alert-1",
-            symbol: "BTCUSDT",
-            alertType: "stop loss triggered",
-            severity: "high",
-            price: 68420,
-            createdAt: "2026-06-02T00:00:00.000Z",
-          },
-          {
-            id: "alert-2",
-            symbol: "ETHUSDT",
-            alertType: "take profit triggered",
-            severity: "medium",
-            price: 3810,
-            createdAt: "2026-06-02T00:00:00.000Z",
-          },
-        ]}
-      />,
+      <MemoryRouter>
+        <RecentAlertsTimeline
+          alerts={[
+            {
+              id: "alert-1",
+              symbol: "BTCUSDT",
+              alertType: "stop loss triggered",
+              severity: "high",
+              price: 68420,
+              createdAt: "2026-06-02T00:00:00.000Z",
+            },
+            {
+              id: "alert-2",
+              symbol: "ETHUSDT",
+              alertType: "take profit triggered",
+              severity: "medium",
+              price: 3810,
+              createdAt: "2026-06-02T00:00:00.000Z",
+            },
+          ]}
+        />
+      </MemoryRouter>,
     )
 
     expect(screen.getByText("high")).toBeDefined()
@@ -46,7 +49,11 @@ describe("RecentAlertsTimeline", () => {
   })
 
   it("renders empty state when no alerts exist", () => {
-    render(<RecentAlertsTimeline alerts={[]} />)
+    render(
+      <MemoryRouter>
+        <RecentAlertsTimeline alerts={[]} />
+      </MemoryRouter>,
+    )
 
     expect(screen.getByText("No alerts received.")).toBeDefined()
   })
@@ -55,16 +62,18 @@ describe("RecentAlertsTimeline", () => {
     const user = userEvent.setup()
     const onRetry = vi.fn()
     render(
-      <RecentAlertsTimeline
-        error={
-          new NormalizedApiError({
-            code: "network_error",
-            message: "Backend unreachable.",
-            retryable: true,
-          })
-        }
-        onRetry={onRetry}
-      />,
+      <MemoryRouter>
+        <RecentAlertsTimeline
+          error={
+            new NormalizedApiError({
+              code: "network_error",
+              message: "Backend unreachable.",
+              retryable: true,
+            })
+          }
+          onRetry={onRetry}
+        />
+      </MemoryRouter>,
     )
 
     await user.click(screen.getByRole("button", { name: /retry/i }))
@@ -81,13 +90,23 @@ describe("RecentAlertsTimeline", () => {
       severity: "high" as const,
       symbol: "BTCUSDT",
     }
-    const { rerender } = render(<RecentAlertsTimeline alerts={[alert]} />)
+    const { rerender } = render(
+      <MemoryRouter>
+        <RecentAlertsTimeline alerts={[alert]} />
+      </MemoryRouter>,
+    )
 
-    rerender(<RecentAlertsTimeline alerts={[alert]} />)
     rerender(
-      <RecentAlertsTimeline
-        alerts={[{ ...alert, id: "alert-2", alertType: "risk threshold breached" }]}
-      />,
+      <MemoryRouter>
+        <RecentAlertsTimeline alerts={[alert]} />
+      </MemoryRouter>,
+    )
+    rerender(
+      <MemoryRouter>
+        <RecentAlertsTimeline
+          alerts={[{ ...alert, id: "alert-2", alertType: "risk threshold breached" }]}
+        />
+      </MemoryRouter>,
     )
 
     expect(notifyDashboardAlertMock).toHaveBeenCalledTimes(2)

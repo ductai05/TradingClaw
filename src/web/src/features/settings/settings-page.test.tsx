@@ -180,8 +180,8 @@ describe("SettingsPage states", () => {
     expect(within(navigation).getByRole("button", { name: /notifications/i })).toBeDefined()
     expect(within(navigation).getByRole("button", { name: /appearance/i })).toBeDefined()
 
-    expect(await screen.findByText("Identity")).toBeDefined()
-    expect(screen.getByText("Risk posture")).toBeDefined()
+    expect(await screen.findByLabelText(/edit name/i)).toBeDefined()
+    expect(screen.getByText("Risk level")).toBeDefined()
 
     await user.click(within(navigation).getByRole("button", { name: /api credentials/i }))
     expect(await screen.findByText("Credential storage")).toBeDefined()
@@ -216,7 +216,7 @@ describe("SettingsPage states", () => {
 
     renderSettings("/settings")
 
-    await screen.findByText("Identity")
+    await screen.findByLabelText("Current password")
     await user.type(screen.getByLabelText("Current password"), "OldPass1!")
     await user.type(screen.getByLabelText("New password"), "Trading2!")
     await user.type(screen.getByLabelText("Confirm new password"), "Trading3!")

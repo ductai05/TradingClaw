@@ -48,3 +48,21 @@ Required backend contract before enabling provider persistence or connection tes
 - Audit logging that records sanitized provider state changes without prompt text, completion text, raw API keys, auth tokens, reset links, or provider response bodies.
 
 Security note: Phase B2 does not call third-party provider endpoints from the browser and does not store provider API keys in `localStorage`, `sessionStorage`, source code, docs, screenshots, or test fixtures.
+
+## Phase C Journal Creation Contract
+
+Status: gap confirmed with approved frontend fallback.
+
+The active frontend supports journal creation through the explicit browser-safe `tradingclaw-journal-entries` localStorage fallback. Active backend API contracts do not include a journal creation endpoint, and backend documentation classifies `trade_journals`, `user_psychology_logs`, and `tutor_reports` as future tutor/coaching scope rather than active persistence.
+
+Phase C therefore keeps journal creation local-only, opens the existing form in a modal, and does not remove the fallback or introduce ad hoc HTTP clients.
+
+Required backend contract before replacing the fallback:
+
+- Authenticated `GET /api/v1/journal/entries` endpoint returning only the current user's entries.
+- Authenticated `POST /api/v1/journal/entries` endpoint accepting date, symbol, trade type, prices, PnL, emotion, outcome, notes, tags, and attachments metadata.
+- Authenticated `PATCH /api/v1/journal/entries/{id}` and `DELETE /api/v1/journal/entries/{id}` endpoints with ownership enforcement.
+- Storage contract for attachments, if enabled, including file size, MIME allowlist, signed URL behavior, and retention.
+- Sanitized tutor/coaching integration that never persists provider secrets, prompt payloads, auth tokens, or exchange credentials in journal records.
+
+Security note: Phase C does not store secrets in journal localStorage. The fallback is limited to user-entered journal content and existing browser-safe UI data.

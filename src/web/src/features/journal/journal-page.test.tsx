@@ -15,6 +15,7 @@ describe("Journal page", () => {
     render(<Journal />)
 
     await user.click(screen.getByRole("button", { name: "New Entry" }))
+    expect(screen.getByRole("dialog", { name: /new journal entry/i })).toBeDefined()
     await user.clear(screen.getByLabelText("Date"))
     await user.type(screen.getByLabelText("Date"), "2026-06-03")
     await user.type(screen.getByLabelText("Symbol"), "BTCUSDT")
@@ -26,6 +27,7 @@ describe("Journal page", () => {
     await user.type(screen.getByLabelText("Tags"), "breakout, plan")
     await user.click(screen.getByRole("button", { name: "Save Entry" }))
 
+    expect(screen.queryByRole("dialog", { name: /new journal entry/i })).toBeNull()
     expect(screen.getByText("BTCUSDT trade")).toBeDefined()
     expect(screen.getAllByText("2026-06-03").length).toBeGreaterThan(0)
     expect(screen.getByText("Tutor Feedback")).toBeDefined()
@@ -37,5 +39,25 @@ describe("Journal page", () => {
     await user.clear(screen.getByLabelText("Search journal"))
     await user.type(screen.getByLabelText("Search journal"), "eth")
     expect(screen.getByText("No journal entries match your filters")).toBeDefined()
+  })
+
+  it("keeps validation and escape close inside the new-entry modal", async () => {
+    const user = userEvent.setup()
+    render(<Journal />)
+
+    await user.click(screen.getByRole("button", { name: "New Entry" }))
+    expect(screen.getByRole("dialog", { name: /new journal entry/i })).toBeDefined()
+
+    await user.clear(screen.getByLabelText("Date"))
+    await user.click(screen.getByRole("button", { name: "Save Entry" }))
+
+    expect(screen.getByText("Date is required.")).toBeDefined()
+    expect(screen.getByText("Symbol is required.")).toBeDefined()
+    expect(screen.getByText("Notes are required.")).toBeDefined()
+    expect(screen.getByRole("dialog", { name: /new journal entry/i })).toBeDefined()
+
+    await user.keyboard("{Escape}")
+
+    expect(screen.queryByRole("dialog", { name: /new journal entry/i })).toBeNull()
   })
 })

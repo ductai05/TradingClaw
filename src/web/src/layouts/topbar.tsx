@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { FileText, Settings, Shield, Upload, Clock } from "lucide-react"
+import { FileText, Settings, Shield, Upload, Clock, Bot, Sun } from "lucide-react"
 import { Link } from "react-router-dom"
 
 import { LogoutControl } from '@/components/shared/logout-control'
@@ -15,6 +15,7 @@ import { AVATAR_UPLOAD_CONTRACT, createProfileSummary } from "@/features/profile
 import { useProfile } from "@/features/profile/use-profile"
 import { useAuth } from "@/hooks/use-auth"
 import { useBackendStatus } from "@/hooks/use-backend-status"
+import { useMonitorStatus } from "@/features/dashboard/hooks/use-dashboard-data"
 import type { BackendConnectionStatus } from "@/lib/backend-health"
 import { cn } from "@/lib/utils"
 import logoImg from "@/assets/logo.svg"
@@ -43,6 +44,12 @@ export function Topbar() {
     : profileQuery.isError
       ? "Profile unavailable"
       : profileSummary.profileStateLabel
+
+  const monitorStatusQuery = useMonitorStatus()
+  const runningCount = monitorStatusQuery.data?.byStatus?.running ?? 0
+  const triggeredCount = monitorStatusQuery.data?.byStatus?.triggered ?? 0
+  const stoppedCount = monitorStatusQuery.data?.byStatus?.stopped ?? 0
+  const hasBotsData = !monitorStatusQuery.isLoading && !monitorStatusQuery.isError && monitorStatusQuery.data
 
   const [localTime, setLocalTime] = useState("")
 
@@ -106,7 +113,30 @@ export function Topbar() {
 
       {/* Right Controls Container */}
       <div className="flex h-full items-center gap-2 sm:gap-3 px-4 md:px-6">
-        <ThemeToggle />
+        {isAuthenticated && hasBotsData && (
+          <Link
+            to="/bots"
+            className="hidden sm:inline-flex items-center gap-2 rounded-full border border-border/80 bg-background/60 px-3 py-1 text-xs text-muted-foreground shadow-sm transition-all hover:bg-muted/70 hover:border-primary/30 group"
+            title="Bots status summary"
+          >
+            <Bot className="size-3.5 text-primary group-hover:animate-pulse" />
+            <span className="font-semibold text-foreground">Bots:</span>
+            <span className="flex items-center gap-1.5">
+              <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="font-mono text-emerald-600 dark:text-emerald-400 font-semibold">{runningCount}</span>
+            </span>
+            <span className="text-border">|</span>
+            <span className="flex items-center gap-1.5">
+              <span className="size-1.5 rounded-full bg-amber-500" />
+              <span className="font-mono text-amber-600 dark:text-amber-400 font-semibold">{triggeredCount}</span>
+            </span>
+            <span className="text-border">|</span>
+            <span className="flex items-center gap-1.5">
+              <span className="size-1.5 rounded-full bg-slate-500 dark:bg-slate-400" />
+              <span className="font-mono text-slate-600 dark:text-slate-300 font-semibold">{stoppedCount}</span>
+            </span>
+          </Link>
+        )}
         <span
           aria-label={`${backendStatus.label}. ${backendStatus.description}`}
           aria-live="polite"
@@ -201,6 +231,14 @@ export function Topbar() {
                   </span>
                 </span>
               </button>
+
+              <div className="flex items-center justify-between rounded-md px-2 py-1.5 text-sm text-foreground">
+                <span className="flex items-center gap-2">
+                  <Sun className="size-4 text-muted-foreground" aria-hidden="true" />
+                  <span>Theme</span>
+                </span>
+                <ThemeToggle />
+              </div>
             </div>
 
             <DropdownMenuSeparator />

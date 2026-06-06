@@ -190,6 +190,38 @@ describe("profile-api", () => {
     })
   })
 
+  it("creates profile summaries safely when userState is an object or dictionary", () => {
+    expect(
+      createProfileSummary(
+        {
+          avatarUrl: "",
+          email: "profile@example.com",
+          fullName: "Profile Name",
+          riskLevel: "low",
+          userState: { status: "suspended" } as unknown as string,
+        },
+        null,
+      ),
+    ).toMatchObject({
+      profileStateLabel: "Profile suspended",
+    })
+
+    expect(
+      createProfileSummary(
+        {
+          avatarUrl: "",
+          email: "profile@example.com",
+          fullName: "Profile Name",
+          riskLevel: "low",
+          userState: {} as unknown as string,
+        },
+        null,
+      ),
+    ).toMatchObject({
+      profileStateLabel: "Profile available",
+    })
+  })
+
   it("does not use the frontend /profile route as the current-user API contract", () => {
     expect(API_ENDPOINTS.profile).not.toBe("/profile")
   })

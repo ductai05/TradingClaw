@@ -82,7 +82,7 @@ describe("Topbar Phase B1 shell UX", () => {
 
     expect(screen.queryByPlaceholderText(/search symbol/i)).toBeNull()
     expect(screen.getByText("Backend connected")).toBeTruthy()
-    expect(screen.getByText(/health endpoint responded in 84 ms/i)).toBeTruthy()
+    expect(screen.getByRole("status").getAttribute("title")).toBe("Health endpoint responded in 84 ms.")
   })
 
   it.each([
@@ -100,7 +100,7 @@ describe("Topbar Phase B1 shell UX", () => {
     renderTopbar()
 
     expect(screen.getByText(label)).toBeTruthy()
-    expect(screen.getByText(new RegExp(description, "i"))).toBeTruthy()
+    expect(screen.getByRole("status").getAttribute("title")).toBe(description)
   })
 
   it("opens an accessible avatar dropdown with profile links and a safe upload gap", async () => {

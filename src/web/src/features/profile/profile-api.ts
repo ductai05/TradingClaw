@@ -126,9 +126,27 @@ function riskLabelFromLevel(level: RiskLevel) {
   return "Medium risk"
 }
 
-function profileStateLabelFromState(value: string | undefined) {
+function profileStateLabelFromState(value: unknown) {
   if (!value) return "Profile available"
-  const normalized = value.trim().toLowerCase()
+  let stateStr = ""
+  if (typeof value === "string") {
+    stateStr = value
+  } else if (typeof value === "object" && value !== null) {
+    const dict = value as Record<string, unknown>
+    if (typeof dict.status === "string") {
+      stateStr = dict.status
+    } else if (typeof dict.state === "string") {
+      stateStr = dict.state
+    } else if (typeof dict.value === "string") {
+      stateStr = dict.value
+    } else {
+      return "Profile available"
+    }
+  } else {
+    return "Profile available"
+  }
+
+  const normalized = stateStr.trim().toLowerCase()
   if (!normalized) return "Profile available"
   return `Profile ${normalized.replace(/[_-]+/g, " ")}`
 }

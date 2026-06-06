@@ -71,9 +71,6 @@ export function Topbar() {
           <span className={cn("font-medium", backendStatusText[backendStatus.status])}>
             {backendStatus.label}
           </span>
-          <span className="hidden max-w-48 truncate text-muted-foreground lg:inline">
-            {backendStatus.description}
-          </span>
         </span>
         <DropdownMenu>
           <DropdownMenuTrigger

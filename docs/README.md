@@ -235,7 +235,7 @@ docs/
 |-- api/               <- legacy endpoints, DTOs, LLM contract (see backend/)
 |-- architecture/      <- legacy overview, database-design, ml-models (see backend/)
 |-- design/            <- scenarios, wireframes
-|-- testing/           <- test plan when available
+|-- testing/           <- project-wide test plan, frontend testing, Bruno guide
 `-- management/        <- charter when available
 ```
 

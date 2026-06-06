@@ -123,12 +123,12 @@ When these topics appear in older design notes, treat them as future design only
 ## Unit Test References
 
 - Phase 1-2 regression tests: `src/apps/tests/`
-- Planned Phase 3A tests:
-  - `src/apps/tests/test_bot_engine.py`
-  - `src/apps/tests/test_simulation_store.py`
-  - `src/apps/tests/test_bot_routes.py`
-  - `src/apps/tests/test_monitor_routes.py`
-  - `src/apps/tests/test_tutor_routes.py`
+- Phase 3A tests:
+  - `src/apps/tests/services/test_bot_engine.py`
+  - `src/apps/tests/services/test_simulation_store.py`
+  - `src/apps/tests/api/test_bot_routes.py`
+  - `src/apps/tests/api/test_monitor_routes.py`
+  - `src/apps/tests/api/test_tutor_routes.py`
 
 ## Demo Procedure
 

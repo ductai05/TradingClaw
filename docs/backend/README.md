@@ -59,6 +59,9 @@ The consolidated audit of completed specs, Spec 004 verification, and future bac
 - **Acceptance Scenarios**: [`docs/design/scenarios.md`](../design/scenarios.md) (shared)
 - **Migration Log**: [migration-log.md](migration-log.md)
 - **Full-Stack API Integration Verification**: [`specs/009-fullstack-api-integration/quickstart.md`](../../specs/009-fullstack-api-integration/quickstart.md)
+- **Project-Wide Test Plan**: [`docs/testing/test-plan.md`](../testing/test-plan.md)
+- **Frontend Testing Strategy**: [`docs/testing/frontend-testing.md`](../testing/frontend-testing.md)
+- **Bruno API Collection Guide**: [`docs/testing/bruno-testing.md`](../testing/bruno-testing.md)
 
 ## Safety Notice
 

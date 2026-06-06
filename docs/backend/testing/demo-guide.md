@@ -1,5 +1,8 @@
 # Demo Guide — TradingClaw Backend
 
+> For the project-wide test plan, see [`docs/testing/test-plan.md`](../../testing/test-plan.md).
+> For the Bruno API collection guide, see [`docs/testing/bruno-testing.md`](../../testing/bruno-testing.md).
+
 ## Prerequisites
 
 1. Backend running locally: `uvicorn src.apps.main:app --reload`

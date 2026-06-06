@@ -203,16 +203,20 @@ Current fallback inventory from this audit:
 
 ### Recommended Next Implementation Phase
 
-Recommended next phase: database schema audit and persistence readiness review before any broad data integration.
+The database schema persistence audit is now captured in `docs/design/database-schema-persistence-audit.md`.
 
-This Phase G1 document covers backend/frontend API contracts only. The master Spec Kit task list still separates database schema audit work from this API audit. Before implementing Phase D, E, or F with real data, complete the database audit for portfolio, orders, credentials, bot persistence, journal persistence, alerts, market sentiment, and ML-derived records.
+Recommended exact next phase: Phase G2, database migration design and backend contract specification. That phase should approve migrations and service contracts for credential validation status, sandbox order history and fills, portfolio balances and snapshots, durable bot simulations, persistent notifications, and backend-mediated ML result records before broad real-data UI integration begins.
 
-After the database audit is complete, the first implementation work should be Phase D contract preparation before the visual Market redesign. It should add or approve backend contracts for:
+Phase D Market should not start broad real-data UI work until these Phase G2 items are approved:
 
-1. Market asset summaries with metadata, last price, change, and explicit funding availability.
-2. Read-only order book and recent trades.
+1. Market asset summaries with metadata, last price, change, trading rules, and explicit funding availability.
+2. Read-only order book and recent trades, or a documented on-demand and short-lived cache policy.
 3. Credential validation based on a real provider capability check, such as Binance Testnet balance retrieval.
-4. Sandbox order history or a clearly disabled order-log state.
+4. Sandbox order history, fills, and order status events, or a clearly disabled order-log state.
 5. Market stream ownership rules and, if needed, candle delta frames or frontend-side candle aggregation rules.
 
-If backend work is not approved next, the safe frontend-only alternative is to implement Phase D UI with explicit unavailable states for order book, recent trades, funding, order logs, and credential validation, while retaining existing OHLCV/ticker/balance/order contracts. That alternative should not remove mocks or claim real coverage for unsupported data.
+Phase E Dashboard should not claim fully real data until portfolio snapshot writers, bot persistence, persisted sandbox activity, and persistent alert or notification state are approved.
+
+Phase F ML should not start frontend integration until main-backend ML gateway routes and persistence for Kronos forecasts, FinBERT sentiment, and Isolation Forest anomaly records are approved. The frontend must not call ML service endpoints directly or handle ML API keys.
+
+If backend work is not approved next, the safe frontend-only alternative is to implement Phase D UI with explicit unavailable states for order book, recent trades, funding, order logs, and credential validation, while retaining existing OHLCV, ticker, balance, and sandbox order contracts. That alternative should not remove mocks or claim real coverage for unsupported data.

@@ -1,0 +1,238 @@
+# TradingClaw Database Schema Persistence Audit
+
+Status: audit complete
+Scope: database schema and persistence readiness only
+Date: 2026-06-06
+
+This audit checks whether the current schema and active backend persistence layer can support the next TradingClaw real-data phases:
+
+- Phase D: Market trading workspace
+- Phase E: Dashboard real data
+- Phase F: backend-mediated ML integration
+- Credential validation and status
+- Portfolio history
+- Sandbox order history
+- Bot persistence
+- Journal persistence
+- Alerts and notification state
+- ML-derived forecast, sentiment, and anomaly records
+
+No product code, backend route, frontend UI, database migration, live trading, or ML integration change was made for this audit.
+
+## Evidence Reviewed
+
+Project instructions and planning:
+
+- `AGENTS.md`
+- `src/web/AGENTS.md`
+- `specs/016-tradingclaw-ui-program/plan.md`
+- `specs/016-tradingclaw-ui-program/tasks.md`
+- `docs/design/backend-frontend-api-gap-audit.md`
+
+Database schema files:
+
+- `src/db/001_backend_tables.sql`
+- `src/db/002_v1_schema.sql`
+- `src/db/003_allow_binance_testnet_credentials.sql`
+- `src/db/004_vndirect_purge_and_llm_token_logs.sql`
+
+Backend docs and implementation areas:
+
+- `docs/backend/README.md`
+- `docs/backend/getting-started.md`
+- `docs/backend/architecture/overview.md`
+- `docs/backend/architecture/database-design.md`
+- `docs/backend/api/endpoints.md`
+- `docs/backend/services/auth-iam.md`
+- `docs/backend/services/binance-sandbox.md`
+- `docs/backend/services/bot-engine.md`
+- `docs/backend/deployment/environment-variables.md`
+- `docs/backend/deployment/ml-service-deployment.md`
+- `docs/backend/testing/testing-strategy.md`
+- `docs/backend/testing/demo-guide.md`
+- `src/apps/repositories/*`
+- `src/apps/services/*`
+- `src/apps/schemas/*`
+
+Frontend persistence fallback reviewed:
+
+- `src/web/src/features/journal/journal-storage.ts`
+- `src/web/src/features/journal/types.ts`
+
+## Executive Finding
+
+The database has a useful Phase 1 and Phase 2 foundation, especially for profiles, encrypted exchange credentials, user-owned balances, portfolio snapshots, public market assets, public signal records, and LLM token usage logs. However, several active backend services still use in-memory or on-demand data instead of durable persistence. That means the schema alone does not yet unblock broad real-data integration.
+
+The highest-impact readiness gaps are:
+
+- Credential validation state is not persisted.
+- Sandbox order history and fills are not persisted.
+- Bot definitions, simulation state, simulation history, and simulation alerts are in memory.
+- Journal entries are stored in browser `localStorage`.
+- Portfolio tables exist, but active portfolio repositories and snapshot writers are missing.
+- General notification or alert read/close state is missing.
+- ML deployment exists, but there is no backend-mediated ML result persistence model for Kronos, FinBERT, or Isolation Forest records.
+
+## Current Schema Support Summary
+
+| Area | Current schema support | Active service support | Readiness |
+| --- | --- | --- | --- |
+| User profiles | `user_profiles` with `user_id`, email, risk level, state JSON, timestamps, RLS | Active `ProfileRepository` | Ready for profile-backed UI |
+| Credentials | `exchange_credentials` stores encrypted keys and metadata with direct client access revoked | Active credential repository and encryption service | Partially ready. Missing status, validation, disabled, and checked timestamp fields |
+| Portfolio current balances | `balances` has user, exchange, asset, total, available, locked, unique key, RLS | No active portfolio repository found | Schema partial, service gap blocks dashboard real data |
+| Portfolio snapshots | `portfolio_snapshots` has user, exchange, payload, total value USD, timestamp, RLS | No active snapshot writer found | Schema partial, service gap blocks portfolio history |
+| Orders | `orders` exists with user, exchange, symbol, side, quantity, mode, status, metadata, timestamps, RLS | Sandbox order service keeps idempotency records in memory | Schema partial, service gap blocks order log and trade history |
+| Smart orders | `smart_orders` and `smart_order_events` exist | Current bot simulation uses in-memory store, not these tables | Not ready for bot persistence |
+| Market assets | `assets` exists with symbol metadata and authenticated read | Market service fetches on demand and does not populate assets | Partial support |
+| Market snapshots | `market_data_snapshots` exists for provider, asset, price, payload | No active market snapshot writer found | Partial support |
+| News and sentiment | `news_articles` and `market_sentiment` exist | No active FinBERT persistence service found | Partial support for public sentiment |
+| Signals | `signals` and `signal_explanations` exist | No active Kronos or anomaly persistence service found | Partial support for public signal explanation records |
+| LLM token logs | `llm_token_logs` exists and stores token counts and cost metadata only | Active middleware and repository | Ready for LLM usage accounting |
+| Journal | No durable journal table found | Frontend uses `localStorage` fallback | Not ready for multi-device persistence |
+| Alerts and notifications | `smart_order_events` and `system_logs` exist, but no user notification state table | Simulation alerts live in memory | Not ready for persistent notification state |
+| ML records | Public signal and sentiment tables exist, but no dedicated model run, forecast, anomaly, or per-user ML result tables | ML service deployment is documented, backend mediation not yet persisted | Not ready for Phase F |
+
+## Prioritized Persistence Gap Table
+
+| Feature | Current schema support | Missing table, field, index, or RLS | Backend service impact | Frontend impact | Risk | Recommended phase |
+| --- | --- | --- | --- | --- | --- | --- |
+| Credential validation status | `exchange_credentials` stores encrypted credentials and metadata. Direct anon and authenticated table access is revoked | Add status fields such as `connection_status`, `enabled`, `last_checked_at`, `last_error_code`, `last_error_at`, and optional validation event history. Add index on `(user_id, exchange_name, last_checked_at desc)` | Credential service must persist validation result after balance check or provider capability check | Settings can show Connected, Error, Disconnected, and checked timestamp without guessing | High. Current UI can only infer status from existence, which is unsafe | Phase G2 before Phase D |
+| Credential capability validation | No explicit capability table | Add credential capability or validation result metadata for balance, market data, sandbox order, stream support | Backend can explain why a credential is valid for one action but not another | Market order panel can disable unsupported actions safely | High. Prevents accidental assumptions about usable credentials | Phase G2 before Phase D |
+| Sandbox order history | `orders` exists but active sandbox execution does not write to it | Add or align fields for sandbox source, exchange order id, client order id, original quantity, executed quantity, cumulative quote quantity, credential id, submitted timestamp, and service-owned writes. Add indexes on `(user_id, created_at desc)`, `(user_id, status, created_at desc)`, and `(user_id, symbol, created_at desc)` | Binance sandbox service needs an order repository and must write results from Testnet responses | Market order log and dashboard recent activity can show durable order history | High. Current order log would disappear on restart | Phase G2 before Phase D |
+| Order fills and trade logs | Sandbox response schema has fills inline, but no fills table | Add `order_fills` or `trade_fills` with `order_id`, price, quantity, commission asset, commission amount, trade id, fill timestamp, and RLS through owner relationship | Sandbox service needs to persist fills atomically with order result | Market trade log can show fills and execution detail | High. Required for credible trade history | Phase G2 before Phase D |
+| Order status events | `smart_order_events` exists for smart orders, not generic sandbox orders | Add `order_status_events` or normalize an event table linked to `orders` | Backend can track submitted, accepted, filled, partially filled, rejected, cancelled, failed | UI can show progress and failure detail | Medium | Phase G2 before Phase D |
+| Portfolio current holdings | `balances` has normalized current holdings, ownership, and RLS | Confirm use as canonical table. Add service-level update semantics and optional `source_checked_at`. Existing check and unique key are useful | Balance fetch and credential validation can upsert holdings | Dashboard and order panel can show real balances | High. Dashboard real data blocked without active writer | Phase G2 before Phase E |
+| Portfolio value snapshots | `portfolio_snapshots` has `total_value_usd` and payload | Add `portfolio_snapshot_items` for asset-level values, quantities, quote currency, source price, and timestamp. Add indexes on `(user_id, created_at desc)` and `(user_id, exchange, created_at desc)` if absent | Backend monitor or balance service must write periodic snapshots | Dashboard portfolio value chart can use real historical points | High | Phase G2 before Phase E |
+| Bot definitions | `smart_orders` exists but does not match current bot simulation definitions | Add `bot_definitions` with user ownership, name, strategy, symbol, parameters, risk controls, mode fixed to simulation or sandbox unless explicitly enabled later, status, timestamps, and RLS | Bot service must save and load bot definitions | Bots page can survive refresh and restart | High. Current bots are not durable | Phase G2 before Phase E |
+| Bot simulation runs | Current simulation store is in memory | Add `bot_simulation_runs` with definition id, status, started, stopped, summary, execution intent, and result payload | Simulation service must persist run lifecycle | Dashboard bot status and Bots page can display historical runs | High | Phase G2 before Phase E |
+| Bot simulation events and alerts | `smart_order_events` exists but current simulation alerts are in memory | Add `bot_simulation_events` and optional `bot_simulation_alerts`, or use a generic notification table with source references | Monitor service can read durable alerts and recent events | Alerts and bot details can survive reload | Medium | Phase G2 before Phase E |
+| Journal persistence | No journal table. Frontend uses `localStorage` | Add `journal_entries` with user ownership, title, date, symbol, trade type, prices, PnL, emotion, outcome, notes, tags, timestamps, and RLS. Add tag GIN index if tags are JSON or text array | Backend needs journal CRUD routes and repository | Journal becomes multi-device and no longer depends on browser storage | Medium | Phase G2 or Phase H after Dashboard blockers |
+| Journal attachments metadata | No attachment table | Add `journal_attachments` with entry id, type, label, source id, metadata, created timestamp, ownership via entry | Backend can attach bot, alert, report, or signal references | Journal modal can safely attach context without storing unsafe blobs | Medium | Phase G2 or Phase H |
+| Persistent notifications | No general user notification table | Add `notifications` with user id, source type, source id, severity, title, message, status/read/closed state, dedupe key, created timestamp. Add indexes on `(user_id, status, created_at desc)` and unique dedupe where appropriate | Monitor, credential, bot, and ML services can emit durable user notifications | Toast close, close-all, and notification center can persist state | Medium | Phase G2 before Phase E |
+| Alerts by source | `smart_order_events` and `system_logs` are not enough for all user-facing alerts | Add source-specific references for credential, bot, market, ML, and system alerts | Backend can avoid mixing system logs with user alerts | UI can filter alerts by type and source | Medium | Phase E |
+| Market candle history cache | `market_data_snapshots` stores price payload snapshots, not OHLCV intervals | Optional `market_candles` table with provider, symbol, interval, open time, OHLCV values, source timestamp, and unique `(provider, symbol, interval, open_time)` | Market service can cache historical candles and reduce connector pressure | Chart can load consistent historical candles faster | Medium. Not required if fetched on demand | Phase D if backend load requires cache |
+| Order book and recent trades | No durable cache table | Prefer fetch on demand with short server cache first. If persisted, add short TTL tables and cleanup policy | Backend can avoid storing fast-changing data unless needed | Market UI should treat book and trades as volatile data | Low to medium | Phase D design decision |
+| Symbol metadata and trading rules | `assets` has basic metadata JSON | Add explicit precision, min quantity, min notional, step size, tick size, supported modes, and funding support if needed | Market service can validate order forms before submit | Order panel can prevent invalid sandbox orders | High for Phase D order form | Phase G2 before Phase D |
+| Funding rate | No explicit schema. Existing spot testnet focus does not require funding | Add only if futures support is intentionally planned. Otherwise surface "not supported" for spot symbols | Backend avoids implying unsupported futures data | Asset selector should not display fake funding for spot-only data | Medium | Phase D |
+| ML model runs | No dedicated model run table | Add `ml_model_runs` with model family, model name, model version, request hash, input summary, status, latency, created timestamp, and server-side metadata. Do not store API keys | Backend ML gateway can audit model calls without exposing secrets | UI can show freshness and model version | High for Phase F | Phase G2 before Phase F |
+| Kronos forecast records | `signals` can represent a generic signal, but not forecast horizon or forecast series clearly | Add `ml_forecasts` or extend signals with forecast horizon, forecast points, confidence bands, source candle window, model version, and expiry. Decide public vs user-owned RLS | Backend can persist forecasts from the ML service | Market and dashboard can show forecast freshness and provenance | High | Phase G2 before Phase F |
+| FinBERT sentiment records | `news_articles` and `market_sentiment` exist, but no active persistence service was found | Clarify whether sentiment is public market data or user-specific. Add ingestion/source indexes and privacy rules for raw text | Backend can mediate FinBERT calls and persist aggregate sentiment | UI can display sentiment without direct ML key exposure | High | Phase G2 before Phase F |
+| Isolation Forest anomaly records | No dedicated anomaly table | Add `ml_anomaly_events` with symbol, timeframe, anomaly score, threshold, source feature window, model version, severity, and timestamps. Decide public vs user-owned RLS | Backend can persist anomaly detection output | Market, alerts, and dashboard can show anomaly events | High | Phase G2 before Phase F |
+| Provider configuration secrets | LLM token logs exist, but no provider config persistence was audited here | If provider configs become server-side, store encrypted secrets only, return masked metadata, and keep keys out of browser storage | Backend owns provider test and invocation | Settings can avoid local secret persistence | Medium | Separate provider contract phase |
+| Audit logs | `audit_logs` exists with RLS and service-role write expectation | Add active repository or service writes for security-sensitive events | Backend can record credential validation, order attempts, and auth-sensitive changes | UI may not need direct access, but support/debug can use it | Medium | Phase G2 |
+
+## Phase D Market Blockers
+
+Phase D should not move into broad real-data implementation until these persistence and contract decisions are closed:
+
+1. Credential validation status needs durable fields or an event table. The Market order panel must not treat a saved credential as connected.
+2. Sandbox orders need durable persistence, including fills or trade logs. The current sandbox service keeps idempotency state in memory.
+3. Symbol trading rules need explicit support, including precision, min quantity, step size, tick size, and supported modes. This is needed for safe order form validation.
+4. Order logs need pagination and ownership-safe reads.
+5. Market candles can be fetched on demand, but the team should decide whether to add a candle cache before optimizing chart refresh behavior.
+6. Order book and recent trades should likely remain on-demand or short-lived server cache data unless there is a clear retention requirement.
+7. Funding rate should not be represented as real data unless futures support exists. For spot-only Binance Testnet scope, it should be marked unsupported or omitted.
+
+## Phase E Dashboard Blockers
+
+Phase E real dashboard data is blocked by the absence of active persistence services, not only by missing SQL:
+
+1. Portfolio current holdings need an active writer and reader backed by `balances`.
+2. Portfolio value history needs snapshot writers and a normalized item table if asset-level history is required.
+3. Bot status needs durable bot definitions and simulation run history. Current simulation state is in memory.
+4. Recent alerts need a persistent notification or alert table with read and close state.
+5. Recent sandbox activity needs persisted orders, fills, and status events.
+6. BTCUSDT market trend can use the existing market service on demand, but cached candles are optional depending on performance and rate limits.
+
+## Phase F ML Blockers
+
+Phase F should remain backend-mediated and must not expose ML service keys or provider secrets to the frontend.
+
+Blocking gaps:
+
+1. Main backend ML gateway routes and repositories need to mediate calls to Kronos, FinBERT, and Isolation Forest.
+2. ML model run metadata needs a durable table for model family, model version, status, latency, and provenance.
+3. Kronos forecast output needs a forecast-specific schema or an explicit mapping onto `signals` that preserves horizon, point series, confidence, and expiry.
+4. FinBERT sentiment can partially use `news_articles` and `market_sentiment`, but ingestion ownership, source retention, and raw text handling need policy decisions.
+5. Isolation Forest anomaly output needs an anomaly event table or a clearly documented signal subtype mapping.
+6. Public authenticated-read RLS on signal and sentiment tables is acceptable only for public market intelligence. User-specific ML outputs need user ownership policies.
+
+## Security And RLS Findings
+
+Positive baseline:
+
+- Most user-owned tables enable RLS and filter by `auth.uid()`.
+- Direct `anon` and `authenticated` access to `exchange_credentials` is revoked.
+- Credentials are encrypted before storage and raw secrets are not returned by the credential response schema.
+- `llm_token_logs` stores token and cost metadata, not prompt or completion text.
+
+Risks to address before migrations:
+
+1. `smart_orders` grants authenticated insert and update and the schema allows `mode = 'live'`. Even if the active backend does not enable live trading, future database design should enforce simulation, paper, or testnet modes unless live trading is explicitly approved.
+2. Public authenticated-read access on `signals`, `signal_explanations`, `news_articles`, and `market_sentiment` must be reviewed before storing user-specific ML output or sensitive source text.
+3. Existing portfolio and order tables mostly rely on service-role writes, which is acceptable, but every repository must filter by `user_id` and never expose another user's records.
+4. Credential status should return masked metadata and status only. It must not return raw keys, decrypted keys, provider secrets, or validation payloads that contain sensitive account details beyond intended balances.
+5. ML API keys must remain server-side environment variables. They should not be stored in frontend-visible rows or browser storage.
+6. Journal attachments should store metadata and stable references, not raw secrets, private payload dumps, or large unsafe blobs.
+7. Future alerts should avoid storing raw API payloads. Store normalized severity, source, message, and safe metadata.
+
+## Migration Readiness Recommendations
+
+Do not create migrations until the backend contracts are approved. Recommended migration planning order:
+
+1. Credential status and validation history
+   - Add status fields to `exchange_credentials` or create `credential_validation_events`.
+   - Persist `last_checked_at`, `enabled`, error state, and safe capability metadata.
+   - Add audit log writes for create, validate, disable, and delete events.
+
+2. Sandbox orders, fills, and status events
+   - Align `orders` with active `SandboxOrder` response fields.
+   - Add `order_fills`.
+   - Add `order_status_events` if UI needs lifecycle history.
+   - Keep live trading disabled by default and enforce safe modes at service and schema level.
+
+3. Portfolio holdings and snapshots
+   - Use `balances` as canonical current holdings if confirmed.
+   - Add service writers for balance validation and periodic refresh.
+   - Add `portfolio_snapshot_items` for historical asset-level values.
+
+4. Bot persistence
+   - Add durable bot definition and simulation run tables.
+   - Link bot runs to sandbox orders and emitted alerts where applicable.
+   - Preserve simulation-only default behavior.
+
+5. Notifications and alerts
+   - Add user-owned notifications with read and closed state.
+   - Add source references for credential, bot, order, market, ML, and system events.
+
+6. Journal persistence
+   - Add `journal_entries` and `journal_attachments`.
+   - Migrate frontend fallback carefully. Do not delete local fallback until backend persistence is verified.
+
+7. ML result persistence
+   - Add model run, forecast, sentiment, and anomaly tables or document an explicit mapping onto existing signal tables.
+   - Keep ML secrets server-only.
+   - Store model version and provenance for every generated record.
+
+8. Optional market data cache
+   - Add candle cache only if backend rate limits, latency, or chart stability require it.
+   - Prefer on-demand or short-lived server cache for order book and recent trades.
+
+## Recommended Next Phase
+
+Recommended exact next phase: Phase G2, database migration design and backend contract specification.
+
+Phase G2 should produce reviewed migration plans and backend API contracts for:
+
+1. Credential validation status.
+2. Sandbox order history and fills.
+3. Portfolio balances and snapshots.
+4. Bot persistence.
+5. Persistent notifications.
+6. ML result records.
+
+Do not start Phase D Market real-data UI implementation until at least credential status, symbol trading rules, sandbox order persistence, and order log contracts are approved.
+
+Do not start Phase E Dashboard real-data implementation until portfolio snapshots, bot persistence, and alert notification persistence are approved.
+
+Do not start Phase F ML integration until backend-mediated ML routes and ML result persistence are approved.

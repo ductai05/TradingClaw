@@ -55,6 +55,9 @@ vi.mock("@/features/auth/pages/forgot-password-page", () => ({
 vi.mock("@/features/auth/pages/reset-password-page", () => ({
   default: () => <div>reset route</div>,
 }))
+vi.mock("@/features/docs", () => ({
+  default: () => <div>docs route</div>,
+}))
 vi.mock("@/features/dashboard", () => ({
   default: () => <div>dashboard route</div>,
 }))
@@ -142,6 +145,13 @@ describe("app routes", () => {
     renderRoute("/login", false)
 
     expect(await screen.findByText("login route")).toBeDefined()
+    expect(screen.queryByText("root shell")).toBeNull()
+  })
+
+  it("renders the public docs route without app shell", async () => {
+    renderRoute("/docs#policy", false)
+
+    expect(await screen.findByText("docs route")).toBeDefined()
     expect(screen.queryByText("root shell")).toBeNull()
   })
 

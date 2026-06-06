@@ -1,0 +1,3 @@
+interface:
+  display_name: "Figma Design Bridge"
+  short_description: "Map Figma context to repo components and fall back to markdown when tools are unavailable."

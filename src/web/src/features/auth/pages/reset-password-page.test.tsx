@@ -61,4 +61,27 @@ describe("ResetPasswordPage", () => {
       })
     })
   })
+
+  it("shows expired-link recovery guidance when Supabase rejects the reset", async () => {
+    const resetPassword = vi.fn().mockResolvedValue({
+      error: {
+        code: "otp_expired",
+        message: "Recovery link expired. Request a new password reset link.",
+        recoverable: true,
+        source: "supabase",
+      },
+    })
+    useAuthMock.mockReturnValue({ resetPassword })
+    const user = userEvent.setup()
+    renderResetPasswordPage()
+
+    await user.type(screen.getByLabelText("New password"), "Trading1!")
+    await user.type(screen.getByLabelText("Confirm password"), "Trading1!")
+    await user.click(screen.getByRole("button", { name: /^update password$/i }))
+
+    expect(await screen.findByText(/recovery link expired/i)).toBeDefined()
+    expect(screen.getByRole("link", { name: /request another reset link/i }).getAttribute("href")).toBe(
+      "/forgot-password",
+    )
+  })
 })

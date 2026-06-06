@@ -45,6 +45,7 @@ Live trading remains disabled by default and is not unlocked by sandbox features
 | Monitor Agent | [Monitor Agent](services/agents/monitor-agent.md) | Phase 3A deterministic status/alerts only |
 | Tutor Agent | [Tutor Agent](services/agents/tutor-agent.md) | Phase 3A rule-based explanations only |
 | Deployment | [Deployment Guide](deployment/deployment-guide.md) | New |
+| ML Service Deployment | [ML Service Deployment](deployment/ml-service-deployment.md) | New (VPS & Docker guide for Kronos/FinBERT/Isolation Forest) |
 | Environment Config | [Environment Variables](deployment/environment-variables.md) | Consolidated |
 | Testing Strategy | [Testing Strategy](testing/testing-strategy.md) | New |
 | Feature Demos | [Demo Guide](testing/demo-guide.md) | New |

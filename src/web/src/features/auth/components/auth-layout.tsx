@@ -16,9 +16,10 @@ const marketRows = [
 ]
 
 const terminalRows = [
-  ["TradingClaw", "scan", "risk gate armed"],
-  ["Kronos", "trend", "awaiting backend"],
-  ["FinBERT", "sentiment", "neutral watch"],
+  ["Insight", "xai-predict", "bullish trend (+2.4%)"],
+  ["Monitor", "ws-stream", "websocket feed active"],
+  ["RiskGuard", "auto-shield", "emergency brake armed"],
+  ["Tutor", "fomo-scan", "analyzing order history"],
 ]
 
 export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
@@ -53,13 +54,13 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
                   >
                     <span className="font-medium text-white">{row.symbol}</span>
                     <span className="font-mono text-slate-300">{row.price}</span>
-                    <span className={row.tone}>{row.delta}</span>
+                    <span className={`${row.tone} text-right`}>{row.delta}</span>
                   </div>
                 ))}
               </div>
               <div className="grid gap-2 pt-1 font-mono text-xs">
                 {terminalRows.map(([agent, action, state]) => (
-                  <div key={`${agent}-${action}`} className="grid grid-cols-[84px_72px_1fr] gap-2 text-slate-400">
+                  <div key={`${agent}-${action}`} className="grid grid-cols-[100px_90px_1fr] gap-2 text-slate-400">
                     <span className="text-cyan-300">{agent}</span>
                     <span>{action}</span>
                     <span className="text-slate-200">{state}</span>
@@ -67,23 +68,23 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
                 ))}
               </div>
             </div>
-          </div>
 
-          <div className="grid max-w-xl grid-cols-3 gap-3 text-xs text-slate-300">
-            <div className="rounded-lg border border-white/10 bg-white/[0.05] p-3 backdrop-blur">
-              <Activity className="mb-2 h-4 w-4 text-cyan-300" aria-hidden="true" />
-              <div className="text-slate-500">Signal loop</div>
-              <div className="mt-1 text-white">review first</div>
-            </div>
-            <div className="rounded-lg border border-white/10 bg-white/[0.05] p-3 backdrop-blur">
-              <ShieldCheck className="mb-2 h-4 w-4 text-emerald-300" aria-hidden="true" />
-              <div className="text-slate-500">Execution</div>
-              <div className="mt-1 text-white">Testnet</div>
-            </div>
-            <div className="rounded-lg border border-white/10 bg-white/[0.05] p-3 backdrop-blur">
-              <Crosshair className="mb-2 h-4 w-4 text-amber-300" aria-hidden="true" />
-              <div className="text-slate-500">Risk</div>
-              <div className="mt-1 text-white">fail closed</div>
+            <div className="grid max-w-xl grid-cols-3 gap-3 text-xs text-slate-300">
+              <div className="rounded-lg border border-white/10 bg-white/[0.05] p-3 backdrop-blur">
+                <Activity className="mb-2 h-4 w-4 text-cyan-300" aria-hidden="true" />
+                <div className="text-slate-400">AI Signals</div>
+                <div className="mt-1 text-white">XAI verified</div>
+              </div>
+              <div className="rounded-lg border border-white/10 bg-white/[0.05] p-3 backdrop-blur">
+                <ShieldCheck className="mb-2 h-4 w-4 text-emerald-300" aria-hidden="true" />
+                <div className="text-slate-400">Risk Guard</div>
+                <div className="mt-1 text-white">fail-safe &lt; 2s</div>
+              </div>
+              <div className="rounded-lg border border-white/10 bg-white/[0.05] p-3 backdrop-blur">
+                <Crosshair className="mb-2 h-4 w-4 text-amber-300" aria-hidden="true" />
+                <div className="text-slate-400">Sandbox</div>
+                <div className="mt-1 text-white">dry-run mode</div>
+              </div>
             </div>
           </div>
         </section>

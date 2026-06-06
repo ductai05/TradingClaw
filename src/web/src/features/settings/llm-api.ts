@@ -1,6 +1,15 @@
 export type LLMProviderId = "openai" | "anthropic" | "google" | "groq" | "ollama"
 export type LLMUsageSource = "mock" | "empty" | "real"
 export type UtilizationTone = "green" | "yellow" | "red"
+export type OpenAICompatibleApiType = "openai-compatible"
+export type LLMProviderConnectionStatus =
+  | "unsaved"
+  | "saved"
+  | "testing"
+  | "connected"
+  | "invalid"
+  | "error"
+  | "backend-contract-unavailable"
 
 export interface LLMProvider {
   id: LLMProviderId
@@ -21,10 +30,44 @@ export interface LLMProviderCredentialSaveResult {
   status: "saved" | "unsupported" | "error"
 }
 
-export interface LLMProviderConfigValues extends LLMProviderCredentialInput {
+export interface LLMProviderLegacyConfigValues extends LLMProviderCredentialInput {
   maxTokens: number
   model: string
   temperature: number
+}
+
+export interface LLMProviderBackendContract {
+  message: string
+  requiredEndpoints: string[]
+  supported: boolean
+  testConnectionSupported: boolean
+}
+
+export interface LLMProviderConfigDraft {
+  apiKey: string
+  apiType: OpenAICompatibleApiType
+  baseUrl: string
+  displayName: string
+  maxTokens: number
+  modelId: string
+  temperature: number
+}
+
+export type LLMProviderSafeConfigPayload = Omit<LLMProviderConfigDraft, "apiKey">
+export type LLMProviderConfigValues = LLMProviderConfigDraft
+
+export type LLMProviderValidationErrors = Partial<Record<keyof LLMProviderConfigDraft, string>>
+
+export interface LLMProviderValidationResult {
+  errors: LLMProviderValidationErrors
+  valid: boolean
+}
+
+export interface LLMProviderConfigurationResult {
+  attemptedEndpoint?: string
+  message: string
+  safeConfig?: LLMProviderSafeConfigPayload
+  status: LLMProviderConnectionStatus
 }
 
 export type LLMLimitType = "hour" | "day" | "month" | "year" | "unlimited"
@@ -85,6 +128,15 @@ export const LLM_PROVIDERS: LLMProvider[] = [
 ]
 
 const BACKEND_CREDENTIAL_PROVIDER_NAMES = new Set(["binance", "binance_testnet"])
+
+export const OPENAI_COMPATIBLE_API_TYPE: OpenAICompatibleApiType = "openai-compatible"
+
+export const LLM_PROVIDER_BACKEND_CONTRACT: LLMProviderBackendContract = {
+  message: "Backend contract unavailable. Provider keys are not persisted and connection testing is disabled.",
+  requiredEndpoints: ["GET /api/v1/llm/providers", "POST /api/v1/llm/providers", "POST /api/v1/llm/providers/test"],
+  supported: false,
+  testConnectionSupported: false,
+}
 
 export const defaultLLMUsageLimit: LLMUsageLimit = {
   budgetUsd: 200,
@@ -164,6 +216,89 @@ export function isLLMProviderCredentialSupported(provider: LLMProviderId) {
 
 export function llmCredentialEndpoint(provider: LLMProviderId) {
   return `/credentials/${encodeURIComponent(provider)}`
+}
+
+export function validateOpenAICompatibleProviderConfig(
+  input: LLMProviderConfigDraft,
+): LLMProviderValidationResult {
+  const errors: LLMProviderValidationErrors = {}
+
+  if (!input.displayName.trim()) {
+    errors.displayName = "Provider display name is required."
+  } else if (input.displayName.trim().length > 80) {
+    errors.displayName = "Provider display name must be 80 characters or fewer."
+  }
+
+  if (input.apiType !== OPENAI_COMPATIBLE_API_TYPE) {
+    errors.apiType = "API type must be OpenAI-compatible."
+  }
+
+  try {
+    const parsed = new URL(input.baseUrl.trim())
+    if (!["http:", "https:"].includes(parsed.protocol) || !parsed.hostname) {
+      errors.baseUrl = "Enter a valid HTTP or HTTPS base URL."
+    }
+  } catch {
+    errors.baseUrl = "Enter a valid HTTP or HTTPS base URL."
+  }
+
+  if (!input.apiKey.trim()) {
+    errors.apiKey = "API key is required for backend-side provider setup."
+  }
+
+  if (!input.modelId.trim()) {
+    errors.modelId = "Model id is required."
+  } else if (input.modelId.trim().length > 120) {
+    errors.modelId = "Model id must be 120 characters or fewer."
+  }
+
+  if (!Number.isInteger(input.maxTokens) || input.maxTokens < 1 || input.maxTokens > 200_000) {
+    errors.maxTokens = "Max tokens must be between 1 and 200000."
+  }
+
+  if (!Number.isFinite(input.temperature) || input.temperature < 0 || input.temperature > 2) {
+    errors.temperature = "Temperature must be between 0 and 2."
+  }
+
+  return {
+    errors,
+    valid: Object.keys(errors).length === 0,
+  }
+}
+
+export function toSafeProviderConfigPayload(input: LLMProviderConfigDraft): LLMProviderSafeConfigPayload {
+  return {
+    apiType: input.apiType,
+    baseUrl: input.baseUrl.trim(),
+    displayName: input.displayName.trim(),
+    maxTokens: input.maxTokens,
+    modelId: input.modelId.trim(),
+    temperature: input.temperature,
+  }
+}
+
+export async function saveLLMProviderConfiguration(
+  input: LLMProviderConfigDraft | LLMProviderSafeConfigPayload,
+): Promise<LLMProviderConfigurationResult> {
+  const safeConfig = "apiKey" in input ? toSafeProviderConfigPayload(input) : input
+
+  return {
+    attemptedEndpoint: "POST /api/v1/llm/providers",
+    message: "Backend provider configuration contract is not available.",
+    safeConfig,
+    status: "backend-contract-unavailable",
+  }
+}
+
+export async function testLLMProviderConnection(
+  input: LLMProviderConfigDraft,
+): Promise<LLMProviderConfigurationResult> {
+  return {
+    attemptedEndpoint: "POST /api/v1/llm/providers/test",
+    message: "Backend test-connection contract is not available.",
+    safeConfig: toSafeProviderConfigPayload(input),
+    status: "backend-contract-unavailable",
+  }
 }
 
 export async function saveLLMProviderCredential(

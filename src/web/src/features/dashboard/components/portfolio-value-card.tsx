@@ -46,7 +46,7 @@ export function PortfolioValueCard({ error, loading, onRetry, summary }: Portfol
   const availableSummary = unavailable ? null : summary
 
   return (
-    <Card className="min-h-full">
+    <Card className="h-full">
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-sm font-medium">
           <Wallet className="h-4 w-4 text-primary" />

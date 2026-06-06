@@ -78,10 +78,12 @@
 
 **Phase B1 approved subset**: T029, T030, T031, T033, T034, T035, T036, T037, T038, T041, T042, and T043 are approved for app shell status, avatar, and notification UX work. T032, T039, and T040 remain planned provider configuration tasks and are excluded from Phase B1.
 
+**Phase B2 approved subset**: T032, T039, and T040 are approved for OpenAI-compatible provider configuration only. Browser QA and static scans are validation evidence for this subset; no provider backend route, database schema, Market, Dashboard, ML, Bot, or Journal work is approved in Phase B2.
+
 - [X] T029 [P] [US2] Add topbar status and removed-search tests in `src/web/src/layouts/topbar.test.tsx`
 - [X] T030 [P] [US2] Add avatar dropdown tests in `src/web/src/layouts/topbar.test.tsx`
 - [X] T031 [P] [US2] Add profile avatar contract tests in `src/web/src/features/profile/profile-api.test.ts`
-- [ ] T032 [P] [US2] Add OpenAI-compatible provider tests in `src/web/src/features/settings/components/llm-provider-config.test.tsx`
+- [X] T032 [P] [US2] Add OpenAI-compatible provider tests in `src/web/src/features/settings/components/llm-provider-config.test.tsx`
 - [X] T033 [P] [US2] Add toast close-all and market stream warning suppression tests in `src/web/src/components/shared/toast-events.test.tsx`
 
 ### Implementation for User Story 2
@@ -91,8 +93,8 @@
 - [X] T036 [US2] Add avatar dropdown UI in `src/web/src/layouts/topbar.tsx`
 - [X] T037 [US2] Add avatar/profile shared mapping in `src/web/src/features/profile/profile-api.ts`
 - [X] T038 [US2] Document avatar backend gap in `docs/design/backend-frontend-api-gap-audit.md`
-- [ ] T039 [US2] Extend provider configuration UI in `src/web/src/features/settings/components/llm-provider-config.tsx`
-- [ ] T040 [US2] Extend provider types without browser secret storage in `src/web/src/features/settings/llm-api.ts`
+- [X] T039 [US2] Extend provider configuration UI in `src/web/src/features/settings/components/llm-provider-config.tsx`
+- [X] T040 [US2] Extend provider types without browser secret storage in `src/web/src/features/settings/llm-api.ts`
 - [X] T041 [US2] Add close, close-all, and repeated stream warning suppression behavior in `src/web/src/components/shared/toast-provider.tsx`
 - [X] T042 [US2] Update toast styles in `src/web/src/components/ui/sonner.tsx`
 - [X] T043 [US2] Run browser QA for Dashboard, Market, Settings, and Docs at 375px, 768px, 1024px, and 1440px

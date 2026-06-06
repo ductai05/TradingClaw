@@ -1,4 +1,5 @@
-import { FileText, Settings, Shield, Upload } from "lucide-react"
+import { useState, useEffect } from "react"
+import { FileText, Settings, Shield, Upload, Clock } from "lucide-react"
 import { Link } from "react-router-dom"
 
 import { LogoutControl } from '@/components/shared/logout-control'
@@ -16,6 +17,7 @@ import { useAuth } from "@/hooks/use-auth"
 import { useBackendStatus } from "@/hooks/use-backend-status"
 import type { BackendConnectionStatus } from "@/lib/backend-health"
 import { cn } from "@/lib/utils"
+import logoImg from "@/assets/logo.svg"
 
 const backendStatusTone: Record<BackendConnectionStatus, string> = {
   checking: "bg-yellow-400 shadow-yellow-400/30",
@@ -42,17 +44,68 @@ export function Topbar() {
       ? "Profile unavailable"
       : profileSummary.profileStateLabel
 
+  const [localTime, setLocalTime] = useState("")
+
+  useEffect(() => {
+    const updateTime = () => {
+      const now = new Date()
+      const days = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"]
+      const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
+      
+      const dayName = days[now.getDay()]
+      const monthName = months[now.getMonth()]
+      const date = String(now.getDate()).padStart(2, "0")
+      const year = now.getFullYear()
+      
+      let hours = now.getHours()
+      const minutes = String(now.getMinutes()).padStart(2, "0")
+      const seconds = String(now.getSeconds()).padStart(2, "0")
+      const ampm = hours >= 12 ? "PM" : "AM"
+      hours = hours % 12
+      hours = hours ? hours : 12
+      const hoursStr = String(hours).padStart(2, "0")
+      
+      const offset = -now.getTimezoneOffset()
+      const hoursOffset = Math.floor(Math.abs(offset) / 60)
+      const minsOffset = Math.abs(offset) % 60
+      const timezoneString = `GMT${offset >= 0 ? "+" : "-"}${hoursOffset}${minsOffset > 0 ? `:${String(minsOffset).padStart(2, "0")}` : ""}`
+      
+      setLocalTime(`${dayName}, ${monthName} ${date}, ${year}, ${hoursStr}:${minutes}:${seconds} ${ampm} ${timezoneString}`)
+    }
+    updateTime()
+    const timer = setInterval(updateTime, 1000)
+    return () => clearInterval(timer)
+  }, [])
+
   return (
     <header
       data-testid="topbar"
-      className="glass-surface-subtle flex shrink-0 items-center justify-between gap-3 border-b border-glass-border bg-card/70 px-4 py-3 backdrop-blur md:px-6"
+      className="glass-surface-subtle flex h-16 shrink-0 items-center justify-between border-b border-glass-border bg-card/70 backdrop-blur"
     >
-      <div className="min-w-0">
-        <p className="text-sm font-semibold text-foreground">TradingClaw</p>
-        <p className="hidden text-xs text-muted-foreground sm:block">Secure trading cockpit</p>
+      {/* Left Logo Container */}
+      <div className="flex h-full w-52 shrink-0 items-center gap-2 px-4 md:px-6">
+        <span className="flex h-9 w-9 items-center justify-center rounded-lg overflow-hidden bg-primary/10 text-primary shadow-sm border border-primary/20">
+          <img src={logoImg} alt="TradingClaw Logo" className="h-full w-full object-cover" />
+        </span>
+        <span className="text-base font-semibold tracking-tight text-foreground">TradingClaw</span>
       </div>
 
-      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+      {/* Center Clock */}
+      <div className="hidden flex-1 items-center justify-center md:flex">
+        <div 
+          className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg border border-cyan-500/20 bg-cyan-950/20 shadow-sm shadow-cyan-950/30 backdrop-blur-sm transition-all duration-300 hover:border-cyan-500/40 hover:bg-cyan-950/30 group"
+          role="timer"
+          aria-live="polite"
+        >
+          <Clock className="size-3.5 text-cyan-400 dark:text-cyan-400 animate-pulse shrink-0" aria-hidden="true" />
+          <span className="font-mono text-xs font-semibold tracking-wider text-cyan-200 dark:text-cyan-200">
+            {localTime}
+          </span>
+        </div>
+      </div>
+
+      {/* Right Controls Container */}
+      <div className="flex h-full items-center gap-2 sm:gap-3 px-4 md:px-6">
         <ThemeToggle />
         <span
           aria-label={`${backendStatus.label}. ${backendStatus.description}`}

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react"
-import { Bell, Circle } from "lucide-react"
+import { Bell, Circle, ArrowRight } from "lucide-react"
+import { Link } from "react-router-dom"
 
 import { ProtectedWorkflowState } from "@/components/shared/protected-workflow-state"
 import { notifyDashboardAlert } from "@/components/shared/toast-events"
@@ -71,12 +72,19 @@ export function RecentAlertsTimeline({
   }
 
   return (
-    <Card className="min-h-full">
-      <CardHeader className="pb-2">
+    <Card className="h-full">
+      <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
         <CardTitle className="flex items-center gap-2 text-sm font-medium">
           <Bell className="h-4 w-4 text-primary" />
           Recent Alerts
         </CardTitle>
+        <Link 
+          to="/alerts"
+          className="text-xs text-muted-foreground hover:text-primary transition-colors flex items-center gap-1"
+        >
+          View Alerts
+          <ArrowRight className="h-3 w-3" />
+        </Link>
       </CardHeader>
       <CardContent>
         {alerts.length === 0 ? (

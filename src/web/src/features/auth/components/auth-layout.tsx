@@ -16,7 +16,7 @@ const marketRows = [
 ]
 
 const terminalRows = [
-  ["OpenClaw", "scan", "risk gate armed"],
+  ["TradingClaw", "scan", "risk gate armed"],
   ["Kronos", "trend", "awaiting backend"],
   ["FinBERT", "sentiment", "neutral watch"],
 ]
@@ -27,11 +27,11 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
       <div className="mx-auto grid min-h-dvh w-full max-w-6xl grid-cols-1 gap-6 px-4 py-4 md:grid-cols-[minmax(0,1fr)_minmax(360px,420px)] md:px-8 md:py-6">
         <section className="hidden min-h-[640px] flex-col justify-between py-6 md:flex">
           <AuthLogo />
-          <div className="grid max-w-xl gap-6">
+          <div className="mt-8 grid max-w-xl gap-6">
             <div className="grid gap-4">
               <div className="flex w-fit items-center gap-2 rounded-full border border-emerald-300/25 bg-emerald-300/10 px-3 py-1 text-xs uppercase tracking-[0.18em] text-emerald-200">
                 <Crosshair className="h-3.5 w-3.5" aria-hidden="true" />
-                OpenClaw command layer
+                TradingClaw command layer
               </div>
               <div className="grid gap-3">
                 <h2 className="max-w-2xl text-5xl font-semibold leading-tight tracking-normal text-white">

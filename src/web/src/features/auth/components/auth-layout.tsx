@@ -26,7 +26,7 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
   return (
     <main className="auth-screen min-h-dvh overflow-hidden bg-slate-950 text-white">
       <div className="mx-auto grid min-h-dvh w-full max-w-6xl grid-cols-1 gap-6 px-4 py-4 md:grid-cols-[minmax(0,1fr)_minmax(360px,420px)] md:px-8 md:py-6">
-        <section className="hidden min-h-[640px] flex-col justify-between py-6 md:flex">
+        <section className="hidden min-h-[640px] flex-col justify-between pt-0 pb-6 md:flex">
           <AuthLogo />
           <div className="mt-4 grid max-w-xl gap-6">
             <div className="grid gap-3">

@@ -3,6 +3,13 @@ import { Plus } from "lucide-react"
 
 import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 
 import { JournalEntryForm } from "./components/journal-entry-form"
 import { JournalEntryList } from "./components/journal-entry-list"
@@ -67,17 +74,26 @@ export default function Journal() {
     <div className="space-y-6 pb-6">
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <PageHeader title="Journal" subtitle="Document trades and receive AI coaching" />
-        <Button className="gap-2" disabled={isCreating} onClick={() => setIsCreating(true)} type="button">
+        <Button className="gap-2" onClick={() => setIsCreating(true)} type="button">
           <Plus className="h-4 w-4" aria-hidden="true" />
           New Entry
         </Button>
       </div>
 
-      {isCreating ? (
-        <div className="mb-6 animate-in slide-in-from-top-2">
-          <JournalEntryForm onCancel={() => setIsCreating(false)} onSubmit={handleCreate} />
-        </div>
-      ) : null}
+      <Dialog open={isCreating} onOpenChange={setIsCreating}>
+        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-3xl lg:max-w-4xl">
+          <DialogHeader className="pr-8">
+            <DialogTitle>New Journal Entry</DialogTitle>
+            <DialogDescription>
+              Configure a browser-safe trade note. Backend journal persistence is a documented contract gap.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-200">
+            Entries are saved to the current local journal fallback until backend creation endpoints are approved.
+          </div>
+          <JournalEntryForm onCancel={() => setIsCreating(false)} onSubmit={handleCreate} variant="modal" />
+        </DialogContent>
+      </Dialog>
 
       <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
         <aside className="rounded-lg border border-border bg-card/70 p-4">

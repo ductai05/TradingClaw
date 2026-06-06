@@ -67,15 +67,7 @@ export function PortfolioSummaryBar({
 
   const portfolioValue = summary?.value ?? null
   if (portfolioValue === null) {
-    return (
-      <ProtectedWorkflowState
-        description={
-          summary?.unavailableReason ?? "The backend has not exposed portfolio totals yet."
-        }
-        status="empty"
-        title="Portfolio summary unavailable"
-      />
-    )
+    return null
   }
 
   const positive = (summary?.changePercent ?? 0) >= 0

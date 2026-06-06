@@ -5,7 +5,9 @@ import { apiClient } from "@/lib/api-client"
 import { API_ENDPOINTS } from "@/lib/api-contracts"
 import { installApiMock, restoreApiMock } from "@/test/api-test-utils"
 import {
+  AVATAR_UPLOAD_CONTRACT,
   createProfile,
+  createProfileSummary,
   getProfile,
   isProfileMissingError,
   mapProfileDto,
@@ -149,6 +151,74 @@ describe("profile-api", () => {
       investment_goal: "Start safely",
       onboarding_completed: true,
       user_state: "active",
+    })
+  })
+
+  it("documents avatar upload as disabled until a durable backend contract exists", () => {
+    expect(AVATAR_UPLOAD_CONTRACT.supported).toBe(false)
+    expect(AVATAR_UPLOAD_CONTRACT.status).toBe("backend-contract-missing")
+    expect(AVATAR_UPLOAD_CONTRACT.requiredBackendContract).toContain("avatar upload endpoint")
+  })
+
+  it("creates profile summaries from profile data with auth-user fallback", () => {
+    expect(
+      createProfileSummary(
+        {
+          avatarUrl: "",
+          email: "profile@example.com",
+          fullName: "Profile Name",
+          riskLevel: "low",
+          userState: "active",
+        },
+        {
+          avatarUrl: "https://cdn.example.com/fallback.png",
+          email: "auth@example.com",
+          fullName: "Auth Name",
+          id: "auth-1",
+          riskLevel: "high",
+        },
+      ),
+    ).toEqual({
+      avatarUrl: "https://cdn.example.com/fallback.png",
+      displayName: "Profile Name",
+      email: "profile@example.com",
+      initials: "PN",
+      profileStateLabel: "Profile active",
+      riskLabel: "Low risk",
+      riskLevel: "low",
+      userState: "active",
+    })
+  })
+
+  it("creates profile summaries safely when userState is an object or dictionary", () => {
+    expect(
+      createProfileSummary(
+        {
+          avatarUrl: "",
+          email: "profile@example.com",
+          fullName: "Profile Name",
+          riskLevel: "low",
+          userState: { status: "suspended" } as unknown as string,
+        },
+        null,
+      ),
+    ).toMatchObject({
+      profileStateLabel: "Profile suspended",
+    })
+
+    expect(
+      createProfileSummary(
+        {
+          avatarUrl: "",
+          email: "profile@example.com",
+          fullName: "Profile Name",
+          riskLevel: "low",
+          userState: {} as unknown as string,
+        },
+        null,
+      ),
+    ).toMatchObject({
+      profileStateLabel: "Profile available",
     })
   })
 

@@ -1,10 +1,8 @@
 import { PageHeader } from '@/components/shared/page-header'
-import { ActiveBotsGrid } from './components/active-bots-grid'
-import { DashboardQuickActions } from './components/dashboard-quick-actions'
-import { MarketOverviewCard } from './components/market-overview-card'
+import { MarketOverview } from './components/market-overview'
 import { PortfolioSummaryBar } from './components/portfolio-summary-bar'
 import { PortfolioValueCard } from './components/portfolio-value-card'
-import { DashboardChartCard } from './components/dashboard-chart-card'
+import { MarketTrend } from './components/market-trend'
 import { RecentAlertsTimeline } from './components/recent-alerts-timeline'
 import { mapDashboardSummary } from './dashboard-summary'
 import { useMonitorStatus, useRecentMonitorAlerts } from './hooks/use-dashboard-data'
@@ -26,8 +24,9 @@ export default function Dashboard() {
         summary={summary.portfolio}
         updatedAt={summary.updatedAt}
       />
-      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-4">
-        <div className="min-w-0 xl:col-span-2">
+      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-4">
+        {/* Row 1 */}
+        <div className="min-w-0 lg:col-span-1">
           <PortfolioValueCard
             error={monitorStatusError}
             loading={monitorStatus.isLoading}
@@ -35,15 +34,12 @@ export default function Dashboard() {
             summary={summary.portfolio}
           />
         </div>
-        <ActiveBotsGrid
-          error={monitorStatusError}
-          loading={monitorStatus.isLoading}
-          onRetry={() => void monitorStatus.refetch()}
-          statuses={summary.botStatuses}
-        />
-        <DashboardQuickActions actions={summary.quickActions} />
-        <DashboardChartCard />
-        <div className="min-w-0 xl:col-span-2">
+        <div className="min-w-0 lg:col-span-3">
+          <MarketTrend />
+        </div>
+
+        {/* Row 2 */}
+        <div className="min-w-0 lg:col-span-2">
           <RecentAlertsTimeline
             alerts={summary.alerts}
             error={monitorAlertsError}
@@ -51,18 +47,8 @@ export default function Dashboard() {
             onRetry={() => void monitorAlerts.refetch()}
           />
         </div>
-        <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:col-span-2">
-          {summary.markets.slice(0, 2).length > 0 ? (
-            summary.markets.slice(0, 2).map((market) => (
-              <MarketOverviewCard
-                key={market.symbol}
-                loading={monitorAlerts.isLoading}
-                market={market}
-              />
-            ))
-          ) : (
-            <MarketOverviewCard loading={monitorAlerts.isLoading} />
-          )}
+        <div className="min-w-0 lg:col-span-2">
+          <MarketOverview />
         </div>
       </div>
     </div>

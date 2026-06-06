@@ -60,7 +60,7 @@ export function LLMSettingsTab({ usageMode = "mock" }: LLMSettingsTabProps) {
           </Badge>
         </div>
         <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">
-          Backend gap: credential endpoints currently accept only Binance credential namespaces, so LLM provider keys are not persisted by this tab.
+          Backend gap: OpenAI-compatible provider persistence and connection testing are not available yet. This tab keeps provider keys out of browser storage and shows the required contract gap.
         </p>
       </GlassSurface>
 

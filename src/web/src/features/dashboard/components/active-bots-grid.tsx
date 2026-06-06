@@ -1,4 +1,5 @@
-import { Bot, CircleAlert, CirclePause, RadioTower } from "lucide-react"
+import { Bot, CircleAlert, CirclePause, RadioTower, ArrowRight } from "lucide-react"
+import { Link } from "react-router-dom"
 
 import { ProtectedWorkflowState } from "@/components/shared/protected-workflow-state"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -67,28 +68,35 @@ export function ActiveBotsGrid({
   }
 
   return (
-    <Card className="min-h-full">
-      <CardHeader className="pb-2">
+    <Card className="h-full">
+      <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
         <CardTitle className="flex items-center gap-2 text-sm font-medium">
           <Bot className="h-4 w-4 text-primary" />
           Bot Status
         </CardTitle>
+        <Link 
+          to="/bots"
+          className="text-xs text-muted-foreground hover:text-primary transition-colors flex items-center gap-1"
+        >
+          View Bots
+          <ArrowRight className="h-3 w-3" />
+        </Link>
       </CardHeader>
-      <CardContent className="grid grid-cols-2 gap-3">
+      <CardContent className="flex flex-col gap-2.5">
         {statuses.length === 0 ? (
-          <p className="col-span-2 text-sm text-muted-foreground">No bot status reported</p>
+          <p className="text-sm text-muted-foreground">No bot status reported</p>
         ) : statuses.map((item) => {
           const Icon = statusIcons[item.status]
           return (
             <div
               key={item.status}
-              className={cn("interactive-lift rounded-lg border p-3", statusStyles[item.status])}
+              className={cn("flex items-center justify-between rounded-lg border p-3.5 transition-colors interactive-lift", statusStyles[item.status])}
             >
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span>{item.label}</span>
-                <Icon className="h-4 w-4" aria-hidden="true" />
+              <div className="flex items-center gap-3">
+                <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <span className="text-sm font-medium">{item.label}</span>
               </div>
-              <div className="mt-2 text-2xl font-semibold tabular-nums">{item.count}</div>
+              <div className="text-2xl font-semibold tabular-nums">{item.count}</div>
             </div>
           )
         })}

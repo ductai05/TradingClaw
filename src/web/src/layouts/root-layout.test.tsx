@@ -6,11 +6,36 @@ import { ThemeProvider } from "@/providers/theme-provider"
 import RootLayout from "./root-layout"
 
 const logoutMock = vi.hoisted(() => vi.fn())
+const backendStatusMock = vi.hoisted(() => vi.fn())
+const profileMock = vi.hoisted(() => vi.fn())
 
 vi.mock("@/hooks/use-auth", () => ({
   useAuth: () => ({
     isAuthenticated: true,
     logout: logoutMock,
+    user: {
+      avatarUrl: "",
+      email: "layout@example.com",
+      fullName: "Layout User",
+      id: "layout-user",
+      riskLevel: "medium",
+    },
+  }),
+}))
+
+vi.mock("@/hooks/use-backend-status", () => ({
+  useBackendStatus: backendStatusMock,
+}))
+
+vi.mock("@/features/profile/use-profile", () => ({
+  useProfile: profileMock,
+}))
+
+vi.mock("@/features/dashboard/hooks/use-dashboard-data", () => ({
+  useMonitorStatus: () => ({
+    data: { running: 2, triggered: 1, stopped: 3, total: 6 },
+    isPending: false,
+    isError: false,
   }),
 }))
 
@@ -37,6 +62,17 @@ describe("RootLayout responsive shell", () => {
   beforeEach(() => {
     logoutMock.mockReset()
     logoutMock.mockResolvedValue({ error: null })
+    backendStatusMock.mockReturnValue({
+      description: "Health endpoint responded in 64 ms.",
+      label: "Backend connected",
+      latencyMs: 64,
+      status: "connected",
+    })
+    profileMock.mockReturnValue({
+      data: null,
+      isError: false,
+      isLoading: false,
+    })
   })
 
   afterEach(() => {

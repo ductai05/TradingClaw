@@ -31,7 +31,8 @@ describe("PortfolioSummaryBar", () => {
     expect(screen.getByText(/1.8%/)).toBeDefined()
 
     rerender(<PortfolioSummaryBar summary={null} />)
-    expect(screen.getByText("Portfolio summary unavailable")).toBeDefined()
+    expect(screen.queryByText("Portfolio summary unavailable")).toBeNull()
+    expect(container.firstChild).toBeNull()
 
     rerender(
       <PortfolioSummaryBar

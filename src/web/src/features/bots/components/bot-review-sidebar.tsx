@@ -54,6 +54,10 @@ export function BotReviewSidebar({
       </CardHeader>
       <CardContent className="grid gap-3 text-sm">
         <div className="flex items-center justify-between gap-3">
+          <span className="text-muted-foreground">Symbol</span>
+          <span className="font-semibold uppercase">{draft.symbol}</span>
+        </div>
+        <div className="flex items-center justify-between gap-3">
           <span className="text-muted-foreground">Strategy</span>
           <span>{draft.strategy === "trailing_stop" ? "Trailing stop" : "OCO"}</span>
         </div>

@@ -9,22 +9,25 @@ interface ToastEvent {
   title: string
   description?: string
   variant?: ToastVariant
+  id?: string
 }
 
-function dispatchToast({ title, description, variant = "info" }: ToastEvent) {
+function dispatchToast({ title, description, id, variant = "info" }: ToastEvent) {
+  const options = { description, id }
+
   if (variant === "success") {
-    toast.success(title, { description })
+    toast.success(title, options)
     return
   }
   if (variant === "error") {
-    toast.error(title, { description })
+    toast.error(title, options)
     return
   }
   if (variant === "warning") {
-    toast.warning(title, { description })
+    toast.warning(title, options)
     return
   }
-  toast.info(title, { description })
+  toast.info(title, options)
 }
 
 export function notifySuccess(title: string, description?: string) {
@@ -173,10 +176,32 @@ export function notifyDashboardAlert(description: string) {
   })
 }
 
+let lastStreamWarningDescription: string | null = null
+let lastStreamWarningAt = 0
+const STREAM_WARNING_COOLDOWN_MS = 30_000
+const STREAM_WARNING_TOAST_ID = "market-stream-status"
+
+export function resetStreamWarningSuppressionForTests() {
+  lastStreamWarningDescription = null
+  lastStreamWarningAt = 0
+}
+
 export function notifyStreamWarning(description: string) {
+  const now = Date.now()
+  if (
+    description === lastStreamWarningDescription &&
+    now - lastStreamWarningAt < STREAM_WARNING_COOLDOWN_MS
+  ) {
+    return
+  }
+
+  lastStreamWarningDescription = description
+  lastStreamWarningAt = now
+
   dispatchToast({
-    title: "Market stream warning",
+    title: "Market stream status",
     description,
+    id: STREAM_WARNING_TOAST_ID,
     variant: "warning",
   })
 }

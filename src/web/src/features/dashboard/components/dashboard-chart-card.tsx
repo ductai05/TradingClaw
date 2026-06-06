@@ -6,8 +6,13 @@ import { ArrowRight, BarChart2 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { DASHBOARD_MOCK_CANDLES } from "../dashboard-mock-candles"
 import { useTheme } from "@/hooks/use-theme"
+import { cn } from "@/lib/utils"
 
-export function DashboardChartCard() {
+interface DashboardChartCardProps {
+  className?: string
+}
+
+export function DashboardChartCard({ className }: DashboardChartCardProps) {
   const chartContainerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const { theme } = useTheme()
@@ -103,7 +108,7 @@ export function DashboardChartCard() {
   }, [theme])
 
   return (
-    <Card className="min-h-full flex flex-col xl:col-span-2 shadow-sm border-glass-border">
+    <Card className={cn("h-full flex flex-col shadow-sm border-glass-border", className)}>
       <CardHeader className="pb-2 flex flex-row items-center justify-between">
         <CardTitle className="flex items-center gap-2 text-sm font-medium">
           <BarChart2 className="h-4 w-4 text-primary" />

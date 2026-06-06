@@ -50,7 +50,7 @@ export function BotParametersStep({
           <Input
             aria-label="Symbol"
             value={draft.symbol}
-            onChange={(event) => onChange({ ...draft, symbol: event.target.value })}
+            disabled
           />
         </label>
         <label className="grid gap-2 text-sm">
@@ -67,6 +67,8 @@ export function BotParametersStep({
             <option value="5m">5m</option>
             <option value="15m">15m</option>
             <option value="1h">1h</option>
+            <option value="4h">4h</option>
+            <option value="1d">1d</option>
           </select>
         </label>
         <label className="grid gap-2 text-sm">

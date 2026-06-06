@@ -66,3 +66,153 @@ Required backend contract before replacing the fallback:
 - Sanitized tutor/coaching integration that never persists provider secrets, prompt payloads, auth tokens, or exchange credentials in journal records.
 
 Security note: Phase C does not store secrets in journal localStorage. The fallback is limited to user-entered journal content and existing browser-safe UI data.
+
+## Phase G1 Backend Frontend API Gap Audit
+
+Status: audit complete for the contracts that block broad data integration in Phases D, E, and F.
+
+This audit is documentation-only. It does not change frontend code, backend code, database schema, mock-data behavior, ML behavior, order behavior, or trading mode. It was run before Phase D Market, Phase E Dashboard, and Phase F ML work so those phases do not rely on assumed backend behavior.
+
+Evidence reviewed:
+
+- Frontend shared contracts and clients: `src/web/src/lib/api-contracts.ts`, `src/web/src/lib/api-client.ts`, `src/web/src/lib/websocket-client.ts`.
+- Market frontend: `src/web/src/features/market/api.ts`, `sandbox-api.ts`, `market-stream.ts`, `hooks/use-candles.ts`, `hooks/use-market-stream.ts`, `hooks/use-sandbox.ts`, `components/market-workspace.tsx`, `components/symbol-info-bar.tsx`, `components/price-ticker-bar.tsx`, `components/order-panel.tsx`.
+- Dashboard frontend: `src/web/src/features/dashboard/dashboard-api.ts`, `components/market-trend.tsx`, `components/market-overview.tsx`, dashboard mock candle usage.
+- Credentials frontend: `src/web/src/features/settings/credentials-api.ts`.
+- Reports and ML-adjacent frontend: `src/web/src/features/reports/api/reports-api.ts`, `reports-mock-data.ts`.
+- Bots and Journal frontend: `src/web/src/features/bots/bot-simulations-api.ts`, `src/web/src/features/bots/api.ts`, `src/web/src/features/journal/journal-storage.ts`, `src/web/src/features/journal/index.tsx`.
+- Backend active route registration: `src/apps/main.py`.
+- Backend active routes and schemas: `src/apps/api/routes/market_data.py`, `binance_sandbox.py`, `credentials.py`, `monitor.py`, `bots.py`, `ws_market.py`, `src/apps/schemas/market_data.py`, `binance_sandbox.py`, `credentials.py`, `bot_engine.py`.
+- Backend services: `src/apps/services/market_data_service.py`, `websocket_manager.py`, `monitor_service.py`, `credential_service.py`.
+- Backend docs: `docs/backend/api/endpoints.md`, `docs/backend/api/data-contracts.md`, `docs/backend/api/websocket.md`, `docs/backend/architecture/ml-models.md`, `docs/backend/deployment/ml-service-deployment.md`.
+
+### Active Backend Contracts Found
+
+| Contract | Active endpoint or source | Current status |
+| --- | --- | --- |
+| Backend health | `GET /health` | Active public health contract. Usable for app shell connection state. |
+| Market candle history | `GET /api/v1/market-data/{provider}/ohlcv/{symbol}` and `GET /api/v1/candles` | Active for basic OHLCV. Contract needs one canonical frontend path before Phase D expansion. |
+| Market ticker | `GET /api/v1/market-data/{provider}/ticker/{symbol}` | Active for current price, 24h change, volume, high, low. |
+| Symbol assets | `GET /api/v1/market-data/{provider}/assets` | Active but thin. Returns symbol, base asset, quote asset, provider only. |
+| Market stream | `WS /ws/market/{symbol}` | Active public ticker stream with ping frames and polling fallback. Does not stream candles, order book, recent trades, or funding. |
+| Sandbox balances | `GET /api/v1/balances` | Active authenticated Binance Testnet balance contract. |
+| Sandbox order placement | `POST /api/v1/orders` | Active authenticated Binance Testnet Spot Market or Limit order contract only. Live, margin, futures, leverage, stop, OCO, trailing stop, and withdrawal fields are rejected. |
+| Credential list and upsert | `GET /api/v1/credentials`, `GET/PUT/DELETE /api/v1/credentials/{exchange_name}` | Active authenticated encrypted storage with masked responses. |
+| Credential verify | `POST /api/v1/credentials/{exchange_name}/verify` | Active but namespace-only. It does not validate key capability through a balance call. |
+| Bot simulations | `POST/GET /api/v1/bots/simulations`, `GET/POST /api/v1/bots/simulations/{id}`, ticks, stop | Active in-memory simulation contract. Not durable bot persistence. |
+| Monitor status | `GET /api/v1/monitor/status` | Active for simulation counts and component health. No portfolio fields. |
+| Monitor alerts | `GET /api/v1/monitor/alerts` | Active for simulation alerts only. Not a general alert center. |
+| Tutor explain | `POST /api/v1/tutor/explain` | Active deterministic tutor contract. Not ML-backed coaching. |
+| ML service | Separate service endpoints documented in `docs/backend/deployment/ml-service-deployment.md` | Deployed/planned outside main backend. No active main-backend mediated ML routes found. |
+
+### Prioritized Contract Table
+
+| Priority | Frontend need | Current frontend implementation | Current backend endpoint if exists | Missing endpoint or schema | Risk | Recommended phase |
+| --- | --- | --- | --- | --- | --- | --- |
+| P0 | Market asset selector with supported assets, last price, change, funding rate, and precise symbol metadata | `SymbolSearch` and `MarketWorkspace` use static `defaultSymbols` and `ALL_SYSTEM_SYMBOLS`; `SymbolInfoBar` and `PriceTickerBar` fetch ticker data separately | `GET /api/v1/market-data/{provider}/assets`, `GET /api/v1/market-data/{provider}/ticker/{symbol}` | Asset metadata schema needs icon or icon key, display name, status, min quantity, step size, tick size, supported timeframes, quote precision, and funding rate availability. A batch ticker or asset-summary endpoint is needed to avoid one request or stream per symbol. | High: Phase D asset selector will otherwise mix static symbols with partial live ticker state and cannot validate order quantities correctly. | Phase D |
+| P0 | Market order book | No active frontend order book contract found | None found in active backend routes | Add read-only sandbox-safe `GET /api/v1/market-data/{provider}/order-book/{symbol}` with depth, bid/ask levels, timestamp, source, and unavailable states. | High: Binance-style workspace expects market depth; mock depth would mislead users. | Phase D |
+| P0 | Recent trades | No active frontend recent-trades contract found | None found in active backend routes | Add read-only sandbox-safe `GET /api/v1/market-data/{provider}/trades/{symbol}` with trade id, price, quantity, side if available, time, and source. | Medium: blocks trade tape and realistic market context. | Phase D |
+| P0 | Funding rate | Requested in asset selector, but current frontend has no real field | None found in active backend routes; current Binance Spot Testnet contracts do not expose futures funding | Decide whether funding is out of scope for Spot-only UI or add a futures-data read-only endpoint. If unavailable, frontend must show an explicit unavailable state, not mock funding. | High: funding rate is futures-specific and can imply unsupported trading mode. | Phase D |
+| P0 | Live market stream for chart workspace | `useMarketStream` consumes ticker frames only. `PriceTickerBar`, `SymbolInfoBar`, and selected workspace can open overlapping ticker streams. | `WS /ws/market/{symbol}` streams ticker-shaped payloads and ping frames | Need explicit stream ownership rules and, if Phase D needs live candles, either candle delta frames or frontend-side candle aggregation rules. Add stream error/status frame contract if the UI displays connection health. | High: without stream discipline, Phase D can create duplicate subscriptions and chart stutter. | Phase D |
+| P0 | Order log and trade log | `OrderPanel` shows balances and can submit sandbox orders, but no durable order history list is available | `POST /api/v1/orders` exists. `GET /api/v1/orders` is documented as future/planned only | Add `GET /api/v1/orders` or `GET /api/v1/sandbox/orders` for current user's sandbox order records, with status, fills, created time, source, and pagination. Decide persistence store before frontend log UI removes local-only state. | High: order panel cannot show trustworthy order/trade history after submission or reload. | Phase D |
+| P0 | Credential selection for order panel | `useSandboxBalances` reads default Binance Testnet balance; `OrderPanel` does not select a credential | Credentials list exists; sandbox balances are bound internally to `binance_testnet` | Add a selected credential/account contract or state that maps a credential to balance/order calls. Include disabled/disconnected/invalid states and avoid raw secrets in responses. | High: users cannot tell which credential/account backs an order form. | Phase D |
+| P0 | Credential validation with get-balance | Frontend lists, rotates, and deletes credentials through shared API client; status is mapped from DTO metadata if present | `POST /api/v1/credentials/{exchange_name}/verify` exists, but only validates namespace. `GET /api/v1/balances` validates Binance Testnet credentials indirectly | Add backend credential validation that performs provider capability checks, preferably balance for `binance_testnet`, returns connected, invalid, timeout, insufficient permission, disabled, and checked_at. Raw keys must never be returned. | High: "Connected" is unsafe unless it reflects a real provider call. | Phase D, before credential-dependent order UX |
+| P1 | Periodic credential check | No periodic status contract in frontend API layer | None found beyond namespace-only verify and balance endpoint | Add `GET /api/v1/credentials/status` or include status and checked_at on credential list responses. Define check cadence, cache duration, and backend timeout behavior. | Medium: stale credential state causes confusing order and balance failures. | Phase D or Phase E |
+| P0 | Dashboard portfolio summary and portfolio value trend | `dashboard-api.ts` maps an optional `portfolio` field from monitor status; dashboard components show unavailable state when missing | `GET /api/v1/monitor/status` returns simulation status and components only | Add `portfolio` schema or a dedicated `GET /api/v1/dashboard/portfolio` endpoint with total value, base currency, change percent, trend points, data source, and stale/unavailable state. | High: Phase E cannot replace mock/empty portfolio UI without a real data source. | Phase E |
+| P0 | BTCUSDT market trend and forecast | `MarketTrend` uses real ticker for price if available, but AI prediction, signal, and news are hardcoded in `aiMockData` | Ticker and OHLCV exist; no forecast, news, or sentiment endpoint in main backend | Split the contract: use ticker/OHLCV for market trend now, and keep forecast/news/sentiment unavailable until ML/news endpoints exist. Do not label mock predictions as real AI output. | High: current prediction/news labels can overstate unsupported ML/news capability. | Phase E for price trend, Phase F for forecast/news |
+| P1 | Recent alerts | Dashboard uses `GET /api/v1/monitor/alerts` through `dashboard-api.ts` | `GET /api/v1/monitor/alerts` exists | Contract is simulation-alert-only. A broader alert-center contract is needed if Dashboard should show exchange, credential, ML, or system alerts. | Medium: Phase E can use simulation alerts but must label scope. | Phase E |
+| P1 | Bot status | Dashboard uses monitor status and bots feature uses bot simulations | `GET /api/v1/monitor/status`, `/api/v1/bots/simulations` active | Current store is in-memory. Add durable bot persistence if dashboard status must survive backend restart or reflect user-created bot records. | Medium: acceptable for simulation view, weak for portfolio-level dashboard. | Phase E |
+| P0 | Kronos forecast | Reports derive `predictedPrice` from historical candle close. Mock data has explicit Kronos-like labels when mock mode is enabled. | Separate ML service documents `POST /predict/kronos`; no main backend route found | Add backend-mediated endpoint such as `POST /api/v1/ml/kronos/forecast` or `GET /api/v1/ml/forecast?symbol=&interval=`, with server-side ML API key, timeout, validation, and user-safe response. | High: frontend must not call ML service directly or store ML keys. | Phase F |
+| P0 | FinBERT sentiment | Reports return empty sentiment in real mode; dashboard `MarketOverview` hardcodes news and FinBERT scores | Separate ML service documents `POST /sentiment/finbert`; no main backend route found | Add backend-mediated sentiment endpoint and a source contract for news/text inputs. Define cache behavior, neutral/unavailable states, and no raw text logging policy. | High: current FinBERT labels are mock/static unless backend-mediated sentiment exists. | Phase F |
+| P0 | Isolation Forest anomaly detection | Reports map monitor alerts to anomaly events as a stand-in | Separate ML service documents `POST /anomaly/isolation-forest`; no main backend route found | Add backend-mediated anomaly endpoint with validated features, model version, score, threshold, result, explanation-safe fields, and unavailable states. | High: monitor alerts are not anomaly-model output. | Phase F |
+| P0 | Backend-mediated ML calls only | Frontend has no direct ML service client, which is correct | No main backend ML router registered in `src/apps/main.py` | Add server-side ML client configured by server-only environment variables. Do not expose ML base URL or API key through `VITE_*`, responses, logs, screenshots, tests, or docs. | High: direct browser calls would leak ML credentials and bypass auth/rate policy. | Phase F |
+| P1 | Journal persistence | `journal-storage.ts` uses `tradingclaw-journal-entries` localStorage fallback | No journal backend route found | Add authenticated CRUD endpoints and ownership checks before removing local fallback. | Medium: local-only is acceptable as documented fallback, but not multi-device or durable. | Phase C follow-up or Phase G2 |
+| P1 | Bot creation and persistence | Bot creation modal creates simulation requests through `/bots/simulations`; listing uses simulation endpoints | `/api/v1/bots/simulations` active | Add durable bot definitions if "bot" becomes more than an in-memory simulation. Keep all execution sandbox-only unless separately planned. | Medium: current Phase C behavior is valid for simulation, not persistent bot management. | Phase E or Phase G2 |
+| P1 | Simulation status API | Bots and dashboard use active simulation APIs | `/api/v1/bots/simulations`, `/api/v1/monitor/status` active | Add pagination/filtering if simulation count grows; add durable status if needed after backend restart. | Low to medium: not blocking Phase D, but affects Phase E reliability. | Phase E |
+
+### Phase D Market Blocking Gaps
+
+Phase D can proceed only as a UI restructuring around existing basic contracts unless these gaps are accepted as explicit disabled/unavailable states:
+
+- P0: Asset selector data is incomplete. `assets` lacks icon/display metadata, precision, min quantity, step size, tick size, supported intervals, funding availability, and batch last-price/change support.
+- P0: Funding rate is not supported by current Spot/Testnet backend contracts. The UI must either omit funding or label it unavailable until a read-only futures data contract is approved.
+- P0: Order book and recent trades endpoints are missing.
+- P0: Market stream is ticker-only. Live candle updates, stream health frames, and subscription ownership rules are not defined.
+- P0: Order log/trade log endpoint is missing. Current `POST /api/v1/orders` returns only the submitted sandbox order response.
+- P0: Credential selection and validated connected state are not defined for the order panel. Namespace-only verify is insufficient.
+
+Phase D can safely reuse:
+
+- `GET /api/v1/market-data/binance/ohlcv/{symbol}` for basic historical candles.
+- `GET /api/v1/market-data/binance/ticker/{symbol}` and `WS /ws/market/{symbol}` for price/ticker state.
+- `GET /api/v1/balances` and `POST /api/v1/orders` for authenticated Binance Testnet sandbox actions only.
+
+### Phase E Dashboard Blocking Gaps
+
+Phase E can integrate partial real data, but the requested dashboard cannot be fully real until these gaps are closed:
+
+- P0: Portfolio summary/value/trend is absent from active backend schemas. `MonitorStatusResponse` contains simulation counts, components, and timestamp only.
+- P0: BTCUSDT trend can use real ticker/OHLCV, but prediction, news, and sentiment are static/mock unless Phase F contracts exist.
+- P1: Recent alerts are simulation-only. They should be labeled as bot simulation alerts unless a general alert-center contract is added.
+- P1: Bot status is active but in-memory. It does not represent durable bot inventory after backend restart.
+
+Phase E can safely reuse:
+
+- `GET /health` for backend connection status.
+- `GET /api/v1/monitor/status` for backend component status and simulation counts.
+- `GET /api/v1/monitor/alerts` for simulation alerts.
+- `GET /api/v1/market-data/binance/ticker/BTCUSDT` or OHLCV for non-ML BTCUSDT trend.
+
+### Phase F ML Blocking Gaps
+
+Phase F is blocked for production-like integration until the main backend mediates ML service calls:
+
+- P0: No main backend ML routes are registered in `src/apps/main.py`.
+- P0: Kronos, FinBERT, and Isolation Forest exist only as external ML service contracts in `docs/backend/deployment/ml-service-deployment.md`.
+- P0: The frontend must not call ML service endpoints directly, must not use ML API keys, and must not expose ML base URLs or credentials through `VITE_*`.
+- P0: Reports currently derive forecast/anomaly views from candles, monitor alerts, bot simulations, or explicit mock fixtures. These fallbacks must remain until real ML endpoints exist.
+- P1: News/text sourcing for FinBERT is not defined in the active backend. Sentiment should remain empty/unavailable in real mode until a sanitized backend source exists.
+
+Recommended backend-mediated ML surface before Phase F frontend work:
+
+- `GET /api/v1/ml/status`: summarized model health and availability without exposing ML service URL or API key.
+- `POST /api/v1/ml/kronos/forecast`: accepts symbol/interval/history window or validated candle inputs and returns prediction bands with model metadata.
+- `POST /api/v1/ml/finbert/sentiment`: accepts backend-approved text/news references and returns sentiment score, label, model metadata, and cache state.
+- `POST /api/v1/ml/isolation-forest/anomaly`: accepts validated feature windows and returns anomaly score, threshold, flag, model metadata, and explanation-safe fields.
+
+### Mock Data Removal Policy
+
+Do not remove mock or fallback data only because a UI surface looks unrealistic. Remove or suppress a fallback only after a real backend/database/API replacement exists and has been validated through shared frontend clients.
+
+Current fallback inventory from this audit:
+
+- Market sandbox mock balances/orders are gated by `VITE_ENABLE_MOCKS === "true"` in `src/web/src/features/market/sandbox-api.ts`. Keep until sandbox backend is required in all environments.
+- Reports mock data is gated by `VITE_USE_MOCK_DATA === "true"` in `src/web/src/features/reports/api/reports-api.ts`. Keep until backend-mediated ML endpoints exist.
+- Journal entries use documented browser-safe localStorage fallback in `src/web/src/features/journal/journal-storage.ts`. Keep until authenticated journal CRUD exists.
+- Dashboard `MarketTrend` and `MarketOverview` contain static prediction/news/sentiment content. Phase E should either replace only the fields backed by market endpoints or label unsupported AI/news fields unavailable. Do not silently treat static values as real.
+- Dashboard chart mock candles should remain an unavailable/fallback state until a real dashboard portfolio or selected-market trend source is wired through a backend contract.
+
+### Security and Trading Safety Constraints
+
+- No real-money trading should be enabled by this audit or by dependent UI phases.
+- `POST /api/v1/orders` is Binance Testnet sandbox-only. Do not expand frontend copy or behavior beyond sandbox/demo trading unless a later reviewed plan changes backend safety gates.
+- Do not hardcode API keys, Supabase reset URLs, ML service keys, backend URLs, provider keys, exchange credentials, or credential data into frontend source.
+- Do not store provider, ML, exchange, or auth secrets in `localStorage` or `sessionStorage`.
+- All frontend HTTP calls for future phases must continue through the shared API client. Market sockets should continue through the shared WebSocket client.
+- Raw API secrets must not appear in API responses, toasts, logs, docs, tests, screenshots, or browser QA artifacts.
+
+### Recommended Next Implementation Phase
+
+Recommended next phase: database schema audit and persistence readiness review before any broad data integration.
+
+This Phase G1 document covers backend/frontend API contracts only. The master Spec Kit task list still separates database schema audit work from this API audit. Before implementing Phase D, E, or F with real data, complete the database audit for portfolio, orders, credentials, bot persistence, journal persistence, alerts, market sentiment, and ML-derived records.
+
+After the database audit is complete, the first implementation work should be Phase D contract preparation before the visual Market redesign. It should add or approve backend contracts for:
+
+1. Market asset summaries with metadata, last price, change, and explicit funding availability.
+2. Read-only order book and recent trades.
+3. Credential validation based on a real provider capability check, such as Binance Testnet balance retrieval.
+4. Sandbox order history or a clearly disabled order-log state.
+5. Market stream ownership rules and, if needed, candle delta frames or frontend-side candle aggregation rules.
+
+If backend work is not approved next, the safe frontend-only alternative is to implement Phase D UI with explicit unavailable states for order book, recent trades, funding, order logs, and credential validation, while retaining existing OHLCV/ticker/balance/order contracts. That alternative should not remove mocks or claim real coverage for unsupported data.

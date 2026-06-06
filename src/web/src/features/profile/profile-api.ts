@@ -3,6 +3,7 @@ import { API_ENDPOINTS, type ProfileDto, type RiskLevel } from "@/lib/api-contra
 import type { NormalizedApiError } from "@/lib/api-errors"
 import { statusFromError, type ProtectedWorkflowStatus } from "@/lib/protected-workflow-state"
 import type { ProfileFormValues } from "@/features/settings/types"
+import type { AuthUser } from "@/features/auth/types"
 
 export interface Profile {
   id?: string
@@ -22,6 +23,30 @@ export interface ProfileCreateInput {
   avatarUrl?: string | null
   riskLevel: RiskLevel
   investmentGoal: string
+}
+
+export const AVATAR_UPLOAD_CONTRACT = {
+  description:
+    "Profile avatar upload contract is not available yet. The UI can display existing avatar URLs but must not accept raw image uploads until backend storage and moderation rules are documented.",
+  requiredBackendContract: [
+    "avatar upload endpoint",
+    "maximum file size and MIME allowlist",
+    "storage location and signed URL behavior",
+    "profile avatar_url update semantics",
+  ],
+  status: "backend-contract-missing",
+  supported: false,
+} as const
+
+export interface ProfileSummary {
+  avatarUrl: string
+  displayName: string
+  email: string
+  initials: string
+  profileStateLabel: string
+  riskLabel: string
+  riskLevel: RiskLevel
+  userState: string
 }
 
 function isRiskLevel(value: unknown): value is RiskLevel {
@@ -82,6 +107,52 @@ function isSupportedAvatarUrl(value: string | null | undefined): value is string
     value.startsWith("https://") ||
     value.startsWith("data:image/")
   )
+}
+
+function initialsFromName(name: string) {
+  const parts = name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+
+  if (parts.length === 0) return "TC"
+  return parts.map((part) => part[0]?.toUpperCase()).join("")
+}
+
+function riskLabelFromLevel(level: RiskLevel) {
+  if (level === "low") return "Low risk"
+  if (level === "high") return "High risk"
+  return "Medium risk"
+}
+
+function profileStateLabelFromState(value: string | undefined) {
+  if (!value) return "Profile available"
+  const normalized = value.trim().toLowerCase()
+  if (!normalized) return "Profile available"
+  return `Profile ${normalized.replace(/[_-]+/g, " ")}`
+}
+
+export function createProfileSummary(
+  profile: Profile | null | undefined,
+  authUser: AuthUser | null | undefined,
+): ProfileSummary {
+  const displayName = profile?.fullName || authUser?.fullName || "TradingClaw trader"
+  const email = profile?.email || authUser?.email || "Email unavailable"
+  const riskLevel = profile?.riskLevel || authUser?.riskLevel || "medium"
+  const userState = profile?.userState || "available"
+  const avatarUrl = profile?.avatarUrl || authUser?.avatarUrl || ""
+
+  return {
+    avatarUrl,
+    displayName,
+    email,
+    initials: initialsFromName(displayName),
+    profileStateLabel: profileStateLabelFromState(userState),
+    riskLabel: riskLabelFromLevel(riskLevel),
+    riskLevel,
+    userState,
+  }
 }
 
 export async function getProfile() {

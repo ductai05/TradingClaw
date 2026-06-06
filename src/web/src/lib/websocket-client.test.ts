@@ -132,11 +132,12 @@ describe("websocket client", () => {
     expect(errors).toContain("WebSocket sent an unreadable message.")
   })
 
-  it("emits stream warning toasts for socket errors and exhausted reconnects", () => {
+  it("uses status callbacks for socket errors and emits one warning after exhausted reconnects", () => {
+    const statuses: WebSocketClientStatus[] = []
     const client = createWebSocketClient({
       url: "wss://example.test/stream",
       maxReconnects: 0,
-      onStatus: vi.fn(),
+      onStatus: (status) => statuses.push(status),
       onMessage: vi.fn(),
       onError: vi.fn(),
       parseMessage: (value) => value,
@@ -146,9 +147,10 @@ describe("websocket client", () => {
     FakeWebSocket.instances[0].onerror?.()
     FakeWebSocket.instances[0].onclose?.({ code: 1006 })
 
-    expect(notifyStreamWarning).toHaveBeenCalledWith("Market stream connection failed.")
+    expect(statuses).toContain("error")
     expect(notifyStreamWarning).toHaveBeenCalledWith(
       "Market stream closed after reconnect attempts.",
     )
+    expect(notifyStreamWarning).not.toHaveBeenCalledWith("Market stream connection failed.")
   })
 })

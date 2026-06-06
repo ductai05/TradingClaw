@@ -103,7 +103,6 @@ export function createWebSocketClient<TMessage>(
     socket.onerror = () => {
       options.onStatus("error")
       options.onError?.("WebSocket connection failed.")
-      notifyStreamWarning("Market stream connection failed.")
     }
 
     socket.onclose = (event) => {

@@ -162,3 +162,38 @@ Phase 3A validation must include:
 - No LLM provider DTOs in Phase 3A endpoint responses.
 - No order execution DTOs in Phase 3A endpoint responses.
 - No database migration or semantic-cache DTO dependency for Phase 3A.
+
+## Planned Phase G2 Market DTOs
+
+Status: proposed in `docs/design/phase-g2-market-contract-spec.md`, not active until Backend D0.1 is implemented and tested.
+
+Planned credential DTOs:
+
+- `CredentialConnectionStatus`: `unknown`, `connected`, `invalid`, `timeout`, `insufficient_permission`, `disabled`, `error`.
+- `CredentialValidationRequest`: requested capability, initially `account_balance`.
+- `CredentialValidationResponse`: exchange name, status, capability, checked timestamp, sanitized error code, sanitized message, and safe capability metadata.
+- Extended `CredentialResponse`: existing masked metadata plus `enabled`, `connection_status`, `last_checked_at`, sanitized error fields, and safe capabilities. It must never include raw keys, encrypted keys, signatures, provider payloads, tokens, or account secrets.
+
+Planned order DTOs:
+
+- `OrderHistoryResponse`: paginated list of current-user sandbox order records plus `next_cursor`.
+- `SandboxOrderRecord`: persisted sandbox order summary with order id, client order id, symbol, side, order type, status, source, account mode, quantities, fill count, and timestamps.
+- `SandboxOrderDetail`: one owner-scoped order with fills and status events.
+- `OrderFillRecord`: price, quantity, commission, commission asset, provider trade id if available, and fill timestamp.
+- `OrderStatusEventRecord`: submitted, accepted, filled, partially filled, rejected, cancelled, or failed event with sanitized error fields.
+
+Planned market DTOs:
+
+- `MarketAssetSummaryResponse`: provider, source, retrieved timestamp, assets, and unavailable entries.
+- `MarketAssetSummary`: symbol, base asset, quote asset, display name, icon key, status, ticker fields, trading rules, and funding support object.
+- `TradingRules`: min quantity, min notional, step size, tick size, quote precision, base precision, supported intervals, and supported order types.
+- `FundingSupport`: `supported`, `state`, nullable rate, nullable next funding time, and nullable source. For Binance Spot Testnet, `supported=false`, `state=unsupported`, and rate fields are null.
+- `OrderBookResponse`: symbol, provider, source, retrieved timestamp, last update id, bid levels, and ask levels.
+- `RecentTradesResponse`: symbol, provider, source, retrieved timestamp, and recent trade rows. Trade side may be `buy`, `sell`, or `unknown`.
+
+Planned DTO safety requirements:
+
+- Numeric exchange values remain decimal strings in HTTP responses unless an existing contract already uses another safe representation.
+- Response models must be explicit Pydantic models so OpenAPI documents request and response shapes.
+- Error models must use stable sanitized codes and messages.
+- No live, margin, futures, leverage, withdrawal, raw provider payload, or secret-bearing fields are accepted or returned by Backend D0.1 sandbox contracts.

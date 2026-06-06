@@ -220,3 +220,27 @@ Phase E Dashboard should not claim fully real data until portfolio snapshot writ
 Phase F ML should not start frontend integration until main-backend ML gateway routes and persistence for Kronos forecasts, FinBERT sentiment, and Isolation Forest anomaly records are approved. The frontend must not call ML service endpoints directly or handle ML API keys.
 
 If backend work is not approved next, the safe frontend-only alternative is to implement Phase D UI with explicit unavailable states for order book, recent trades, funding, order logs, and credential validation, while retaining existing OHLCV, ticker, balance, and sandbox order contracts. That alternative should not remove mocks or claim real coverage for unsupported data.
+
+## Phase G2 Market Contract Specification
+
+Status: specification complete, implementation not started.
+
+The Phase G2 Market contract specification is captured in `docs/design/phase-g2-market-contract-spec.md`. It converts the Phase G1 API gaps and database persistence audit into an implementation-ready backend contract package for Phase D Market.
+
+Approved design decisions:
+
+- Credential `connected` status must require a real provider capability check. For `binance_testnet`, the first approved check is account balance retrieval.
+- Credential state must support `unknown`, `connected`, `invalid`, `timeout`, `insufficient_permission`, `disabled`, and `error`.
+- Credential responses may expose only safe status metadata, timestamps, sanitized messages, and safe capability metadata.
+- `POST /api/v1/orders` remains the single sandbox order submission path. Phase G2 does not introduce a second trading path.
+- Sandbox order history, fills, and status events require durable persistence before Phase D can show real order and trade logs.
+- Asset selector data should come from a batch asset summary contract that includes symbol metadata, ticker fields, trading rules, and explicit funding support state.
+- Funding is explicitly unsupported for current Binance Spot Testnet scope. The UI must not display a numeric funding rate unless a real funding source is added later.
+- Order book and recent trades should be read-only, on-demand backend endpoints. They should not be persisted unless a later performance review justifies short-lived caching or retention.
+- Current `WS /ws/market/{symbol}` remains ticker-only for Backend D0.1. Phase D should use one workspace-owned stream per selected symbol and suppress repeated warning toasts in favor of controlled stream state.
+
+Recommended next implementation phase: Backend D0.1, not Phase D frontend. Backend D0.1 should implement the approved G2 contracts before the Market UI claims real credential, order-log, trade-log, asset-summary, order-book, recent-trades, or stream-health coverage.
+
+Remaining blocker if Backend D0.1 is not approved:
+
+- Phase D frontend may restructure the Market workspace only with explicit unavailable or disabled states for credential validation, order logs, trade logs, funding, order book, and recent trades. It must not remove mocks or present unsupported data as real.

@@ -1,4 +1,4 @@
-# TradingClaw Backend — API & Implementation Reference
+# TradingClaw Backend - API & Implementation Reference
 
 > **Source**: Migrated from `docs/api/backend-endpoints.md` on 2026-05-23.
 > For high-level architecture see [`docs/backend/architecture/overview.md`](../architecture/overview.md); for database schema rationale see [`docs/backend/architecture/database-design.md`](../architecture/database-design.md).
@@ -72,6 +72,29 @@ Phase 3A `/bots`, `/monitor/status`, `/monitor/alerts`, and `/tutor/explain` end
 Binance sandbox routes are Testnet-only. `LIVE_TRADING_ENABLED=true` does not unlock live trading for these routes. Unsupported legacy provider values fail validation before service dispatch, and legacy Binance OHLCV delegates to the sandbox candle service.
 
 Phase 3A `/bots`, `/monitor/status`, `/monitor/alerts`, and `/tutor/explain` endpoints are simulation-only. They must not be implemented by reusing persisted smart-order execution, order placement, LLM provider, LangGraph, or BE-6.5 behavior.
+
+## Planned Phase G2 Market Contracts
+
+Status: proposed in `docs/design/phase-g2-market-contract-spec.md`, not active until Backend D0.1 is implemented and tested.
+
+| Endpoint | Auth | Purpose | Status |
+| --- | --- | --- | --- |
+| `POST /api/v1/credentials/{exchange_name}/validate` | Supabase JWT | Perform a real provider capability check and persist sanitized credential status. `binance_testnet` should use account balance retrieval first. | Proposed Backend D0.1 |
+| `PATCH /api/v1/credentials/{exchange_name}/state` | Supabase JWT | Enable or disable a saved credential without deleting encrypted values. Disabled credentials cannot validate, fetch balances, or place sandbox orders. | Proposed Backend D0.1 |
+| `GET /api/v1/orders` | Supabase JWT | List current user's persisted sandbox order records with pagination. | Proposed Backend D0.1 |
+| `GET /api/v1/orders/{order_id}` | Supabase JWT | Read one owner-scoped sandbox order record with fills and status events. Cross-user reads return 404. | Proposed Backend D0.1 |
+| `GET /api/v1/market-data/{provider}/asset-summaries` | Public | Return batch asset selector data with ticker fields, trading rules, and explicit funding support state. | Proposed Backend D0.1 |
+| `GET /api/v1/market-data/{provider}/order-book/{symbol}` | Public | Return read-only on-demand order book depth. | Proposed Backend D0.1 |
+| `GET /api/v1/market-data/{provider}/trades/{symbol}` | Public | Return read-only on-demand recent trades. | Proposed Backend D0.1 |
+
+Planned Phase G2 safety rules:
+
+- Credential `connected` status must require a real provider capability check. Namespace-only validation is insufficient.
+- Sandbox order history must remain Binance Spot Testnet only.
+- Funding is explicitly unsupported for current Spot Testnet scope unless a later approved contract adds a real funding source.
+- Order book and recent trades should not be persisted for Backend D0.1.
+- No endpoint may expose raw API keys, encrypted keys, request signatures, provider payloads, JWTs, service role keys, ML keys, or account secrets.
+- No endpoint may enable live trading.
 
 ## Database Tables
 

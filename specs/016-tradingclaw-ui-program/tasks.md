@@ -26,9 +26,9 @@
 **Purpose**: Complete audit gates before broad data-source implementation.
 
 - [ ] T007 [P] Create Backend to Frontend API Gap Audit in `docs/design/backend-frontend-api-gap-audit.md`
-- [ ] T008 [P] Create Database Schema Audit in `docs/design/database-schema-audit.md`
+- [ ] T008 [P] Create Database Schema Audit in `docs/design/database-schema-persistence-audit.md`
 - [ ] T009 [P] Map frontend API contracts in `src/web/src/lib/api-contracts.ts` to backend route files under `src/apps/api/routes`
-- [ ] T010 [P] Map current database tables from `src/db/001_backend_tables.sql`, `src/db/002_v1_schema.sql`, `src/db/003_allow_binance_testnet_credentials.sql`, and `src/db/004_vndirect_purge_and_llm_token_logs.sql` in `docs/design/database-schema-audit.md`
+- [ ] T010 [P] Map current database tables from `src/db/001_backend_tables.sql`, `src/db/002_v1_schema.sql`, `src/db/003_allow_binance_testnet_credentials.sql`, and `src/db/004_vndirect_purge_and_llm_token_logs.sql` in `docs/design/database-schema-persistence-audit.md`
 - [ ] T011 Document mock-data replacement policy for dashboard, market, reports, settings, journal, and MSW fixtures in `docs/design/backend-frontend-api-gap-audit.md`
 - [ ] T012 Document safety constraints for `LIVE_TRADING_ENABLED=false`, sandbox/Testnet orders, provider secrets, and ML keys in `docs/design/backend-frontend-api-gap-audit.md`
 
@@ -223,7 +223,7 @@
 
 ## Phase 9: User Story 7 - API Gap and Database Schema Audit (Priority: P1)
 
-**Phase G2 note**: T007 through T012 provide the prerequisite audit gate before Phases D, E, and F. T096 through T101 close the audit with detailed cleanup, migration, and follow-up recommendations before backend contract or database schema changes are approved.
+**Phase G2 note**: T007 through T012 provide the prerequisite audit gate before Phases D, E, and F. T096 through T101 close the audit with detailed cleanup, migration, and follow-up recommendations before backend contract or database schema changes are approved. The approved Phase G2 design subset adds T111 through T119 for Market contract and migration planning only. No product code, frontend UI, backend route implementation, database migration, ML integration, mock removal, or live-trading behavior is approved by these G2 planning tasks.
 
 **Goal**: Complete API and DB audit deliverables before broad data integration, schema cleanup, or mock removal.
 
@@ -233,12 +233,26 @@
 
 - [ ] T096 [P] [US7] Compare `docs/backend/api/endpoints.md` with `src/apps/api/routes` in `docs/design/backend-frontend-api-gap-audit.md`
 - [ ] T097 [P] [US7] Compare `src/web/src/lib/api-contracts.ts` with feature API clients in `docs/design/backend-frontend-api-gap-audit.md`
-- [ ] T098 [P] [US7] Compare `docs/backend/architecture/database-design.md` with `src/db` migrations in `docs/design/database-schema-audit.md`
-- [ ] T099 [P] [US7] Classify active, planned, legacy, unused, and unsafe-to-remove schema artifacts in `docs/design/database-schema-audit.md`
+- [ ] T098 [P] [US7] Compare `docs/backend/architecture/database-design.md` with `src/db` migrations in `docs/design/database-schema-persistence-audit.md`
+- [ ] T099 [P] [US7] Classify active, planned, legacy, unused, and unsafe-to-remove schema artifacts in `docs/design/database-schema-persistence-audit.md`
 - [ ] T100 [US7] Create follow-up implementation recommendations in `docs/design/backend-frontend-api-gap-audit.md`
-- [ ] T101 [US7] Create migration risk and rollback recommendations in `docs/design/database-schema-audit.md`
+- [ ] T101 [US7] Create migration risk and rollback recommendations in `docs/design/database-schema-persistence-audit.md`
 
 **Checkpoint**: Phase G is audit-only. It must not implement backend contracts, migrations, or mock removal.
+
+### Phase G2 Design Tasks for Phase D Market Contracts
+
+**Approved subset**: T111 through T119 are approved for database migration design and backend contract specification only. They prepare the minimum backend contract set needed before Phase D Market implementation. They do not authorize migrations, route implementation, frontend Market redesign, Dashboard real data, ML integration, or live trading.
+
+- [X] T111 [US7] Create Phase G2 Market contract specification in `docs/design/phase-g2-market-contract-spec.md`
+- [X] T112 [US7] Specify credential validation status states, capability checks, response hygiene, and migration options in `docs/design/phase-g2-market-contract-spec.md`
+- [X] T113 [US7] Specify sandbox order history, order fills, order status event contracts, pagination, ownership, and migration options in `docs/design/phase-g2-market-contract-spec.md`
+- [X] T114 [US7] Specify symbol trading rules, funding support state, market asset summary, order book, and recent trades contracts in `docs/design/phase-g2-market-contract-spec.md`
+- [X] T115 [US7] Specify Market WebSocket stream ownership, heartbeat, reconnect, unsupported frames, and future candle delta policy in `docs/design/phase-g2-market-contract-spec.md`
+- [X] T116 [US7] Update `docs/design/backend-frontend-api-gap-audit.md` with Phase G2 contract decisions and remaining blockers
+- [X] T117 [US7] Update `docs/design/database-schema-persistence-audit.md` with Phase G2 migration planning decisions if schema decisions change
+- [X] T118 [US7] Define Backend D0.1 implementation acceptance criteria, tests, docs, demos, and secret scans in `docs/design/phase-g2-market-contract-spec.md`
+- [X] T119 [US7] Run docs-only validation, `git diff --check`, markdown script discovery, and static secret scans for changed docs
 
 ---
 

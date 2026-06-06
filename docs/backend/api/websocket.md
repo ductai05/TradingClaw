@@ -55,3 +55,26 @@ requiring manual REST tick injection.
 
 - `src/apps/tests/services/test_websocket_manager.py`
 - `src/apps/tests/services/test_bot_tick_evaluator.py`
+
+## Planned Phase G2 Market Workspace Ownership Rules
+
+Status: proposed in `docs/design/phase-g2-market-contract-spec.md`, not active behavior changes unless Backend D0.1 explicitly updates tests and route code.
+
+Current `WS /ws/market/{symbol}` remains ticker-only for Backend D0.1. It does not stream candles, order book, recent trades, or funding data.
+
+Phase D frontend ownership rules:
+
+1. The Market workspace owns one active stream for the selected symbol.
+2. When the selected symbol changes, the frontend closes the previous stream before opening the new one.
+3. Child widgets consume the workspace stream state and should not create duplicate streams for the same selected symbol.
+4. Frames whose symbol does not match the selected workspace symbol are ignored.
+5. Ping frames update heartbeat state and must not trigger warning toasts.
+6. Error frames update controlled stream status with rate-limited user messaging.
+7. Unsupported frames are ignored and counted for diagnostics only.
+
+Backend D0.1 compatibility rules:
+
+- Preserve ticker payload compatibility. Existing ticker frames without `type` must still be treated as ticker frames by clients.
+- Ping frames use `type = "ping"` and may include a timestamp.
+- Error frames use `type = "error"` and sanitized messages only.
+- Candle delta frames are not part of Backend D0.1. If added later, use a separate approved contract with `type = "candle_delta"`, `symbol`, `interval`, `is_closed`, and a normalized candle payload.

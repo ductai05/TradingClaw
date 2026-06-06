@@ -236,3 +236,80 @@ Do not start Phase D Market real-data UI implementation until at least credentia
 Do not start Phase E Dashboard real-data implementation until portfolio snapshots, bot persistence, and alert notification persistence are approved.
 
 Do not start Phase F ML integration until backend-mediated ML routes and ML result persistence are approved.
+
+## Phase G2 Market Migration Decisions
+
+Status: specification complete, migrations not created.
+
+The Phase G2 Market contract specification is captured in `docs/design/phase-g2-market-contract-spec.md`. It narrows the database work needed before Phase D Market to the smallest safe backend contract set.
+
+### Proposed Backend D0.1 Migration Package
+
+Recommended migration file if implementation is approved:
+
+- `src/db/005_market_phase_d_contracts.sql`
+
+The migration should be additive unless an existing constraint must be safely tightened after checking current rows. It must not delete user data, expose credential material, or enable live trading.
+
+### Credential Persistence Decisions
+
+Use both latest-state fields and validation history:
+
+- Add latest status fields to `exchange_credentials`: `enabled`, `connection_status`, `last_checked_at`, `last_error_code`, `last_error_message`, `capabilities`, and `status_updated_at`.
+- Add `credential_validation_events` for auditable sanitized validation outcomes.
+- Keep direct access to `exchange_credentials` revoked from browser roles.
+- Allow authenticated users to select only their own validation events if the UI needs history.
+- Backend service role writes validation state after a real provider capability check.
+
+`connected` must mean a real capability check succeeded. For `binance_testnet`, Backend D0.1 should use account balance retrieval as the first capability check.
+
+### Sandbox Order Persistence Decisions
+
+Use the existing `orders` table as the parent order history table and align it with the active sandbox response:
+
+- Reuse `exchange_order_id` for Binance order id.
+- Reuse `idempotency_key` for client order id.
+- Add sandbox-specific fields such as `source`, `account_mode`, `credential_id`, quantities, `quote_order_qty`, `time_in_force`, `submitted_at`, provider update timestamp, and sanitized status reason fields.
+- Keep Backend D0.1 writes sandbox/Testnet-only.
+- Add order history indexes by user, creation time, symbol, and status.
+
+Create child tables:
+
+- `order_fills` for fill price, quantity, commission, commission asset, trade id if available, and fill timestamp.
+- `order_status_events` for submitted, accepted, filled, partially filled, rejected, cancelled, and failed events.
+
+Both child tables must be user-owned, RLS-enabled, and service-written only.
+
+### Asset And Trading Rule Decisions
+
+Extend `assets` with explicit trading-rule fields instead of relying only on metadata:
+
+- display name
+- status
+- icon key
+- base and quote precision
+- min quantity
+- min notional
+- step size
+- tick size
+- supported intervals
+- supported order types
+- funding support state
+- rules update timestamp
+
+Funding remains explicitly unsupported for current Binance Spot Testnet scope. Numeric funding values must remain null unless a real funding source is added in a later approved phase.
+
+### No Persistence For Order Book And Recent Trades
+
+Do not add order book or recent trades tables for Backend D0.1. These are fast-changing read-only market data surfaces. Use on-demand backend endpoints first, with an optional short-lived service cache only if provider pressure or latency requires it.
+
+### Migration Risk Notes
+
+- Tightening `orders.mode` requires checking existing data first because the current schema allows `paper`, `testnet`, and `live`.
+- Existing `smart_orders` still allows `mode = 'live'`. Backend D0.1 should not use `smart_orders`, but a later safety migration should tighten or isolate it before any live-related feature is considered.
+- Credential event messages must be sanitized. Do not store provider raw payloads, decrypted keys, signatures, request headers, auth tokens, or account secrets.
+- RLS policies must be tested with cross-user reads and direct browser-role write attempts.
+
+### Exact Next Phase
+
+Recommended exact next phase: Backend D0.1. Implement `src/db/005_market_phase_d_contracts.sql`, backend repositories, services, route schemas, tests, and backend API docs for the Phase G2 Market contract. Do not start Phase D frontend real-data work until Backend D0.1 passes migration, route, OpenAPI, safety, and secret-hygiene tests.

@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TradingClaw Dashboard Layout Mockup</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Outfit', 'sans-serif'],
+          },
+          colors: {
+            border: 'rgba(255, 255, 255, 0.08)',
+            background: '#0B0F17',
+            card: 'rgba(17, 24, 39, 0.7)',
+            primary: {
+              DEFAULT: '#3B82F6',
+              foreground: '#FFFFFF',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #080A10;
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.08) 0px, transparent 50%),
+        radial-gradient(at 50% 0%, rgba(139, 92, 246, 0.05) 0px, transparent 50%);
+    }
+    .glass-panel {
+      background: rgba(15, 22, 36, 0.6);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .glass-panel-strong {
+      background: rgba(20, 30, 50, 0.75);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    /* Custom hover scrollbar */
+    .custom-scrollbar-visible-hover {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      transition: scrollbar-color 0.2s ease;
+    }
+    .custom-scrollbar-visible-hover::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+      background: transparent;
+    }
+    .custom-scrollbar-visible-hover::-webkit-scrollbar-thumb {
+      background: transparent;
+      border-radius: 4px;
+      transition: background-color 0.2s ease;
+    }
+    .custom-scrollbar-visible-hover:hover {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+    }
+    .custom-scrollbar-visible-hover:hover::-webkit-scrollbar-thumb {
+      background-color: rgba(255, 255, 255, 0.2);
+    }
+    .custom-scrollbar-visible-hover::-webkit-scrollbar-thumb:hover {
+      background-color: rgba(255, 255, 255, 0.4);
+    }
+  </style>
+</head>
+<body class="text-slate-200 min-h-screen p-6 font-sans">
+  
+  <div class="max-w-7xl mx-auto space-y-6">
+    
+    <!-- Top Bar Control Panel -->
+    <div class="glass-panel-strong p-4 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xl">
+      <div>
+        <h2 class="text-lg font-bold text-white flex items-center gap-2">
+          <i data-lucide="layout-template" class="text-blue-500 h-5 w-5"></i>
+          TradingClaw Layout Simulator
+        </h2>
+        <p class="text-xs text-slate-400 mt-0.5">Choose which widget replaces the original Portfolio Value Card</p>
+      </div>
+      
+      <!-- Interactive Selector Tabs -->
+      <div class="flex flex-wrap gap-2 bg-slate-900/60 p-1.5 rounded-lg border border-white/5">
+        <button onclick="switchLayout('quick-actions')" id="btn-quick-actions" class="layout-tab px-3 py-1.5 text-xs font-semibold rounded-md transition-all bg-blue-600 text-white shadow">
+          Quick Actions
+        </button>
+        <button onclick="switchLayout('ai-forecast')" id="btn-ai-forecast" class="layout-tab px-3 py-1.5 text-xs font-semibold rounded-md transition-all text-slate-400 hover:text-white">
+          AI Forecast
+        </button>
+        <button onclick="switchLayout('fear-greed')" id="btn-fear-greed" class="layout-tab px-3 py-1.5 text-xs font-semibold rounded-md transition-all text-slate-400 hover:text-white">
+          Fear & Greed
+        </button>
+        <button onclick="switchLayout('recent-activity')" id="btn-recent-activity" class="layout-tab px-3 py-1.5 text-xs font-semibold rounded-md transition-all text-slate-400 hover:text-white">
+          Recent Activity
+        </button>
+      </div>
+    </div>
+
+    <!-- Header Section -->
+    <div class="flex items-center justify-between">
+      <div>
+        <h1 class="text-3xl font-extrabold tracking-tight text-white">Dashboard</h1>
+        <p class="text-sm text-slate-400 mt-1">Multi-credential portfolio summary, bot monitors, alerts, and market overview</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          Backend Connected
+        </span>
+      </div>
+    </div>
+
+    <!-- ================== NEW DESIGN: Portfolio Summary by Credential ================== -->
+    <div class="glass-panel-strong rounded-xl shadow-xl border border-white/5 overflow-hidden">
+      <!-- Title bar -->
+      <div class="p-4 border-b border-white/5 flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+          <i data-lucide="wallet" class="h-4 w-4 text-blue-500"></i>
+          Portfolio Summary
+        </h3>
+        <span class="text-xs text-slate-500">Updated just now</span>
+      </div>
+
+      <!-- Main Horizontal Layout -->
+      <div class="p-6 flex flex-col md:flex-row gap-6 items-stretch">
+        
+        <!-- Left Column: Total Value & Overall PnL -->
+        <div class="w-full md:w-[240px] shrink-0 flex flex-col justify-center border-b md:border-b-0 md:border-r border-white/10 pb-4 md:pb-0 pr-0 md:pr-6">
+          <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Value</span>
+          <!-- With Tooltip target simulated -->
+          <div class="text-3xl font-extrabold text-white tracking-tight tabular-nums mt-1 cursor-help" title="Combined value of all active credentials">
+            $106,654.29
+          </div>
+          <div class="flex items-center gap-1.5 mt-2">
+            <span class="inline-flex items-center gap-0.5 text-xs font-semibold px-2 py-0.5 rounded border text-emerald-400 bg-emerald-500/10 border-emerald-500/20">
+              <i data-lucide="trending-up" class="h-3 w-3"></i>
+              +2.45%
+            </span>
+            <span class="text-[10px] text-slate-500">Overall 24h PnL</span>
+          </div>
+        </div>
+
+        <!-- Right Column: Scrollable Table of Credentials -->
+        <div class="flex-1 min-w-0 overflow-y-auto max-h-[160px] pr-1 custom-scrollbar-visible-hover">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-white/10 text-slate-400 font-semibold uppercase tracking-wider sticky top-0 bg-[#0F1624]/90 backdrop-blur z-10">
+                <th class="py-2 px-3">Credential</th>
+                <th class="py-2 px-3 text-center">State</th>
+                <th class="py-2 px-3">Balance / Trend</th>
+                <th class="py-2 px-3">24h Change</th>
+                <th class="py-2 px-3">Chart</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Row 1: binance_testnet -->
+              <tr class="border-b border-white/5 hover:bg-slate-900/40 transition-colors">
+                <td class="py-2.5 px-3">
+                  <span class="font-bold text-white block">binance_testnet</span>
+                  <span class="text-[10px] text-slate-500">USDT</span>
+                </td>
+                <td class="py-2.5 px-3 text-center">
+                  <span class="px-2 py-0.5 text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-full">
+                    Connected
+                  </span>
+                </td>
+                <td class="py-2.5 px-3">
+                  <span class="font-bold text-white block">$12,450.84</span>
+                  <span class="text-[10px] text-emerald-400 font-medium">+3.24%</span>
+                </td>
+                <td class="py-2.5 px-3 font-medium text-emerald-400">
+                  +$390.84
+                </td>
+                <td class="py-2.5 px-3">
+                  <!-- Simulated Sparkline SVG -->
+                  <svg class="h-8 w-28 overflow-visible" viewBox="0 0 120 30">
+                    <polyline fill="none" stroke="#10B981" stroke-width="1.5" points="0,24 20,19.5 40,21 60,13.5 80,4.5 100,8.2 120,3" />
+                  </svg>
+                </td>
+              </tr>
+
+              <!-- Row 2: binance_main -->
+              <tr class="border-b border-white/5 hover:bg-slate-900/40 transition-colors">
+                <td class="py-2.5 px-3">
+                  <span class="font-bold text-white block">binance_main</span>
+                  <span class="text-[10px] text-slate-500">USDT</span>
+                </td>
+                <td class="py-2.5 px-3 text-center">
+                  <span class="px-2 py-0.5 text-[10px] font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded-full">
+                    Stale
+                  </span>
+                </td>
+                <td class="py-2.5 px-3">
+                  <span class="font-bold text-white block">$94,203.45</span>
+                  <span class="text-[10px] text-rose-400 font-medium">-1.42%</span>
+                </td>
+                <td class="py-2.5 px-3 font-medium text-rose-400">
+                  -$1,357.20
+                </td>
+                <td class="py-2.5 px-3">
+                  <!-- Simulated Sparkline SVG -->
+                  <svg class="h-8 w-28 overflow-visible" viewBox="0 0 120 30">
+                    <polyline fill="none" stroke="#EF4444" stroke-width="1.5" points="0,7.5 20,4.5 40,1.5 60,9 80,12 100,10.5 120,15" />
+                  </svg>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Main Grid Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 items-stretch">
+      
+      <!-- ================== LEFT SIDEBAR: DYNAMIC REPLACE WIDGET (1 Col) ================== -->
+      <div class="lg:col-span-1 h-full min-h-[350px]">
+        
+        <!-- Tab Layout A: Quick Actions -->
+        <div id="layout-quick-actions" class="layout-option h-full glass-panel rounded-xl p-4 flex flex-col shadow-md">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2 mb-4">
+            <i data-lucide="zap" class="text-yellow-500 h-4 w-4"></i>
+            Quick Actions
+          </h3>
+          <div class="flex-1 grid grid-cols-1 gap-2.5">
+            <a href="#" class="p-3 rounded-lg border border-white/5 bg-slate-900/30 hover:border-blue-500/40 hover:bg-blue-500/5 transition-all flex items-center gap-3 group">
+              <div class="h-8 w-8 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-400 group-hover:bg-blue-500 group-hover:text-white transition-colors">
+                <i data-lucide="plus" class="h-4 w-4"></i>
+              </div>
+              <div class="text-left">
+                <div class="text-xs font-bold text-white">Create Sandbox Bot</div>
+                <div class="text-[9px] text-slate-400">Launch a test automation</div>
+              </div>
+            </a>
+            
+            <a href="#" class="p-3 rounded-lg border border-white/5 bg-slate-900/30 hover:border-emerald-500/40 hover:bg-emerald-500/5 transition-all flex items-center gap-3 group">
+              <div class="h-8 w-8 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-400 group-hover:bg-emerald-500 group-hover:text-white transition-colors">
+                <i data-lucide="shopping-cart" class="h-4 w-4"></i>
+              </div>
+              <div class="text-left">
+                <div class="text-xs font-bold text-white">Execute Order</div>
+                <div class="text-[9px] text-slate-400">Place Sandbox Limit/Market Order</div>
+              </div>
+            </a>
+
+            <a href="#" class="p-3 rounded-lg border border-white/5 bg-slate-900/30 hover:border-indigo-500/40 hover:bg-indigo-500/5 transition-all flex items-center gap-3 group">
+              <div class="h-8 w-8 rounded-full bg-indigo-500/10 flex items-center justify-center text-indigo-400 group-hover:bg-indigo-500 group-hover:text-white transition-colors">
+                <i data-lucide="settings" class="h-4 w-4"></i>
+              </div>
+              <div class="text-left">
+                <div class="text-xs font-bold text-white">API Credentials</div>
+                <div class="text-[9px] text-slate-400">Manage keys & permissions</div>
+              </div>
+            </a>
+
+            <a href="#" class="p-3 rounded-lg border border-white/5 bg-slate-900/30 hover:border-purple-500/40 hover:bg-purple-500/5 transition-all flex items-center gap-3 group">
+              <div class="h-8 w-8 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:bg-purple-500 group-hover:text-white transition-colors">
+                <i data-lucide="file-text" class="h-4 w-4"></i>
+              </div>
+              <div class="text-left">
+                <div class="text-xs font-bold text-white">System Diagnostics</div>
+                <div class="text-[9px] text-slate-400">Check service integrations</div>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        <!-- Tab Layout B: AI Forecast Card -->
+        <div id="layout-ai-forecast" class="layout-option h-full glass-panel rounded-xl p-4 hidden flex flex-col shadow-md">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2 mb-4">
+            <i data-lucide="brain" class="text-purple-400 h-4 w-4"></i>
+            AI Trend Forecast (FinBERT)
+          </h3>
+          <div class="flex-1 flex flex-col justify-between space-y-4">
+            <div class="rounded-lg border border-dashed border-white/10 bg-slate-900/40 p-4 text-center">
+              <div class="text-xs text-slate-400">Expected Direction</div>
+              <div class="text-xl font-extrabold text-emerald-400 mt-1">BULLISH (84%)</div>
+              <p class="text-[9px] text-slate-500 mt-2">Derived from FinBERT sentiment analysis of Bloomberg and Reuters tickers.</p>
+            </div>
+            
+            <div class="space-y-2">
+              <div class="flex justify-between text-[10px]">
+                <span class="text-slate-400">FinBERT Sentiment:</span>
+                <span class="font-semibold text-emerald-400">Bullish (0.84)</span>
+              </div>
+              <div class="flex justify-between text-[10px]">
+                <span class="text-slate-400">Target Range (24h):</span>
+                <span class="font-semibold text-white">$69,400 - $71,200</span>
+              </div>
+              <div class="flex justify-between text-[10px]">
+                <span class="text-slate-400">Last Computed:</span>
+                <span class="font-semibold text-slate-500">10 mins ago</span>
+              </div>
+            </div>
+
+            <div class="text-[9px] text-slate-500 border-t border-white/5 pt-2 text-center">
+              AI Forecast requires Phase F integration
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab Layout C: Fear & Greed Widget -->
+        <div id="layout-fear-greed" class="layout-option h-full glass-panel rounded-xl p-4 hidden flex flex-col shadow-md">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2 mb-4">
+            <i data-lucide="gauge" class="text-emerald-400 h-4 w-4"></i>
+            Fear & Greed Index
+          </h3>
+          <div class="flex-1 flex flex-col items-center justify-between py-2">
+            <!-- Simulated Gauge -->
+            <div class="relative w-28 h-14 overflow-hidden flex items-end justify-center">
+              <div class="absolute w-28 h-28 border-[12px] border-slate-800 rounded-full"></div>
+              <!-- Active color ring overlay -->
+              <div class="absolute w-28 h-28 border-[12px] border-emerald-500 rounded-full clip-half" style="transform: rotate(45deg);"></div>
+              <div class="text-center z-10">
+                <div class="text-2xl font-extrabold text-white">74</div>
+                <div class="text-[8px] font-bold text-emerald-400 uppercase tracking-wider">Greed</div>
+              </div>
+            </div>
+            
+            <div class="w-full space-y-2 mt-4">
+              <div class="flex justify-between text-[10px]">
+                <span class="text-slate-400">Yesterday:</span>
+                <span class="font-medium text-emerald-500">71 (Greed)</span>
+              </div>
+              <div class="flex justify-between text-[10px]">
+                <span class="text-slate-400">Last Week:</span>
+                <span class="font-medium text-amber-500">55 (Neutral)</span>
+              </div>
+              <div class="flex justify-between text-[10px]">
+                <span class="text-slate-400">Last Month:</span>
+                <span class="font-medium text-rose-500">38 (Fear)</span>
+              </div>
+            </div>
+
+            <div class="text-[9px] text-slate-500 text-center w-full border-t border-white/5 pt-2 mt-2">
+              Based on social sentiment & volume
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab Layout D: Recent Sandbox Activity -->
+        <div id="layout-recent-activity" class="layout-option h-full glass-panel rounded-xl p-4 hidden flex flex-col shadow-md">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2 mb-4">
+            <i data-lucide="history" class="text-blue-400 h-4 w-4"></i>
+            Recent Activity
+          </h3>
+          <div class="flex-1 flex flex-col justify-between space-y-3">
+            <div class="space-y-2 text-xs">
+              <div class="p-2 bg-slate-900/40 rounded border border-white/5 flex items-center justify-between">
+                <div>
+                  <span class="text-[9px] font-semibold bg-emerald-500/10 text-emerald-400 px-1 py-0.5 rounded mr-1.5">BUY</span>
+                  <span class="font-bold text-white">BTCUSDT</span>
+                </div>
+                <div class="text-right">
+                  <div class="font-bold text-white">0.012 BTC</div>
+                  <div class="text-[9px] text-slate-500">at $68,420</div>
+                </div>
+              </div>
+
+              <div class="p-2 bg-slate-900/40 rounded border border-white/5 flex items-center justify-between">
+                <div>
+                  <span class="text-[9px] font-semibold bg-rose-500/10 text-rose-400 px-1 py-0.5 rounded mr-1.5">SELL</span>
+                  <span class="font-bold text-white">ETHUSDT</span>
+                </div>
+                <div class="text-right">
+                  <div class="font-bold text-white">0.450 ETH</div>
+                  <div class="text-[9px] text-slate-500">at $3,810</div>
+                </div>
+              </div>
+
+              <div class="p-2 bg-slate-900/40 rounded border border-white/5 flex items-center justify-between">
+                <div>
+                  <span class="text-[9px] font-semibold bg-emerald-500/10 text-emerald-400 px-1 py-0.5 rounded mr-1.5">BUY</span>
+                  <span class="font-bold text-white">SOLUSDT</span>
+                </div>
+                <div class="text-right">
+                  <div class="font-bold text-white">4.500 SOL</div>
+                  <div class="text-[9px] text-slate-500">at $102</div>
+                </div>
+              </div>
+            </div>
+
+            <a href="#" class="text-[10px] text-blue-400 hover:text-blue-300 transition-colors flex items-center gap-1 justify-center border-t border-white/5 pt-2">
+              View Order History
+              <i data-lucide="arrow-right" class="h-3 w-3"></i>
+            </a>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ================== RIGHT SIDEBAR: OTHER WIDGETS (3 Cols) ================== -->
+      <div class="lg:col-span-3">
+        
+        <!-- Pinned Asset Trend Table (MarketTrend) -->
+        <div class="glass-panel rounded-xl overflow-hidden shadow-md">
+          <div class="p-4 border-b border-white/5 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="trending-up" class="text-blue-500 h-4 w-4"></i>
+              Market Trend & AI Forecast
+            </h3>
+            <span class="text-xs text-slate-400 hover:text-white transition-colors cursor-pointer flex items-center gap-1">
+              View Market
+              <i data-lucide="arrow-right" class="h-3 w-3"></i>
+            </span>
+          </div>
+          
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-white/5 text-slate-400 font-semibold bg-slate-900/20 uppercase tracking-wider">
+                <th class="py-3 px-4">Asset</th>
+                <th class="py-3 px-4">Price & Change</th>
+                <th class="py-3 px-4">AI Prediction</th>
+                <th class="py-3 px-4">AI Signal</th>
+                <th class="py-3 px-4 hidden md:table-cell">Latest News</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="border-b border-white/5 hover:bg-slate-900/40 transition-all cursor-pointer">
+                <td class="py-3.5 px-4 font-bold text-white flex items-center gap-2">
+                  <i data-lucide="star" class="h-3.5 w-3.5 fill-yellow-500 text-yellow-500"></i>
+                  BTCUSDT
+                </td>
+                <td class="py-3.5 px-4">
+                  <div class="font-bold text-white">$68,420.50</div>
+                  <div class="text-[10px] text-emerald-400 font-semibold flex items-center gap-0.5">
+                    <i data-lucide="trending-up" class="h-3 w-3"></i>
+                    +1.25%
+                  </div>
+                </td>
+                <td class="py-3.5 px-4 text-slate-500">Unavailable</td>
+                <td class="py-3.5 px-4">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-400">Unavailable</span>
+                </td>
+                <td class="py-3.5 px-4 text-slate-500 hidden md:table-cell">Unavailable</td>
+              </tr>
+
+              <tr class="border-b border-white/5 hover:bg-slate-900/40 transition-all cursor-pointer">
+                <td class="py-3.5 px-4 font-bold text-white flex items-center gap-2">
+                  <i data-lucide="star" class="h-3.5 w-3.5 fill-yellow-500 text-yellow-500"></i>
+                  ETHUSDT
+                </td>
+                <td class="py-3.5 px-4">
+                  <div class="font-bold text-white">$3,810.20</div>
+                  <div class="text-[10px] text-emerald-400 font-semibold flex items-center gap-0.5">
+                    <i data-lucide="trending-up" class="h-3 w-3"></i>
+                    +0.85%
+                  </div>
+                </td>
+                <td class="py-3.5 px-4 text-slate-500">Unavailable</td>
+                <td class="py-3.5 px-4">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-400">Unavailable</span>
+                </td>
+                <td class="py-3.5 px-4 text-slate-500 hidden md:table-cell">Unavailable</td>
+              </tr>
+
+              <tr class="hover:bg-slate-900/40 transition-all cursor-pointer">
+                <td class="py-3.5 px-4 font-bold text-white flex items-center gap-2">
+                  <i data-lucide="star" class="h-3.5 w-3.5 text-slate-600"></i>
+                  SOLUSDT
+                </td>
+                <td class="py-3.5 px-4">
+                  <div class="font-bold text-white">$102.15</div>
+                  <div class="text-[10px] text-rose-400 font-semibold flex items-center gap-0.5">
+                    <i data-lucide="trending-down" class="h-3 w-3"></i>
+                    -0.45%
+                  </div>
+                </td>
+                <td class="py-3.5 px-4 text-slate-500">Unavailable</td>
+                <td class="py-3.5 px-4">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-400">Unavailable</span>
+                </td>
+                <td class="py-3.5 px-4 text-slate-500 hidden md:table-cell">Unavailable</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Row 2 -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      
+      <!-- Recent Alerts Timeline -->
+      <div class="glass-panel rounded-xl p-4 flex flex-col shadow-md">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="bell" class="text-blue-500 h-4 w-4"></i>
+            Recent Alerts
+          </h3>
+          <span class="text-xs text-slate-400 hover:text-white transition-colors cursor-pointer flex items-center gap-1">
+            View Alerts
+            <i data-lucide="arrow-right" class="h-3 w-3"></i>
+          </span>
+        </div>
+        
+        <!-- Alerts Empty State styled like News -->
+        <div class="w-full flex items-start gap-3 rounded-lg border border-dashed border-border bg-muted/30 p-4 text-sm text-slate-400 justify-center text-center">
+          No simulation or system alerts received.
+        </div>
+      </div>
+
+      <!-- Market Overview & Financial News (Empty State) -->
+      <div class="glass-panel rounded-xl p-4 flex flex-col shadow-md">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="newspaper" class="text-blue-500 h-4 w-4"></i>
+            Market Overview & Financial News
+          </h3>
+        </div>
+        
+        <div class="w-full flex items-start gap-3 rounded-lg border border-dashed border-border bg-muted/30 p-4 text-sm text-slate-400 justify-center text-center">
+          News is unavailable because no sanitized backend news source exists.
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <script>
+    // Initialize Lucide Icons
+    lucide.createIcons();
+
+    // JavaScript to handle layout option switching
+    function switchLayout(layoutId) {
+      // Hide all options
+      document.querySelectorAll('.layout-option').forEach(el => {
+        el.classList.add('hidden');
+      });
+      // Show selected option
+      document.getElementById('layout-' + layoutId).classList.remove('hidden');
+
+      // Update button styles
+      document.querySelectorAll('.layout-tab').forEach(btn => {
+        btn.classList.remove('bg-blue-600', 'text-white', 'shadow');
+        btn.classList.add('text-slate-400', 'hover:text-white');
+      });
+      
+      const activeBtn = document.getElementById('btn-' + layoutId);
+      activeBtn.classList.remove('text-slate-400', 'hover:text-white');
+      activeBtn.classList.add('bg-blue-600', 'text-white', 'shadow');
+    }
+  </script>
+</body>
+</html>

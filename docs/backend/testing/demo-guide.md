@@ -448,16 +448,92 @@ durable bot inventory or a persistent notification center. Recent activity is
 current-user Binance Spot Testnet sandbox order history only. Component status
 contains sanitized connected, degraded, or unavailable states.
 
+## Demo 11 - Phase F0 Backend-Mediated ML Gateway
+
+Phase F0 ML endpoints are authenticated main-backend contracts. They do not
+implement frontend ML UI, Dashboard ML widgets, Market ML signals, Reports
+redesign, provider backend, database persistence, Supabase Auth changes, or
+live trading. Browser clients must call these main-backend routes only.
+
+Prerequisites:
+
+```bash
+export JWT="<access_token>"
+```
+
+ML gateway status:
+
+```bash
+curl -s http://localhost:8000/api/v1/ml/status \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+```
+
+Expected: returns `state`, `gateway_status`, and model availability for
+Kronos, FinBERT, and Isolation Forest. If the server-side ML gateway config is
+missing or the ML service is unavailable, the response returns explicit
+unavailable or timeout state instead of fake ML output.
+
+Kronos forecast:
+
+```bash
+curl -s -X POST http://localhost:8000/api/v1/ml/kronos/forecast \
+  -H "Authorization: Bearer ${JWT}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "symbol":"BTCUSDT",
+    "interval":"1m",
+    "horizon":2,
+    "candles":[
+      {
+        "timestamp":"2026-06-07T10:00:00Z",
+        "open":"49900",
+        "high":"50100",
+        "low":"49850",
+        "close":"50000",
+        "volume":"10"
+      }
+    ]
+  }' | python -m json.tool
+```
+
+Expected: returns sanitized forecast points when the upstream model is
+available. The response includes `advisory="not_trading_advice"` and does not
+place or enable orders.
+
+FinBERT sentiment:
+
+```bash
+curl -s -X POST http://localhost:8000/api/v1/ml/finbert/sentiment \
+  -H "Authorization: Bearer ${JWT}" \
+  -H "Content-Type: application/json" \
+  -d '{"text":"Bitcoin gains after a broad market update."}' | python -m json.tool
+```
+
+Expected: returns sanitized label, score, and probabilities. The response does
+not echo the raw text.
+
+Isolation Forest anomaly:
+
+```bash
+curl -s -X POST http://localhost:8000/api/v1/ml/isolation-forest/anomaly \
+  -H "Authorization: Bearer ${JWT}" \
+  -H "Content-Type: application/json" \
+  -d '{"symbol":"BTCUSDT","interval":"1m","features":[0.05,1200000.0,0.85]}' | python -m json.tool
+```
+
+Expected: returns sanitized anomaly flag, anomaly score, threshold, and
+severity when available, or an explicit unavailable state.
+
 ## Future Demos
 
-### Demo 11 - Signal Generation Demo - Future
+### Demo 12 - Signal Generation Demo - Future
 
-### Demo 12 - Smart Order Persistence Demo - Future
+### Demo 13 - Smart Order Persistence Demo - Future
 
-### Demo 13 - Live Order Execution Demo - Future
+### Demo 14 - Live Order Execution Demo - Future
 
 > Verify `LIVE_TRADING_ENABLED=false` before any future live-order demo.
 
-### Demo 14 - LLM Fallback Demo - Future
+### Demo 15 - LLM Fallback Demo - Future
 
-### Demo 15 - Cost Governance Demo - Future
+### Demo 16 - Cost Governance Demo - Future

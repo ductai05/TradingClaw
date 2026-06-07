@@ -307,3 +307,37 @@ using Phase E0 dashboard contracts. Do not implement ML, provider backend,
 Supabase Auth changes, portfolio writers, bot persistence, notification
 persistence, mock removal beyond verified dashboard fields, or live trading in
 Phase E1.
+
+## Phase F0 Backend-Mediated ML Gateway Update
+
+Date: 2026-06-07
+
+Phase F0 implemented authenticated main-backend ML gateway contracts without
+starting frontend ML integration, Dashboard ML widgets, Market ML signal UI,
+Reports redesign, provider backend, Supabase Auth changes, database migrations,
+mock removal, or live trading:
+
+| ML need | Phase F0 backend status | Remaining frontend responsibility |
+| --- | --- | --- |
+| ML service status | Implemented `GET /api/v1/ml/status` with sanitized gateway and model availability states | Use only main-backend status. Do not call the external ML service from browser code |
+| Kronos forecast | Implemented `POST /api/v1/ml/kronos/forecast` over validated symbol, interval, horizon, and candle input | Present as model output, not trading advice |
+| FinBERT sentiment | Implemented `POST /api/v1/ml/finbert/sentiment` over bounded text input | Do not echo raw text or claim news sourcing until a backend news contract exists |
+| Isolation Forest anomaly | Implemented `POST /api/v1/ml/isolation-forest/anomaly` over finite feature vectors | Label feature source and unavailable states clearly |
+| Secret handling | ML service URL, service key, protected request header, and raw upstream payloads remain server-side only | Add no `VITE_*` ML service variables and no direct ML service client |
+
+Updated blockers:
+
+- Phase F0 closes the main-backend route mediation gap for Kronos, FinBERT,
+  and Isolation Forest.
+- ML result persistence remains unavailable. No model run, forecast,
+  sentiment, or anomaly record tables were added.
+- Frontend Reports, Dashboard, and Market still must not display ML outputs as
+  real until a later frontend phase consumes these backend contracts through
+  the shared API client.
+- News/text sourcing for FinBERT remains undefined beyond caller-provided safe
+  text.
+
+Recommended exact next phase: Phase F1 frontend ML integration using the
+Phase F0 main-backend routes only. Do not implement database ML persistence,
+provider backend, Supabase Auth changes, direct frontend ML service calls,
+broad mock removal, or live trading in Phase F1.

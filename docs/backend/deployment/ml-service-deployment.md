@@ -11,21 +11,22 @@ The ML service is a lightweight FastAPI-based microservice designed to run CPU-o
 The ML service is stateless and protected by a shared API Key. All communications should go through an HTTPS encrypted reverse proxy.
 
 ### 1.1 Environment Variables
-On the ML server, the service is configured using the following environment variable:
-*   `TRADINGCLAW_ML_API_KEY`: The secret token required to access the inference endpoints (Default in templates: `TradingClawSecret2026`).
+On the ML server, the service is configured with a generated service-to-service
+secret. Store the value in the deployment platform's secret manager or systemd
+environment file. Do not write reusable secret values in docs, source, tests, or
+frontend runtime configuration.
 
 ### 1.2 Bruno API Testing Setup
 To test the endpoints using Bruno, configure your environment variables in the Bruno UI or edit [bruno/TradingClaw API/environments/local.bru](../../../bruno/TradingClaw%20API/environments/local.bru):
-1.  **`ml_base_url`**: The URL of your ML server.
-    *   *Local Tunneling:* `http://localhost:8000` (Forwarded via SSH: `ssh -L 8000:127.0.0.1:8000 kronos@<VPS_IP>`).
-    *   *Direct Access:* `http://<VPS_PUBLIC_IP>` (If port 80/443 is open).
-2.  **`ml_api_key`**: Your secret API token (Save this in the Bruno UI Environment Configuration as a masked secret).
+1.  **`ml_base_url`**: The URL of your ML server, stored only in the local Bruno secret environment when testing the ML service directly.
+    *   *Local tunneling:* Forward a local port to the private ML service host.
+    *   *Direct access:* Use only from trusted operator tooling, never from browser code.
+2.  **`ml_api_key`**: Your secret API token. Save this in the Bruno UI Environment Configuration as a masked secret.
 
 ### 1.3 Request Headers
-Every request to the ML service (except `/health`) must include the following header:
-```http
-X-API-Key: <your_secret_api_key>
-```
+Every protected ML service request must be authenticated by the main backend
+using a server-side secret header. Do not expose the header name or value in
+frontend code, browser configuration, screenshots, tests, or user-facing logs.
 
 ---
 
@@ -35,11 +36,10 @@ X-API-Key: <your_secret_api_key>
 This is the recommended deployment method for resource-constrained servers, as it minimizes RAM overhead by running on the host system without container virtualization layers.
 
 #### Step 1: User & OS Packages
-Create a dedicated user `kronos` with password `TradingClaw`, and install required dependencies:
+Create a dedicated non-root user for the ML service and install required dependencies:
 ```bash
 # Create user
 sudo useradd -m -s /bin/bash kronos
-echo "kronos:TradingClaw" | sudo chpasswd
 sudo usermod -aG sudo kronos
 echo "kronos ALL=(ALL) NOPASSWD:ALL" | sudo tee /etc/sudoers.d/kronos
 
@@ -81,7 +81,7 @@ WorkingDirectory=/home/kronos/tradingclaw-ml
 ExecStart=/home/kronos/tradingclaw-ml/venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000 --workers 1
 Restart=always
 RestartSec=5
-Environment=TRADINGCLAW_ML_API_KEY=TradingClawSecret2026
+Environment=TRADINGCLAW_ML_API_KEY=<generated-service-secret>
 CPUQuota=150%
 MemoryMax=2.5G
 
@@ -153,7 +153,7 @@ docker run -d \
   --name tradingclaw-ml \
   --cpus="2.0" \
   --memory="3.0g" \
-  -e TRADINGCLAW_ML_API_KEY="YourSecureApiKeyHere" \
+  -e TRADINGCLAW_ML_API_KEY="<generated-service-secret>" \
   -v /path/to/host/models:/app/models \
   --restart unless-stopped \
   tradingclaw-ml-service:latest
@@ -166,7 +166,7 @@ docker run -d \
 
 ### 3.1 Health Check (`GET /health`)
 Verifies service availability and lists which models are currently loaded in memory.
-*   **Request URL:** `http://<base_url>/health`
+*   **Internal path:** `/health`
 *   **Headers:** None (Public endpoint)
 *   **Response (200 OK):**
     ```json
@@ -182,8 +182,8 @@ Verifies service availability and lists which models are currently loaded in mem
 
 ### 3.2 Price Prediction (`POST /predict/kronos`)
 Accepts candle history and generates probabilistic time-series forecasts. Includes a caching layer with **TTL = 60 seconds** to cache identical request parameters.
-*   **Request URL:** `http://<base_url>/predict/kronos`
-*   **Headers:** `X-API-Key: <your_key>`
+*   **Internal path:** `/predict/kronos`
+*   **Headers:** Server-side service authentication only. Do not call this endpoint from the frontend.
 *   **Request Body (JSON - Detailed OHLCV):**
     ```json
     {
@@ -212,8 +212,8 @@ Accepts candle history and generates probabilistic time-series forecasts. Includ
 
 ### 3.3 Sentiment Analysis (`POST /sentiment/finbert`)
 Runs news sentiment scoring through the optimized ONNX FinBERT model. Includes a caching layer with **TTL = 3600 seconds (1 hour)** to cache identical text analysis.
-*   **Request URL:** `http://<base_url>/sentiment/finbert`
-*   **Headers:** `X-API-Key: <your_key>`
+*   **Internal path:** `/sentiment/finbert`
+*   **Headers:** Server-side service authentication only. Do not call this endpoint from the frontend.
 *   **Request Body (JSON):**
     ```json
     {
@@ -235,8 +235,8 @@ Runs news sentiment scoring through the optimized ONNX FinBERT model. Includes a
 
 ### 3.4 Anomaly Detection (`POST /anomaly/isolation-forest`)
 Evaluates features in real-time to detect anomalous spikes or dumps.
-*   **Request URL:** `http://<base_url>/anomaly/isolation-forest`
-*   **Headers:** `X-API-Key: <your_key>`
+*   **Internal path:** `/anomaly/isolation-forest`
+*   **Headers:** Server-side service authentication only. Do not call this endpoint from the frontend.
 *   **Request Body (JSON):**
     ```json
     {
@@ -253,8 +253,8 @@ Evaluates features in real-time to detect anomalous spikes or dumps.
 
 ### 3.5 Switch Models (`POST /config/switch-model`)
 Dynamically switches the active Kronos model (base, small, mini) or FinBERT model (quantized, standard) loaded in memory. You can switch either one or both models at the same time. If FinBERT is switched, the sentiment cache is automatically cleared.
-*   **Request URL:** `http://<base_url>/config/switch-model`
-*   **Headers:** `X-API-Key: <your_key>`
+*   **Internal path:** `/config/switch-model`
+*   **Headers:** Server-side service authentication only. Do not call this endpoint from the frontend.
 *   **Request Body (JSON):**
     ```json
     {
@@ -276,8 +276,8 @@ Dynamically switches the active Kronos model (base, small, mini) or FinBERT mode
 
 ### 3.7 Upload Isolation Forest (`POST /models/upload-isolation-forest`)
 Uploads and reloads a new Scikit-learn Isolation Forest `.joblib` model.
-*   **Request URL:** `http://<base_url>/models/upload-isolation-forest`
-*   **Headers:** `X-API-Key: <your_key>`
+*   **Internal path:** `/models/upload-isolation-forest`
+*   **Headers:** Server-side service authentication only. Do not call this endpoint from the frontend.
 *   **Request Body:** `multipart/form-data` containing the file field `file`.
 *   **Response (200 OK):**
     ```json
@@ -324,55 +324,21 @@ To ensure the models are not exhausting physical memory:
 
 ---
 
-## 5. Main Server Integration (Python Example)
+## 5. Main Backend Gateway Integration
 
-The main TradingClaw server integrates with this ML service using asynchronous HTTP requests. The following client handles authentication, timeouts, and fallback logic:
+Phase F0 adds main-backend routes under `/api/v1/ml`. Browser clients must call
+these authenticated routes only. The frontend must never call the external ML
+service directly and must never receive the ML service base URL, service key,
+request headers, or raw upstream payloads.
 
-```python
-import httpx
-import logging
-from typing import List, Dict, Any, Optional
+Main backend routes:
 
-logger = logging.getLogger(__name__)
+- `GET /api/v1/ml/status`
+- `POST /api/v1/ml/kronos/forecast`
+- `POST /api/v1/ml/finbert/sentiment`
+- `POST /api/v1/ml/isolation-forest/anomaly`
 
-class TradingClawMLClient:
-    def __init__(self, base_url: str, api_key: str, timeout: float = 10.0):
-        self.base_url = base_url.rstrip("/")
-        self.headers = {
-            "X-API-Key": api_key,
-            "Content-Type": "application/json"
-        }
-        self.timeout = timeout
-
-    async def predict_kronos(self, candles: List[Any], pred_len: int = 12) -> Optional[Dict[str, Any]]:
-        """Sends candles data to Kronos and returns the predicted future candles."""
-        payload = {"candles": candles, "prediction_length": pred_len}
-        async with httpx.AsyncClient(timeout=self.timeout) as client:
-            try:
-                response = await client.post(
-                    f"{self.base_url}/predict/kronos",
-                    json=payload,
-                    headers=self.headers
-                )
-                if response.status_code == 200:
-                    return response.json()
-                logger.warning(f"Prediction failed with status {response.status_code}: {response.text}")
-            except Exception as e:
-                logger.error(f"Failed to reach ML service: {str(e)}")
-        return None # Safe fallback: Trigger local deterministic algorithms
-
-    async def analyze_sentiment(self, text: str) -> str:
-        """Analyzes sentiment using FinBERT ONNX."""
-        async with httpx.AsyncClient(timeout=self.timeout) as client:
-            try:
-                response = await client.post(
-                    f"{self.base_url}/sentiment/finbert",
-                    json={"text": text},
-                    headers=self.headers
-                )
-                if response.status_code == 200:
-                    return response.json().get("sentiment", "neutral")
-            except Exception as e:
-                logger.error(f"Failed to score sentiment: {str(e)}")
-        return "neutral" # Safe fallback
-```
+The gateway client lives in `src/apps/services/ml_client.py`. It reads the
+server-side ML gateway configuration from backend environment variables,
+applies request timeouts, and returns typed unavailable, timeout, invalid
+request, model error, or upstream error states. It does not persist ML results.

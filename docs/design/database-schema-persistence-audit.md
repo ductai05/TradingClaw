@@ -384,3 +384,39 @@ Updated Phase E blocker status:
 Recommended exact next phase: Phase E1 Dashboard frontend real-data integration
 against the Phase E0 contracts only. Do not add schema changes in Phase E1
 unless a separate migration phase is approved.
+
+## Phase F0 ML Gateway Persistence Update
+
+Date: 2026-06-07
+
+Phase F0 added backend-mediated ML gateway routes and server-side ML client
+configuration without adding a database migration:
+
+| ML data area | Existing schema used | Phase F0 readiness | Remaining persistence blocker |
+| --- | --- | --- | --- |
+| ML service status | No durable table required | Authenticated route returns sanitized availability state | None for transient status |
+| Kronos forecast | No durable table used | Authenticated route returns sanitized forecast points from backend-mediated ML service calls | No `ml_model_runs` or forecast record table for freshness, provenance, expiry, or replay |
+| FinBERT sentiment | No durable table used | Authenticated route returns sanitized label and scores without raw text echo | No approved text/news sourcing pipeline or sentiment persistence policy |
+| Isolation Forest anomaly | No durable table used | Authenticated route returns sanitized anomaly flag, score, threshold, and severity | No anomaly event table, model run table, or alert persistence |
+
+Readiness decision:
+
+- Phase F0 approves transient backend-mediated ML contracts for future frontend
+  integration.
+- It does not approve ML result persistence, ML audit tables, ML alert
+  persistence, provider backend, direct browser ML service calls, or live
+  trading.
+- Any durable ML output requires a separate migration design for model runs,
+  forecast records, sentiment records, anomaly records, RLS, retention, and
+  raw-input privacy.
+
+Updated Phase F blocker status:
+
+- Resolved for contracts: main-backend routes for ML status, Kronos forecast,
+  FinBERT sentiment, and Isolation Forest anomaly detection.
+- Still blocking durable ML product features: ML result persistence, model run
+  auditing, news/text sourcing policy, alert linkage, and retention rules.
+
+Recommended exact next phase: Phase F1 frontend ML integration against the
+Phase F0 backend routes only. Do not add database schema changes unless a
+separate migration phase is approved.

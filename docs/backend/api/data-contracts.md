@@ -239,4 +239,48 @@ DTO safety requirements:
 
 - Dashboard DTOs must not expose raw exchange credentials, encrypted keys, request signatures, provider payloads, JWTs, Supabase service role keys, ML keys, cookies, account secrets, or raw auth sessions.
 - Recent activity must remain sandbox/Testnet only and must not include live, futures, margin, leverage, or withdrawal fields.
-- AI, news, sentiment, Kronos, FinBERT, Isolation Forest, and generic ML outputs must stay unavailable until a later approved Phase F backend contract exists.
+- Dashboard AI, news, sentiment, Kronos, FinBERT, Isolation Forest, and generic ML outputs must stay unavailable until a later approved frontend phase consumes the Phase F0 backend ML gateway.
+
+## Phase F0 ML Gateway DTOs
+
+Status: implemented and covered by `src/apps/tests/test_ml_client.py` and `src/apps/tests/test_ml_routes.py`.
+
+ML gateway DTOs live in `src/apps/schemas/ml.py`. They are backend-mediated,
+frontend-safe contracts for Kronos, FinBERT, and Isolation Forest. Phase F0 does
+not add frontend ML integration, Dashboard ML widgets, Market ML signals,
+Reports redesign, persistence, migrations, provider backend changes, Supabase
+Auth changes, or live trading.
+
+Status DTOs:
+
+- `MLStatusResponse`: `state`, `gateway_status`, model availability objects for `kronos`, `finbert`, and `isolation_forest`, `checked_at`, nullable `unavailable_reason`, and nullable sanitized `message`.
+- `MLModelAvailability`: model `state`, nullable safe model name/version, nullable reason, and sanitized message.
+
+Kronos DTOs:
+
+- `KronosForecastRequest`: validated Binance Spot symbol, supported interval, bounded horizon, and bounded candle window.
+- `KronosCandle`: timestamp plus decimal-string open, high, low, close, and volume values.
+- `KronosForecastResponse`: state, symbol, interval, horizon, forecast `points`, nullable confidence, safe model metadata, generated timestamp, unavailable fields, and `advisory="not_trading_advice"`.
+- `KronosForecastPoint`: timestamp plus nullable decimal-string open, high, low, close, and volume forecast values.
+
+FinBERT DTOs:
+
+- `FinBertSentimentRequest`: bounded text input and optional source reference.
+- `FinBertSentimentResponse`: state, label, score/confidence, probabilities, safe model metadata, generated timestamp, and unavailable fields. It never echoes raw text.
+
+Isolation Forest DTOs:
+
+- `IsolationForestAnomalyRequest`: finite numeric feature vector with optional validated symbol and interval.
+- `IsolationForestAnomalyResponse`: state, optional symbol/interval context, anomaly flag, anomaly score, threshold, severity, safe model metadata, generated timestamp, and unavailable fields.
+
+Error and availability states:
+
+- Availability state values are `available`, `degraded`, `unavailable`, and `timeout`.
+- Error reasons are sanitized values such as `ml_service_not_configured`, `timeout`, `invalid_request`, `model_error`, `upstream_error`, and `unavailable`.
+- Missing backend ML config returns explicit unavailable states instead of fake ML output.
+
+DTO safety requirements:
+
+- ML DTOs must not expose the external ML service base URL, service key, protected request header, provider credentials, raw upstream payloads, raw FinBERT text, Supabase tokens, service role keys, cookies, or exchange credentials.
+- Kronos responses must not be represented as trading advice and must not place, stage, or enable orders.
+- The gateway does not persist ML results in Phase F0. Any ML result persistence requires a separate reviewed migration and RLS design.

@@ -58,6 +58,10 @@ Phase 3A `/bots`, `/monitor/status`, `/monitor/alerts`, and `/tutor/explain` end
 | `GET /api/v1/dashboard/alerts` | Supabase JWT | Return current-user simulation/system alerts only. | Phase E0 |
 | `GET /api/v1/dashboard/recent-activity` | Supabase JWT | Return current-user Binance Spot Testnet sandbox order activity only. | Phase E0 |
 | `GET /api/v1/dashboard/status` | Supabase JWT | Return backend/component status and unsupported AI/news/ML states. | Phase E0 |
+| `GET /api/v1/ml/status` | Supabase JWT | Return sanitized main-backend ML gateway and model availability state. | Phase F0 |
+| `POST /api/v1/ml/kronos/forecast` | Supabase JWT | Run a backend-mediated Kronos forecast with validated candle input. | Phase F0 |
+| `POST /api/v1/ml/finbert/sentiment` | Supabase JWT | Run backend-mediated FinBERT sentiment scoring without echoing raw text. | Phase F0 |
+| `POST /api/v1/ml/isolation-forest/anomaly` | Supabase JWT | Run backend-mediated Isolation Forest anomaly detection with validated features. | Phase F0 |
 | `POST /api/v1/agent-results` | `X-Agent-Api-Key` | Legacy/planned agent result ingestion; not used by Phase 3A Monitor/Tutor. | ✅ Phase 1 |
 | `GET /api/v1/agent-results/me` | Supabase JWT | Frontend retrieval of user-specific AI results. | ✅ Phase 1 |
 | `POST /api/v1/agent-outputs/{insight\|monitor\|tutor\|backtest\|riskguard}` | Supabase JWT | Create typed agent output for the current user. | 🔜 Phase 2 |
@@ -124,7 +128,28 @@ Safety rules:
 - Dashboard routes derive user ownership from the Supabase JWT and never from request bodies.
 - Dashboard routes must not return raw credentials, provider payloads, JWTs, service role keys, ML keys, or account secrets.
 - Recent activity is sandbox/Testnet order history only and does not include live, futures, margin, leverage, or withdrawal activity.
-- AI prediction, news, sentiment, Kronos, FinBERT, Isolation Forest, and generic ML gateway fields remain unavailable until a later approved Phase F backend contract exists.
+- Dashboard AI prediction, news, sentiment, Kronos, FinBERT, Isolation Forest, and generic ML fields remain unavailable until a later approved frontend phase consumes the Phase F0 backend ML gateway.
+
+## Phase F0 ML Gateway Contracts
+
+Status: implemented as backend-mediated ML gateway preparation for Phase F frontend work.
+
+| Endpoint | Auth | Upstream source | Contract behavior |
+| --- | --- | --- | --- |
+| `GET /api/v1/ml/status` | Supabase JWT | External ML service health through server-side client | Returns gateway state plus Kronos, FinBERT, and Isolation Forest availability. Missing config, timeout, and upstream failures return typed unavailable states. |
+| `POST /api/v1/ml/kronos/forecast` | Supabase JWT | External ML service Kronos forecast through server-side client | Accepts validated symbol, interval, horizon, and OHLCV candle window. Returns forecast points, safe model metadata, generated timestamp, and `advisory="not_trading_advice"`. |
+| `POST /api/v1/ml/finbert/sentiment` | Supabase JWT | External ML service FinBERT endpoint through server-side client | Accepts bounded text input, returns label, score, probabilities, and safe model metadata. The gateway does not echo raw text. |
+| `POST /api/v1/ml/isolation-forest/anomaly` | Supabase JWT | External ML service Isolation Forest endpoint through server-side client | Accepts a finite numeric feature vector and optional symbol/interval context. Returns anomaly flag, score, threshold, severity, and safe model metadata. |
+
+Phase F0 does not add database migrations or persistence. It does not implement Dashboard, Market, or Reports ML widgets. Browser clients must call only the main backend routes under `/api/v1/ml`; they must not call the external ML service directly.
+
+Safety rules:
+
+- ML routes derive user identity from the Supabase JWT and never from request bodies.
+- The ML service base URL, service key, protected request header, provider credentials, raw upstream payloads, and raw FinBERT text are not returned by API responses.
+- Timeout, unavailable, invalid request, model error, and upstream error states are represented with sanitized typed fields.
+- Kronos forecasts are not trading advice and do not enable order execution.
+- Phase F0 does not change sandbox orders, bot execution, exchange credentials, Supabase Auth, provider configuration, frontend mocks, or live trading.
 
 ## Database Tables
 
@@ -182,6 +207,9 @@ LLM token/cost tracking is future/planned context for later phases. Phase 3A doe
 | `CREDENTIAL_ENCRYPTION_KEY` | Fernet key for exchange credential encryption. |
 | `AGENT_INGEST_API_KEY` | Shared secret for legacy/planned agent result ingestion; not required by Phase 3A Monitor/Tutor. |
 | `BINANCE_BASE_URL` | Binance static/polling API base URL. |
+| `ML_SERVICE_BASE_URL` | Server-side external ML service origin for the main-backend gateway. Leave empty to return unavailable ML states. |
+| `ML_SERVICE_API_KEY` | Server-side ML service credential. Never expose to frontend. |
+| `ML_SERVICE_TIMEOUT_SECONDS` | Timeout for backend-to-ML service calls. |
 
 ## Security Decisions
 
@@ -208,6 +236,9 @@ LLM token/cost tracking is future/planned context for later phases. Phase 3A doe
 - `src/apps/tests/test_monitor_routes.py`
 - `src/apps/tests/test_tutor_routes.py`
 - `src/apps/tests/api/test_dashboard_routes.py`
+- `src/apps/tests/test_ml_client.py`
+- `src/apps/tests/test_ml_routes.py`
+- `src/apps/tests/security/test_secret_hygiene.py`
 
 Future smart-order persistence, order execution, and provider-cost tests are not Phase 3A tests.
 
@@ -221,3 +252,4 @@ Future smart-order persistence, order execution, and provider-cost tests are not
 6. Fetch market data via `GET /api/v1/market-data/binance/ticker/BTCUSDT`
 7. For Phase 3A, follow Demo 6-9 in `docs/backend/testing/demo-guide.md`
 8. For Phase E0 dashboard contracts, follow Demo 10 in `docs/backend/testing/demo-guide.md`
+9. For Phase F0 backend-mediated ML contracts, follow Demo 11 in `docs/backend/testing/demo-guide.md`

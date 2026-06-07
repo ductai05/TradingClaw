@@ -16,6 +16,7 @@ from src.apps.api.routes.credentials import router as credentials_router
 from src.apps.api.routes.dashboard import router as dashboard_router
 from src.apps.api.routes.health import router as health_router
 from src.apps.api.routes.market_data import router as market_data_router
+from src.apps.api.routes.ml import router as ml_router
 from src.apps.api.routes.monitor import router as monitor_router
 from src.apps.api.routes.profiles import router as profiles_router
 from src.apps.api.routes.tutor import router as tutor_router
@@ -27,6 +28,7 @@ from src.apps.middleware.llm_usage_logging import LLMUsageLoggingMiddleware
 from src.apps.services.binance_sandbox_service import BinanceSandboxService
 from src.apps.services.bot_tick_evaluator import BotTickEvaluator
 from src.apps.services.market_data_service import MarketDataService
+from src.apps.services.ml_client import MLClient
 from src.apps.services.simulation_store import SimulationStore
 from src.apps.services.websocket_manager import WebSocketManager
 
@@ -54,6 +56,7 @@ async def lifespan(application: FastAPI):
         binance_sandbox_service=application.state.binance_sandbox_service,
     )
     application.state.ws_manager = WebSocketManager(settings)
+    application.state.ml_client = MLClient(settings=settings)
     application.state.simulation_store = SimulationStore()
     application.state.bot_tick_evaluator = BotTickEvaluator(
         store=application.state.simulation_store,
@@ -73,6 +76,7 @@ async def lifespan(application: FastAPI):
         application.state.bot_tick_evaluator.enqueue_tick
     )
     await application.state.bot_tick_evaluator.stop()
+    await application.state.ml_client.close()
     await http_client.aclose()
     logger.info("Backend shared services closed")
 
@@ -109,6 +113,7 @@ def create_app() -> FastAPI:
     application.include_router(monitor_router, prefix=settings.API_PREFIX)
     application.include_router(tutor_router, prefix=settings.API_PREFIX)
     application.include_router(dashboard_router, prefix=settings.API_PREFIX)
+    application.include_router(ml_router, prefix=settings.API_PREFIX)
 
     logger.info(
         "TradingClaw backend started, env=%s, live_trading=%s",

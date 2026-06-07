@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react"
-import { AlertTriangle, CheckCircle2, Loader2, ShieldCheck } from "lucide-react"
+import { AlertTriangle, CheckCircle2, Loader2 } from "lucide-react"
 
 import { notifyInfo } from "@/components/shared/toast-events"
 import { Badge } from "@/components/ui/badge"
@@ -41,7 +41,10 @@ function formatBalance(value: string | undefined, digits = 6) {
 }
 
 function isTradableCredential(credential: CredentialRecord | undefined) {
-  return Boolean(credential?.enabled && credential.status === "connected")
+  return Boolean(
+    credential?.enabled &&
+      (credential.status === "connected" || credential.status === "unknown")
+  )
 }
 
 function credentialBlockReason(credential: CredentialRecord | undefined) {
@@ -49,7 +52,7 @@ function credentialBlockReason(credential: CredentialRecord | undefined) {
   if (!credential.enabled || credential.status === "disabled") {
     return "Selected credential is disabled and cannot be used for sandbox orders."
   }
-  if (credential.status !== "connected") {
+  if (credential.status !== "connected" && credential.status !== "unknown") {
     return `Selected credential is ${credential.status}. Run backend validation before sandbox orders.`
   }
   return null
@@ -138,14 +141,16 @@ export function OrderPanel({ symbol }: OrderPanelProps) {
       <div className="border-b border-border/70 p-4">
         <div className="mb-3 flex items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-semibold">Sandbox order ticket</h3>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Testnet only. Live, margin, futures, leverage, stop, OCO, and withdrawals are unavailable.
-            </p>
+            <h3 className="text-sm font-semibold">Order ticket</h3>
           </div>
-          <Badge variant="outline" className="border-primary/30 text-primary">
-            <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-            sandbox
+          <Badge
+            variant="outline"
+            className={cn(
+              "capitalize",
+              selectedCredential ? statusClass[selectedCredential.status] : statusClass.unknown,
+            )}
+          >
+            {selectedCredential?.status ?? "unknown"}
           </Badge>
         </div>
 
@@ -168,31 +173,6 @@ export function OrderPanel({ symbol }: OrderPanelProps) {
               )}
             </select>
           </label>
-
-          <div className="rounded-lg border border-border/70 bg-background/40 p-3 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-muted-foreground">
-                {selectedCredential?.maskedValue ?? "No masked credential metadata"}
-              </span>
-              <Badge
-                variant="outline"
-                className={cn(
-                  "capitalize",
-                  selectedCredential ? statusClass[selectedCredential.status] : statusClass.unknown,
-                )}
-              >
-                {selectedCredential?.status ?? "unknown"}
-              </Badge>
-            </div>
-            {selectedCredential?.lastCheckedAt ? (
-              <p className="mt-2 text-muted-foreground">
-                Last checked {selectedCredential.lastCheckedAt.slice(0, 19).replace("T", " ")}
-              </p>
-            ) : null}
-            {selectedCredential?.lastErrorMessage ? (
-              <p className="mt-2 text-amber-300">{selectedCredential.lastErrorMessage}</p>
-            ) : null}
-          </div>
 
           <div className="grid grid-cols-2 gap-2 text-xs">
             <BalanceBox
@@ -330,9 +310,6 @@ export function OrderPanel({ symbol }: OrderPanelProps) {
         <section className="mt-5 grid gap-3">
           <div className="flex items-center justify-between gap-2">
             <h4 className="text-sm font-semibold">Order history</h4>
-            <Badge variant="outline" className="text-[10px] uppercase text-muted-foreground">
-              persisted
-            </Badge>
           </div>
           {orderHistory.isLoading ? <PanelState text="Loading persisted sandbox orders..." /> : null}
           {orderHistory.isError ? (

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { CandlestickChart } from "./candlestick-chart"
 
 const fitContentMock = vi.hoisted(() => vi.fn())
+const setVisibleLogicalRangeMock = vi.hoisted(() => vi.fn())
 const setDataMock = vi.hoisted(() => vi.fn())
 const createPriceLineMock = vi.hoisted(() => vi.fn(() => ({ id: "line-1" })))
 const removePriceLineMock = vi.hoisted(() => vi.fn())
@@ -29,7 +30,10 @@ vi.mock("lightweight-charts", () => ({
     applyOptions: vi.fn(),
     priceScale: vi.fn(() => ({ applyOptions: vi.fn() })),
     remove: vi.fn(),
-    timeScale: vi.fn(() => ({ fitContent: fitContentMock })),
+    timeScale: vi.fn(() => ({
+      fitContent: fitContentMock,
+      setVisibleLogicalRange: setVisibleLogicalRangeMock,
+    })),
   })),
 }))
 
@@ -66,7 +70,7 @@ describe("CandlestickChart", () => {
   it("fits content on initial data and timeframe changes, not every candle tick", () => {
     const { rerender } = render(<CandlestickChart symbol="BTCUSDT" timeframe="1h" />)
 
-    expect(fitContentMock).toHaveBeenCalledTimes(1)
+    expect(setVisibleLogicalRangeMock).toHaveBeenCalledTimes(1)
 
     useCandlesMock.mockReturnValue({
       data: [...firstCandles, { time: 3, open: 12, high: 14, low: 11, close: 13, volume: 130 }],
@@ -77,11 +81,11 @@ describe("CandlestickChart", () => {
     })
     rerender(<CandlestickChart symbol="BTCUSDT" timeframe="1h" />)
 
-    expect(fitContentMock).toHaveBeenCalledTimes(1)
+    expect(setVisibleLogicalRangeMock).toHaveBeenCalledTimes(1)
 
     rerender(<CandlestickChart symbol="BTCUSDT" timeframe="4h" />)
 
-    expect(fitContentMock).toHaveBeenCalledTimes(2)
+    expect(setVisibleLogicalRangeMock).toHaveBeenCalledTimes(2)
   })
 
   it("opens chart context menu with safe disabled order action and local line action", async () => {

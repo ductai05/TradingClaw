@@ -209,16 +209,16 @@ export function SymbolSearch({
                   >
                     <AssetMark item={item} />
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-medium">{item.symbol}</span>
+                      <span className="block truncate text-sm font-medium text-foreground">{item.symbol}</span>
                       <span className="block truncate text-xs text-muted-foreground">
-                        {item.name ?? item.baseAsset} - {item.market ?? `${item.baseAsset}/${item.quoteAsset}`}
+                        {item.name ?? item.baseAsset}
                       </span>
                       <span className="mt-1 block text-[11px] text-muted-foreground">
                         Funding {item.fundingState ?? "unsupported"}
                       </span>
                     </span>
                     <span className="text-right">
-                      <span className="block text-sm font-medium tabular-nums">
+                      <span className="block text-sm font-medium tabular-nums text-foreground">
                         {formatPrice(item.lastPrice)}
                       </span>
                       <span

@@ -1,14 +1,15 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { Activity, AlertTriangle, Circle, Database, Star } from "lucide-react"
+import { Activity, AlertTriangle, ChevronDown, Circle, Database, Search, Star } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { notifyWarning } from "@/components/shared/toast-events"
+import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import { AiSignalPanel } from "./ai-signal-panel"
 import { CandlestickChart } from "./candlestick-chart"
-import { SymbolSearch, defaultSymbols } from "./symbol-search"
+import { defaultSymbols } from "./symbol-search"
 import { TimeframeSelector } from "./timeframe-selector"
 import { useMarketDataStatus, useMarketStream } from "../hooks/use-market-stream"
 import {
@@ -115,51 +116,234 @@ function SelectedAssetHeader({
   const volume = stream.ticker?.volume ?? asset?.volume24h ?? null
   const fundingState = asset?.funding.state ?? "unsupported"
 
+  const watchlistSymbols = useWatchlistStore((state) => state.symbols)
+  const addSymbol = useWatchlistStore((state) => state.addSymbol)
+  const removeSymbol = useWatchlistStore((state) => state.removeSymbol)
+
+  const [leftOpen, setLeftOpen] = useState(false)
+  const [leftQuery, setLeftQuery] = useState("")
+  const leftDropdownRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!leftOpen) return
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setLeftOpen(false)
+      }
+    }
+    function handlePointerDown(event: PointerEvent) {
+      if (!leftDropdownRef.current?.contains(event.target as Node)) {
+        const trigger = document.getElementById("left-symbol-trigger")
+        if (!trigger?.contains(event.target as Node)) {
+          setLeftOpen(false)
+        }
+      }
+    }
+    document.addEventListener("keydown", handleKeyDown)
+    document.addEventListener("pointerdown", handlePointerDown)
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown)
+      document.removeEventListener("pointerdown", handlePointerDown)
+    }
+  }, [leftOpen])
+
+  const filteredItems = useMemo(() => {
+    const normalized = leftQuery.trim().toLowerCase()
+    if (!normalized) return selectorItems.slice(0, 10)
+    return selectorItems.filter(
+      (item) =>
+        item.symbol.toLowerCase().includes(normalized) ||
+        (item.name ?? item.baseAsset).toLowerCase().includes(normalized) ||
+        item.baseAsset.toLowerCase().includes(normalized),
+    )
+  }, [leftQuery, selectorItems])
+
   return (
-    <section className="grid gap-4 border-b border-border/70 bg-background/70 px-4 py-4 backdrop-blur md:px-5 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center">
+    <section className="relative z-20 grid gap-4 border-b border-border/70 bg-background/70 px-4 py-4 backdrop-blur md:px-5 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center">
       <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center">
-        <div className="flex min-w-0 items-start gap-3">
-          <span className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-primary/25 bg-primary/10 text-sm font-semibold text-primary">
-            {assetIconLabel(asset, symbol)}
-          </span>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="truncate text-xl font-semibold tracking-tight">{symbol}</h1>
-              <Button
-                aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
-                className="h-8 w-8"
-                type="button"
-                variant="ghost"
-                onClick={onToggleFavorite}
-              >
-                <Star
-                  className={cn(
-                    "h-4 w-4",
-                    isFavorite
-                      ? "fill-amber-400 text-amber-400"
-                      : "text-muted-foreground hover:text-amber-400",
-                  )}
+        <div className="relative flex min-w-0 items-start gap-3">
+          {/* Clickable Left Asset Display */}
+          <div
+            id="left-symbol-trigger"
+            className="group/trigger flex items-start gap-3 cursor-pointer rounded-lg p-1 hover:bg-white/[0.04] transition-colors"
+            onClick={() => setLeftOpen((value) => !value)}
+            role="button"
+            aria-haspopup="dialog"
+            aria-expanded={leftOpen}
+            aria-label="Open asset selector"
+          >
+            <span className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-primary/25 bg-primary/10 text-sm font-semibold text-primary transition group-hover/trigger:border-primary/50 group-hover/trigger:bg-primary/20">
+              {assetIconLabel(asset, symbol)}
+            </span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <h1 className="truncate text-xl font-semibold tracking-tight text-foreground transition group-hover/trigger:text-primary">{symbol}</h1>
+                <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover/trigger:text-foreground" />
+              </div>
+              <div className="mt-1">
+                <Badge variant="outline" className={cn("capitalize text-[10px]", statusClass(stream.status))}>
+                  <Circle className="h-1.5 w-1.5 fill-current mr-1" aria-hidden="true" />
+                  stream {stream.status}
+                </Badge>
+              </div>
+            </div>
+          </div>
+
+          {/* Favorite Star Button */}
+          <div className="flex items-center mt-1">
+            <Button
+              aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
+              className="h-8 w-8"
+              type="button"
+              variant="ghost"
+              onClick={onToggleFavorite}
+            >
+              <Star
+                className={cn(
+                  "h-4 w-4",
+                  isFavorite
+                    ? "fill-amber-400 text-amber-400"
+                    : "text-muted-foreground hover:text-amber-400",
+                )}
+                aria-hidden="true"
+              />
+            </Button>
+          </div>
+
+          {assetError && !leftOpen ? (
+            <p className="absolute top-full left-0 mt-1 flex items-center gap-1 text-xs text-amber-300">
+              <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+              {assetError}
+            </p>
+          ) : null}
+
+          {/* Left Dropdown Popover */}
+          {leftOpen && (
+            <div
+              ref={leftDropdownRef}
+              className="absolute left-0 top-full z-30 mt-2 w-[min(92vw,460px)] rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-xl"
+              role="dialog"
+              aria-label="Asset selector"
+            >
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground"
                   aria-hidden="true"
                 />
-              </Button>
-              <Badge variant="outline" className="border-border/80 uppercase">
-                {asset?.status ?? "selected"}
-              </Badge>
-              <Badge variant="outline" className={cn("capitalize", statusClass(stream.status))}>
-                <Circle className="h-2 w-2 fill-current" aria-hidden="true" />
-                stream {stream.status}
-              </Badge>
+                <Input
+                  aria-label="Search symbols"
+                  autoFocus
+                  className="pl-9"
+                  placeholder="Search supported assets"
+                  value={leftQuery}
+                  onChange={(event) => setLeftQuery(event.target.value)}
+                />
+              </div>
+
+              {assetError ? (
+                <div className="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                  {assetError}
+                </div>
+              ) : null}
+
+              <div className="mt-3 max-h-[360px] overflow-y-auto pr-1" role="listbox">
+                {filteredItems.length === 0 ? (
+                  <div className="px-3 py-5 text-center text-sm text-muted-foreground">
+                    No symbols found.
+                  </div>
+                ) : (
+                  filteredItems.map((item) => {
+                    const active = item.symbol.toUpperCase() === symbol.toUpperCase()
+                    const change = item.changePct ?? null
+                    const isPinned = watchlistSymbols.includes(item.symbol)
+                    return (
+                      <div
+                        key={item.symbol}
+                        className={cn(
+                          "grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-3 py-2 text-left transition hover:bg-muted/70 focus:outline-none focus:ring-2 focus:ring-ring cursor-pointer",
+                          active && "bg-primary/10",
+                        )}
+                        role="option"
+                        aria-selected={active}
+                        tabIndex={0}
+                        onClick={() => {
+                          onSelect(item.symbol)
+                          setLeftQuery("")
+                          setLeftOpen(false)
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault()
+                            onSelect(item.symbol)
+                            setLeftQuery("")
+                            setLeftOpen(false)
+                          }
+                        }}
+                      >
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-primary/25 bg-primary/10 text-xs font-semibold text-primary">
+                          {(item.iconKey ?? item.baseAsset).slice(0, 3).toUpperCase()}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="flex items-center gap-1.5">
+                            <span className="block truncate text-sm font-medium text-foreground">{item.symbol}</span>
+                            <Button
+                              aria-label={isPinned ? "Remove from favorites" : "Add to favorites"}
+                              className="h-5 w-5 p-0 hover:bg-white/10"
+                              type="button"
+                              variant="ghost"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                if (isPinned) {
+                                  removeSymbol(item.symbol)
+                                } else if (watchlistSymbols.length >= 4) {
+                                  notifyWarning("Limit reached", "You can only pin up to 4 assets to favorites.")
+                                } else {
+                                  addSymbol(item.symbol)
+                                }
+                              }}
+                            >
+                              <Star
+                                className={cn(
+                                  "h-3.5 w-3.5",
+                                  isPinned
+                                    ? "fill-amber-400 text-amber-400"
+                                    : "text-muted-foreground hover:text-amber-400",
+                                )}
+                                aria-hidden="true"
+                              />
+                            </Button>
+                          </span>
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {item.name ?? item.baseAsset}
+                          </span>
+                          <span className="mt-1 block text-[11px] text-muted-foreground">
+                            Funding {item.fundingState ?? "unsupported"}
+                          </span>
+                        </span>
+                        <span className="text-right">
+                          <span className="block text-sm font-medium tabular-nums text-foreground">
+                            {item.lastPrice !== null && item.lastPrice !== undefined ? `$${item.lastPrice.toLocaleString("en-US", { maximumFractionDigits: 2 })}` : "Waiting"}
+                          </span>
+                          <span
+                            className={cn(
+                              "block text-xs font-medium tabular-nums",
+                              change === null
+                                ? "text-muted-foreground"
+                                : change >= 0
+                                  ? "text-emerald-400"
+                                  : "text-rose-400",
+                            )}
+                          >
+                            {change !== null ? `${change >= 0 ? "+" : ""}${change.toFixed(2)}%` : "--"}
+                          </span>
+                        </span>
+                      </div>
+                    )
+                  })
+                )}
+              </div>
             </div>
-            <p className="mt-1 truncate text-sm text-muted-foreground">
-              {asset?.displayName ?? "Backend asset summary unavailable"} / {asset?.quoteAsset ?? "USDT"}
-            </p>
-            {assetError ? (
-              <p className="mt-1 flex items-center gap-1 text-xs text-amber-300">
-                <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-                {assetError}
-              </p>
-            ) : null}
-          </div>
+          )}
         </div>
 
         <div className="grid min-w-0 grid-cols-2 gap-3 text-sm sm:grid-cols-4 lg:flex lg:flex-wrap lg:items-center">
@@ -178,13 +362,7 @@ function SelectedAssetHeader({
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] xl:min-w-[560px]">
-        <SymbolSearch
-          selectedSymbol={symbol}
-          symbols={selectorItems}
-          errorMessage={assetError}
-          onSelect={onSelect}
-        />
+      <div className="flex justify-end xl:min-w-[120px]">
         <TimeframeSelector value={timeframe} onChange={onTimeframeChange} />
       </div>
     </section>

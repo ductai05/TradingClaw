@@ -1,5 +1,4 @@
 import { Outlet } from 'react-router-dom'
-import { AppBreadcrumbs } from '@/components/shared/app-breadcrumbs'
 import { BottomNav } from '@/components/shared/bottom-nav'
 import { CommandPalette } from '@/components/shared/command-palette'
 import { Sidebar } from './sidebar'
@@ -18,9 +17,6 @@ export default function RootLayout() {
           data-testid="app-main"
           className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-4 pb-24 md:p-6 md:pb-8"
         >
-          <div className="mb-4">
-            <AppBreadcrumbs />
-          </div>
           <Outlet />
         </main>
       </div>

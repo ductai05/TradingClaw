@@ -134,8 +134,12 @@ export function CandlestickChart({
   useEffect(() => {
     if (!candles || !candleSeriesRef.current || !volumeSeriesRef.current || !chartRef.current) return
 
+    const validCandles = candles.filter(
+      (c) => c.open > 0 && c.high > 0 && c.low > 0 && c.close > 0
+    )
+
     candleSeriesRef.current.setData(
-      candles.map((candle) => ({
+      validCandles.map((candle) => ({
         time: candle.time as Time,
         open: candle.open,
         high: candle.high,
@@ -145,17 +149,22 @@ export function CandlestickChart({
     )
 
     volumeSeriesRef.current.setData(
-      candles.map((candle) => ({
+      validCandles.map((candle) => ({
         time: candle.time as Time,
         value: candle.volume,
         color: candle.close >= candle.open ? '#22c55e33' : '#ef444433',
       })),
     )
 
-    // Only auto-fit on the very first data load (or after symbol/timeframe change).
+    // Only auto-zoom on the very first data load (or after symbol/timeframe change).
     // Subsequent streaming updates must NOT override the user's scroll/zoom position.
-    if (isInitialLoadRef.current) {
-      chartRef.current.timeScale().fitContent()
+    if (isInitialLoadRef.current && validCandles.length > 0) {
+      const timeScale = chartRef.current.timeScale()
+      const showCount = Math.min(validCandles.length, 80)
+      timeScale.setVisibleLogicalRange({
+        from: validCandles.length - showCount,
+        to: validCandles.length + 3,
+      })
       isInitialLoadRef.current = false
     }
   }, [candles, symbol, timeframe])

@@ -117,7 +117,7 @@ describe("MarketWorkspace", () => {
     )
 
     expect(screen.getByRole("heading", { name: "BTCUSDT" })).toBeDefined()
-    expect(screen.getAllByText("Bitcoin / USDT").length).toBeGreaterThan(0)
+    expect(screen.getByText("Last price")).toBeDefined()
     expect(screen.getByText("Funding")).toBeDefined()
     expect(screen.getByText("unsupported")).toBeDefined()
     expect(screen.getByText("stream stale")).toBeDefined()

@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react'
-import { createMarketStreamClient, type MarketStreamStatus } from '../market-stream'
+import {
+  createMarketStreamClient,
+  marketStreamStatusLabel,
+  type MarketStreamStatus,
+} from '../market-stream'
 import type { Ticker } from '@/types/market'
 import { useWatchlistStore } from '../stores/watchlist-store'
 
@@ -47,4 +51,8 @@ export function useMarketStream(symbol: string) {
     status,
     ticker,
   }
+}
+
+export function useMarketDataStatus(status: MarketStreamStatus) {
+  return marketStreamStatusLabel(status)
 }

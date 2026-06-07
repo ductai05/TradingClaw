@@ -1,23 +1,332 @@
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { Star } from "lucide-react"
+import { Activity, AlertTriangle, Circle, Database, Star } from "lucide-react"
 
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { notifyWarning } from "@/components/shared/toast-events"
 import { cn } from "@/lib/utils"
 import { AiSignalPanel } from "./ai-signal-panel"
 import { CandlestickChart } from "./candlestick-chart"
-import { PriceTickerBar } from "./price-ticker-bar"
-import { SymbolInfoBar } from "./symbol-info-bar"
-import { SymbolSearch } from "./symbol-search"
+import { SymbolSearch, defaultSymbols } from "./symbol-search"
 import { TimeframeSelector } from "./timeframe-selector"
-import { useMarketStream } from "../hooks/use-market-stream"
+import { useMarketDataStatus, useMarketStream } from "../hooks/use-market-stream"
+import {
+  useOrderBook,
+  useRecentTrades,
+  useSelectedAssetSummary,
+} from "../hooks/use-market-data"
 import { useWatchlistStore } from "../stores/watchlist-store"
-import type { Timeframe } from "../types"
-
-const ALL_SYSTEM_SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "ADAUSDT", "BNBUSDT"]
+import type {
+  MarketAssetSummary,
+  OrderBookLevel,
+  RecentTrade,
+  SymbolSearchItem,
+  Timeframe,
+} from "../types"
 
 interface MarketWorkspaceProps {
   symbol: string
+}
+
+function formatPrice(value: number | null | undefined) {
+  if (value === null || value === undefined) return "--"
+  return `$${value.toLocaleString("en-US", { maximumFractionDigits: 2 })}`
+}
+
+function formatDecimal(value: string | number | null | undefined, digits = 4) {
+  const parsed = Number(value ?? 0)
+  if (!Number.isFinite(parsed)) return "--"
+  return parsed.toLocaleString("en-US", { maximumFractionDigits: digits })
+}
+
+function formatCompact(value: number | null | undefined) {
+  if (value === null || value === undefined) return "--"
+  return Intl.NumberFormat("en-US", {
+    compactDisplay: "short",
+    maximumFractionDigits: 2,
+    notation: "compact",
+  }).format(value)
+}
+
+function changeClass(value: number | null | undefined) {
+  if (value === null || value === undefined) return "text-muted-foreground"
+  return value >= 0 ? "text-emerald-400" : "text-rose-400"
+}
+
+function statusClass(status: string) {
+  if (status === "open") return "bg-emerald-500/10 text-emerald-300 border-emerald-500/30"
+  if (status === "connecting" || status === "stale") {
+    return "bg-amber-500/10 text-amber-300 border-amber-500/30"
+  }
+  if (status === "error" || status === "closed" || status === "unauthorized") {
+    return "bg-destructive/10 text-destructive border-destructive/30"
+  }
+  return "bg-muted/40 text-muted-foreground border-border"
+}
+
+function assetIconLabel(asset: MarketAssetSummary | null, symbol: string) {
+  const key = asset?.iconKey ?? asset?.baseAsset ?? symbol.slice(0, 3)
+  return key.slice(0, 3).toUpperCase()
+}
+
+function toSelectorItems(assets: MarketAssetSummary[] | undefined): SymbolSearchItem[] {
+  if (!assets?.length) return defaultSymbols
+  return assets.map((asset) => ({
+    symbol: asset.symbol,
+    baseAsset: asset.baseAsset,
+    quoteAsset: asset.quoteAsset,
+    name: asset.displayName,
+    market: asset.provider,
+    iconKey: asset.iconKey,
+    lastPrice: asset.lastPrice,
+    changePct: asset.changePct,
+    volume24h: asset.volume24h,
+    status: asset.status,
+    fundingState: asset.funding.state,
+  }))
+}
+
+function SelectedAssetHeader({
+  asset,
+  assetError,
+  isFavorite,
+  onSelect,
+  onToggleFavorite,
+  selectorItems,
+  stream,
+  symbol,
+  timeframe,
+  onTimeframeChange,
+}: {
+  asset: MarketAssetSummary | null
+  assetError?: string | null
+  isFavorite: boolean
+  onSelect: (symbol: string) => void
+  onToggleFavorite: () => void
+  selectorItems: SymbolSearchItem[]
+  stream: ReturnType<typeof useMarketStream>
+  symbol: string
+  timeframe: Timeframe
+  onTimeframeChange: (value: Timeframe) => void
+}) {
+  const latestPrice = stream.ticker?.price ?? asset?.lastPrice ?? null
+  const changePct = stream.ticker?.changePct ?? asset?.changePct ?? null
+  const volume = stream.ticker?.volume ?? asset?.volume24h ?? null
+  const fundingState = asset?.funding.state ?? "unsupported"
+
+  return (
+    <section className="grid gap-4 border-b border-border/70 bg-background/70 px-4 py-4 backdrop-blur md:px-5 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center">
+      <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-primary/25 bg-primary/10 text-sm font-semibold text-primary">
+            {assetIconLabel(asset, symbol)}
+          </span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="truncate text-xl font-semibold tracking-tight">{symbol}</h1>
+              <Button
+                aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
+                className="h-8 w-8"
+                type="button"
+                variant="ghost"
+                onClick={onToggleFavorite}
+              >
+                <Star
+                  className={cn(
+                    "h-4 w-4",
+                    isFavorite
+                      ? "fill-amber-400 text-amber-400"
+                      : "text-muted-foreground hover:text-amber-400",
+                  )}
+                  aria-hidden="true"
+                />
+              </Button>
+              <Badge variant="outline" className="border-border/80 uppercase">
+                {asset?.status ?? "selected"}
+              </Badge>
+              <Badge variant="outline" className={cn("capitalize", statusClass(stream.status))}>
+                <Circle className="h-2 w-2 fill-current" aria-hidden="true" />
+                stream {stream.status}
+              </Badge>
+            </div>
+            <p className="mt-1 truncate text-sm text-muted-foreground">
+              {asset?.displayName ?? "Backend asset summary unavailable"} / {asset?.quoteAsset ?? "USDT"}
+            </p>
+            {assetError ? (
+              <p className="mt-1 flex items-center gap-1 text-xs text-amber-300">
+                <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                {assetError}
+              </p>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="grid min-w-0 grid-cols-2 gap-3 text-sm sm:grid-cols-4 lg:flex lg:flex-wrap lg:items-center">
+          <Metric label="Last price" value={formatPrice(latestPrice)} />
+          <Metric
+            label="24h change"
+            value={`${changePct && changePct > 0 ? "+" : ""}${changePct?.toFixed(2) ?? "--"}%`}
+            valueClassName={changeClass(changePct)}
+          />
+          <Metric label="24h volume" value={formatCompact(volume)} />
+          <Metric
+            label="Funding"
+            value={fundingState}
+            valueClassName={fundingState === "unsupported" ? "text-muted-foreground" : "text-amber-300"}
+          />
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] xl:min-w-[560px]">
+        <SymbolSearch
+          selectedSymbol={symbol}
+          symbols={selectorItems}
+          errorMessage={assetError}
+          onSelect={onSelect}
+        />
+        <TimeframeSelector value={timeframe} onChange={onTimeframeChange} />
+      </div>
+    </section>
+  )
+}
+
+function Metric({
+  label,
+  value,
+  valueClassName,
+}: {
+  label: string
+  value: string
+  valueClassName?: string
+}) {
+  return (
+    <span className="rounded-lg border border-border/60 bg-card/40 px-3 py-2">
+      <span className="block text-[11px] uppercase text-muted-foreground">{label}</span>
+      <span className={cn("mt-1 block text-sm font-semibold tabular-nums", valueClassName)}>
+        {value}
+      </span>
+    </span>
+  )
+}
+
+function OrderBookPanel({
+  asks,
+  bids,
+  error,
+  isLoading,
+}: {
+  asks: OrderBookLevel[]
+  bids: OrderBookLevel[]
+  error?: string | null
+  isLoading?: boolean
+}) {
+  return (
+    <section className="min-h-[260px] rounded-lg border border-border/70 bg-card/50 p-3">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold">Order book</h2>
+        <Badge variant="outline" className="text-[10px] uppercase text-muted-foreground">
+          read only
+        </Badge>
+      </div>
+      {isLoading ? <ContextState text="Loading order book..." /> : null}
+      {error ? <ContextState text={error} tone="error" /> : null}
+      {!isLoading && !error ? (
+        <div className="grid gap-2">
+          <OrderBookSide levels={asks.slice(0, 6).reverse()} side="ask" />
+          <div className="h-px bg-border/70" />
+          <OrderBookSide levels={bids.slice(0, 6)} side="bid" />
+        </div>
+      ) : null}
+    </section>
+  )
+}
+
+function OrderBookSide({ levels, side }: { levels: OrderBookLevel[]; side: "ask" | "bid" }) {
+  if (!levels.length) return <ContextState text="No depth available." />
+  return (
+    <div className="grid gap-1">
+      {levels.map((level) => (
+        <div
+          key={`${side}-${level.price}-${level.quantity}`}
+          className="grid grid-cols-2 gap-3 text-xs tabular-nums"
+        >
+          <span className={side === "ask" ? "text-rose-400" : "text-emerald-400"}>
+            {formatDecimal(level.price, 2)}
+          </span>
+          <span className="text-right text-muted-foreground">
+            {formatDecimal(level.quantity, 6)}
+          </span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function RecentTradesPanel({
+  error,
+  isLoading,
+  trades,
+}: {
+  error?: string | null
+  isLoading?: boolean
+  trades: RecentTrade[]
+}) {
+  return (
+    <section className="min-h-[260px] rounded-lg border border-border/70 bg-card/50 p-3">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold">Recent trades</h2>
+        <Badge variant="outline" className="text-[10px] uppercase text-muted-foreground">
+          read only
+        </Badge>
+      </div>
+      {isLoading ? <ContextState text="Loading recent trades..." /> : null}
+      {error ? <ContextState text={error} tone="error" /> : null}
+      {!isLoading && !error ? (
+        <div className="grid gap-1">
+          {trades.length ? (
+            trades.slice(0, 12).map((trade, index) => (
+              <div
+                key={`${trade.tradeId ?? index}-${trade.timestamp}`}
+                className="grid grid-cols-[1fr_auto_auto] items-center gap-3 text-xs tabular-nums"
+              >
+                <span
+                  className={cn(
+                    trade.side === "buy"
+                      ? "text-emerald-400"
+                      : trade.side === "sell"
+                        ? "text-rose-400"
+                        : "text-muted-foreground",
+                  )}
+                >
+                  {formatDecimal(trade.price, 2)}
+                </span>
+                <span className="text-muted-foreground">{formatDecimal(trade.quantity, 6)}</span>
+                <span className="capitalize text-muted-foreground">{trade.side}</span>
+              </div>
+            ))
+          ) : (
+            <ContextState text="No trades available." />
+          )}
+        </div>
+      ) : null}
+    </section>
+  )
+}
+
+function ContextState({ text, tone = "muted" }: { text: string; tone?: "error" | "muted" }) {
+  return (
+    <div
+      className={cn(
+        "rounded-lg border px-3 py-4 text-sm",
+        tone === "error"
+          ? "border-destructive/30 bg-destructive/10 text-destructive"
+          : "border-border bg-muted/30 text-muted-foreground",
+      )}
+    >
+      {text}
+    </div>
+  )
 }
 
 export function MarketWorkspace({ symbol }: MarketWorkspaceProps) {
@@ -27,69 +336,98 @@ export function MarketWorkspace({ symbol }: MarketWorkspaceProps) {
   const removeSymbol = useWatchlistStore((state) => state.removeSymbol)
   const symbols = useWatchlistStore((state) => state.symbols)
   const selectedStream = useMarketStream(symbol)
+  const marketDataStatus = useMarketDataStatus(selectedStream.status)
+  const assetQuery = useSelectedAssetSummary(symbol)
+  const orderBook = useOrderBook(symbol, "binance", 20)
+  const recentTrades = useRecentTrades(symbol, "binance", 30)
 
   const isFavorite = symbols.includes(symbol)
+  const selectorItems = useMemo(
+    () => toSelectorItems(assetQuery.data?.assets),
+    [assetQuery.data?.assets],
+  )
+  const assetError = assetQuery.isError
+    ? "Asset summaries unavailable. Showing safe fallback symbols."
+    : assetQuery.data?.unavailable.find((item) => item.symbol === symbol)?.message ?? null
 
   const handleToggleFavorite = () => {
     if (isFavorite) {
       removeSymbol(symbol)
+    } else if (symbols.length >= 4) {
+      notifyWarning("Limit reached", "You can only pin up to 4 assets to favorites.")
     } else {
-      if (symbols.length >= 4) {
-        notifyWarning("Limit reached", "You can only pin up to 4 assets to favorites.")
-      } else {
-        addSymbol(symbol)
-      }
+      addSymbol(symbol)
     }
   }
 
   function handleSymbolSelect(nextSymbol: string) {
-    navigate(`/market/${nextSymbol}`)
+    navigate(`/market/${nextSymbol.toUpperCase()}`)
   }
 
   return (
-    <div className="glass-surface-subtle grid min-w-0 gap-4 overflow-hidden p-4 md:p-6">
-      <PriceTickerBar symbols={ALL_SYSTEM_SYMBOLS} />
-      <section className="grid min-w-0 gap-4">
-        <div className="glass-surface flex flex-col gap-3 rounded-lg border-glass-border bg-card/70 p-4 md:flex-row md:items-center md:justify-between">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-semibold">{symbol}</h1>
-              <button
-                onClick={handleToggleFavorite}
-                className="focus:outline-none transition-transform active:scale-90"
-                aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
-                type="button"
-              >
-                <Star
-                  className={cn(
-                    "size-5 transition-colors",
-                    isFavorite
-                      ? "fill-amber-400 text-amber-400"
-                      : "text-muted-foreground hover:text-amber-400"
-                  )}
-                />
-              </button>
+    <div className="min-w-0 bg-background text-foreground">
+      <div className="grid min-w-0 overflow-hidden rounded-lg border border-border/70 bg-card/30">
+        <SelectedAssetHeader
+          asset={assetQuery.selectedAsset}
+          assetError={assetError}
+          isFavorite={isFavorite}
+          onSelect={handleSymbolSelect}
+          onToggleFavorite={handleToggleFavorite}
+          selectorItems={selectorItems}
+          stream={selectedStream}
+          symbol={symbol}
+          timeframe={timeframe}
+          onTimeframeChange={setTimeframe}
+        />
+
+        <div className="grid min-w-0 gap-4 p-3 lg:p-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+          <main className="grid min-w-0 gap-4">
+            <div className="rounded-lg border border-border/70 bg-card/50 p-2">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-2 pt-1">
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Activity className="h-4 w-4 text-primary" aria-hidden="true" />
+                  <span>Latest candles focused on {timeframe}</span>
+                </div>
+                <Badge variant="outline" className={cn("capitalize", statusClass(selectedStream.status))}>
+                  {marketDataStatus}
+                </Badge>
+              </div>
+              <CandlestickChart
+                onStreamRetry={selectedStream.retry}
+                streamStatus={selectedStream.status}
+                symbol={symbol}
+                timeframe={timeframe}
+              />
             </div>
-            <SymbolInfoBar symbol={symbol} />
-            <p className="mt-1 text-xs text-muted-foreground">
-              Selected stream {selectedStream.status}
-            </p>
-          </div>
-          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
-            <SymbolSearch onSelect={handleSymbolSelect} />
-            <TimeframeSelector value={timeframe} onChange={setTimeframe} />
-          </div>
+
+            <div className="grid gap-4 lg:grid-cols-2">
+              <OrderBookPanel
+                asks={orderBook.data?.asks ?? []}
+                bids={orderBook.data?.bids ?? []}
+                error={orderBook.isError ? "Order book unavailable from backend." : null}
+                isLoading={orderBook.isLoading}
+              />
+              <RecentTradesPanel
+                error={recentTrades.isError ? "Recent trades unavailable from backend." : null}
+                isLoading={recentTrades.isLoading}
+                trades={recentTrades.data?.trades ?? []}
+              />
+            </div>
+          </main>
+
+          <aside className="min-w-0">
+            <div className="sticky top-3 grid gap-3">
+              <div className="rounded-lg border border-border/70 bg-card/50 px-3 py-2 text-xs text-muted-foreground">
+                <div className="flex items-center gap-2">
+                  <Database className="h-4 w-4 text-primary" aria-hidden="true" />
+                  Backend D0.1 contracts only. Orders remain sandbox/Testnet.
+                </div>
+              </div>
+              <AiSignalPanel symbol={symbol} />
+            </div>
+          </aside>
         </div>
-        <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
-          <CandlestickChart
-            onStreamRetry={selectedStream.retry}
-            streamStatus={selectedStream.status}
-            symbol={symbol}
-            timeframe={timeframe}
-          />
-          <AiSignalPanel symbol={symbol} />
-        </div>
-      </section>
+      </div>
     </div>
   )
 }

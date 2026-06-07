@@ -153,4 +153,23 @@ describe("websocket client", () => {
     )
     expect(notifyStreamWarning).not.toHaveBeenCalledWith("Market stream connection failed.")
   })
+
+  it("can suppress reconnect-exhausted warning when a feature owns status display", () => {
+    const client = createWebSocketClient({
+      url: "wss://example.test/stream",
+      maxReconnects: 0,
+      onStatus: vi.fn(),
+      onMessage: vi.fn(),
+      onError: vi.fn(),
+      parseMessage: (value) => value,
+      warnOnReconnectFailure: false,
+    })
+
+    client.connect()
+    FakeWebSocket.instances[0].onclose?.({ code: 1006 })
+
+    expect(notifyStreamWarning).not.toHaveBeenCalledWith(
+      "Market stream closed after reconnect attempts.",
+    )
+  })
 })

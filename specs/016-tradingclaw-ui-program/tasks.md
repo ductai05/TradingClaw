@@ -6,7 +6,7 @@
 
 **Tests**: Required for every implementation phase. Frontend phases require Vitest/Testing Library plus lint, test, build, and browser QA. Backend phases require pytest unit tests, route/OpenAPI tests, docs, demos, and secret hygiene checks.
 
-**Implementation Gate**: Stop after this planning task. Do not implement Phase A until the user approves it.
+**Implementation Gate**: Execute only the currently user-approved subset. Phase D Market frontend is approved for T055 through T068; Dashboard, ML, provider backend, Auth, database, backend, broad mock removal, and live trading work remain out of scope.
 
 ## Phase 1: Setup and Planning Baseline
 
@@ -138,25 +138,27 @@
 
 **Independent Test**: Validate chart behavior with mocked lightweight-charts, stream state with fake WebSocket client, and browser chart interactions.
 
+**Phase D approved subset**: T055 through T068 are approved for Market frontend redesign only. Use Backend D0.1 contracts and explicit unavailable states when the migration or backend response is unavailable. No Dashboard real data, ML integration, provider backend, Auth change, database/backend change, broad mock removal, or live trading behavior is approved in Phase D.
+
 ### Tests for User Story 4
 
-- [ ] T055 [P] [US4] Add asset selector tests in `src/web/src/features/market/components/symbol-search.test.tsx`
-- [ ] T056 [P] [US4] Add market workspace selected asset layout tests in `src/web/src/features/market/components/market-workspace.test.tsx`
-- [ ] T057 [P] [US4] Add candlestick latest-focus and no-repeat-fit tests in `src/web/src/features/market/components/candlestick-chart.test.tsx`
-- [ ] T058 [P] [US4] Add order panel credential, balance, validation, and order-log tests in `src/web/src/features/market/components/order-panel.test.tsx`
-- [ ] T059 [P] [US4] Add stream warning suppression tests in `src/web/src/features/market/market-stream.test.ts`
+- [X] T055 [P] [US4] Add asset selector tests in `src/web/src/features/market/components/symbol-search.test.tsx`
+- [X] T056 [P] [US4] Add market workspace selected asset layout tests in `src/web/src/features/market/components/market-workspace.test.tsx`
+- [X] T057 [P] [US4] Add candlestick latest-focus and no-repeat-fit tests in `src/web/src/features/market/components/candlestick-chart.test.tsx`
+- [X] T058 [P] [US4] Add order panel credential, balance, validation, and order-log tests in `src/web/src/features/market/components/order-panel.test.tsx`
+- [X] T059 [P] [US4] Add stream warning suppression tests in `src/web/src/features/market/market-stream.test.ts`
 
 ### Implementation for User Story 4
 
-- [ ] T060 [US4] Replace primary horizontal asset strip with selected asset header in `src/web/src/features/market/components/market-workspace.tsx`
-- [ ] T061 [US4] Add asset selector popup data model in `src/web/src/features/market/components/symbol-search.tsx`
-- [ ] T062 [US4] Add supported-asset API mapping in `src/web/src/features/market/api.ts` only when existing backend data supports it
-- [ ] T063 [US4] Refine latest-candle focus and resize behavior in `src/web/src/features/market/components/candlestick-chart.tsx`
-- [ ] T064 [US4] Add chart context menu staging for horizontal line and new order in `src/web/src/features/market/components/candlestick-chart.tsx`
-- [ ] T065 [US4] Add credential selection, sandbox label, order log, and trade log in `src/web/src/features/market/components/order-panel.tsx`
-- [ ] T066 [US4] Replace noisy stream warning toasts with controlled state in `src/web/src/features/market/market-stream.ts`
-- [ ] T067 [US4] Keep raw WebSocket construction isolated in `src/web/src/lib/websocket-client.ts`
-- [ ] T068 [US4] Run browser chart QA for `/market/BTCUSDT` at 375px, 768px, 1024px, and 1440px
+- [X] T060 [US4] Replace primary horizontal asset strip with selected asset header in `src/web/src/features/market/components/market-workspace.tsx`
+- [X] T061 [US4] Add asset selector popup data model in `src/web/src/features/market/components/symbol-search.tsx`
+- [X] T062 [US4] Add supported-asset API mapping in `src/web/src/features/market/api.ts` only when existing backend data supports it
+- [X] T063 [US4] Refine latest-candle focus and resize behavior in `src/web/src/features/market/components/candlestick-chart.tsx`
+- [X] T064 [US4] Add chart context menu staging for horizontal line and new order in `src/web/src/features/market/components/candlestick-chart.tsx`
+- [X] T065 [US4] Add credential selection, sandbox label, order log, and trade log in `src/web/src/features/market/components/order-panel.tsx`
+- [X] T066 [US4] Replace noisy stream warning toasts with controlled state in `src/web/src/features/market/market-stream.ts`
+- [X] T067 [US4] Keep raw WebSocket construction isolated in `src/web/src/lib/websocket-client.ts`
+- [X] T068 [US4] Run browser chart QA for `/market/BTCUSDT` at 375px, 768px, 1024px, and 1440px
 
 **Checkpoint**: Phase D can ship only after chart interaction QA shows nonblank chart, stable drag/zoom, and no unsafe order submission.
 
@@ -278,14 +280,14 @@
 
 **Purpose**: Complete validation, regression guard, and implementation handoff.
 
-- [ ] T102 Run `npm.cmd run lint` from `src/web` after frontend implementation phases
-- [ ] T103 Run `npm.cmd test` from `src/web` after frontend implementation phases
-- [ ] T104 Run `npm.cmd run build` from `src/web` after frontend implementation phases
+- [X] T102 Run `npm.cmd run lint` from `src/web` after frontend implementation phases
+- [X] T103 Run `npm.cmd test` from `src/web` after frontend implementation phases
+- [X] T104 Run `npm.cmd run build` from `src/web` after frontend implementation phases
 - [ ] T105 Run `python -m pytest src/apps/tests/ -v` after backend implementation phases
 - [ ] T106 Run `python -m pytest src/apps/tests/security/test_secret_hygiene.py -v` after backend implementation phases
-- [ ] T107 Run frontend secret and client scans documented in `specs/016-tradingclaw-ui-program/quickstart.md`
+- [X] T107 Run frontend secret and client scans documented in `specs/016-tradingclaw-ui-program/quickstart.md`
 - [ ] T108 Run `git diff --name-only -- src/db` and verify DB changes exist only in approved migration phases
-- [ ] T109 Capture browser QA evidence under `output/playwright/016-tradingclaw-ui-program/`
+- [X] T109 Capture browser QA evidence under `output/playwright/016-tradingclaw-ui-program/`
 - [ ] T110 Summarize files changed, docs updated, tests added, demos added, commands run, risks, and next phase approval status
 
 ---
@@ -324,7 +326,7 @@
 
 - Phase 1 must be complete before implementation approval.
 - Phase 2 audit gates must be complete before broad data changes in Phases D, E, and F.
-- Phase A, represented by User Story 1, is the recommended first implementation phase.
+- Phase A, represented by User Story 1, was the first implementation phase and is already complete.
 - Phase B can run after Phase A or in parallel only if it does not change shared auth routing.
 - Phase C can run after Phase A because it has limited backend contract risk.
 - Phase D should use Backend D0.1 contracts for assets, funding unsupported state, credentials, order history, fills, order book, and recent trades.
@@ -340,10 +342,11 @@
 - Phase D chart tests and order panel tests can run in parallel because they target separate components.
 - Phase G API audit and DB audit can run in parallel.
 
-## MVP First
+## Current Approved Slice
 
-Implement only Phase A first:
+Phase D Market frontend is the current approved implementation slice:
 
-1. Complete T013 through T028.
+1. Complete T055 through T067.
 2. Run frontend lint, tests, build, browser QA, and secret scans.
-3. Stop for review before Phase B.
+3. T068 is closed after authenticated browser QA validated the protected Market workspace chart interactions.
+4. Stop for review before Phase E, Phase F, or any further backend/database change.

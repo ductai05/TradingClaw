@@ -46,9 +46,29 @@ interface CredentialManagementProps {
 }
 
 const statusCopy: Record<CredentialStatus, { className: string; icon: typeof CircleCheck }> = {
+  unknown: {
+    className: "border-muted-foreground/30 bg-muted/40 text-muted-foreground",
+    icon: Clock3,
+  },
   connected: {
     className: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
     icon: CircleCheck,
+  },
+  invalid: {
+    className: "border-destructive/30 bg-destructive/10 text-destructive",
+    icon: CircleAlert,
+  },
+  timeout: {
+    className: "border-amber-500/30 bg-amber-500/10 text-amber-300",
+    icon: Clock3,
+  },
+  insufficient_permission: {
+    className: "border-amber-500/30 bg-amber-500/10 text-amber-300",
+    icon: CircleAlert,
+  },
+  disabled: {
+    className: "border-muted-foreground/30 bg-muted/40 text-muted-foreground",
+    icon: CircleOff,
   },
   disconnected: {
     className: "border-muted-foreground/30 bg-muted/40 text-muted-foreground",

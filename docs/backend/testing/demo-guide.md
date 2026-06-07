@@ -23,7 +23,7 @@ curl http://localhost:8000/health
 curl -X POST "${SUPABASE_URL}/auth/v1/signup" \
   -H "apikey: ${SUPABASE_ANON_KEY}" \
   -H "Content-Type: application/json" \
-  -d '{"email": "demo@example.com", "password": "demo123456"}'
+  -d '{"email": "demo@example.com", "password": "<E2E_LOGIN_PASSWORD>"}'
 
 # Use the returned JWT for authenticated requests
 export JWT="<access_token_from_signup>"

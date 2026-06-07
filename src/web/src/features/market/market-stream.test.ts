@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   buildMarketStreamEndpoint,
+  marketStreamStatusLabel,
   parseMarketStreamPayload,
   streamAlertDescription,
 } from "./market-stream"
@@ -53,5 +54,13 @@ describe("market-stream", () => {
       type: "alert",
     })
     expect(streamAlertDescription(parsed)).toBe("ETHUSDT risk threshold breached")
+  })
+
+  it("maps stream states to controlled workspace status labels", () => {
+    expect(marketStreamStatusLabel("open")).toBe("connected")
+    expect(marketStreamStatusLabel("connecting")).toBe("checking")
+    expect(marketStreamStatusLabel("stale")).toBe("slow response")
+    expect(marketStreamStatusLabel("closed")).toBe("disconnected")
+    expect(marketStreamStatusLabel("error")).toBe("error")
   })
 })

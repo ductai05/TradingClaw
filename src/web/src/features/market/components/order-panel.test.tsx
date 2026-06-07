@@ -58,6 +58,15 @@ describe("OrderPanel", () => {
   it("blocks sandbox order submission when selected credential is disabled", async () => {
     installApiMock((config) => {
       if (config.url === API_ENDPOINTS.credentials) return [connectedCredential("disabled", false)]
+      if (String(config.url).includes("/validate")) {
+        return {
+          exchange_name: "binance_testnet",
+          status: "disabled",
+          capability: "account_balance",
+          checked_at: new Date().toISOString(),
+          capabilities: {},
+        }
+      }
       if (config.url === API_ENDPOINTS.sandboxBalances) {
         return { balances: [{ asset: "USDT", free: "1000.00", locked: "0", total: "1000.00" }] }
       }
@@ -77,6 +86,15 @@ describe("OrderPanel", () => {
     installApiMock((config) => {
       requests.push({ data: config.data, method: config.method, url: config.url })
       if (config.url === API_ENDPOINTS.credentials) return [connectedCredential()]
+      if (String(config.url).includes("/validate")) {
+        return {
+          exchange_name: "binance_testnet",
+          status: "connected",
+          capability: "account_balance",
+          checked_at: new Date().toISOString(),
+          capabilities: { account_balance: true },
+        }
+      }
       if (config.url === API_ENDPOINTS.sandboxBalances) {
         return {
           balances: [

@@ -7,7 +7,7 @@ import {
   CredentialManagement,
 } from "./credential-management"
 import type { CredentialRecord } from "../credentials-api"
-import { useCredentials, useDeleteCredential, useRotateCredential } from "../use-credentials"
+import { useCredentials, useDeleteCredential, useRotateCredential, useValidateCredential } from "../use-credentials"
 import type { CredentialRotationValues } from "./credential-confirm-dialog"
 
 export function CredentialsSettingsTab() {
@@ -15,6 +15,23 @@ export function CredentialsSettingsTab() {
   const credentialsQuery = useCredentials()
   const rotateMutation = useRotateCredential()
   const deleteMutation = useDeleteCredential()
+  const validateMutation = useValidateCredential()
+  const [isValidating, setIsValidating] = useState(false)
+
+  async function handleRefresh() {
+    setIsValidating(true)
+    try {
+      const currentCredentials = credentialsQuery.data ?? []
+      await Promise.all(
+        currentCredentials.map((c) => validateMutation.mutateAsync(c.exchangeName))
+      )
+    } catch (err) {
+      console.error("Failed to validate credentials on refresh:", err)
+    } finally {
+      await credentialsQuery.refetch()
+      setIsValidating(false)
+    }
+  }
 
   async function addCredential(values: AddCredentialValues) {
     await rotateMutation.mutateAsync({
@@ -83,8 +100,9 @@ export function CredentialsSettingsTab() {
         isLoading={credentialsQuery.isPending}
         onAddCredential={() => setAddDialogOpen(true)}
         onDelete={deleteCredential}
-        onRetry={() => void credentialsQuery.refetch()}
+        onRetry={handleRefresh}
         onRotate={rotateCredential}
+        isValidating={isValidating || validateMutation.isPending}
         operationError={
           rotateMutation.isError && rotateMutation.variables?.operation !== "add"
             ? rotateMutation.error

@@ -195,4 +195,19 @@ describe("CredentialManagement", () => {
 
     expect(screen.queryByText("SHOULD_NOT_RENDER")).toBeNull()
   })
+
+  it("displays spinning Refresh icon when isValidating is true", () => {
+    render(
+      <CredentialManagement
+        credentials={credentials}
+        isValidating={true}
+        onRetry={vi.fn()}
+        onDelete={vi.fn()}
+        onRotate={vi.fn()}
+      />,
+    )
+
+    const refreshButton = screen.getByRole("button", { name: /refresh/i })
+    expect(refreshButton.querySelector(".animate-spin")).not.toBeNull()
+  })
 })

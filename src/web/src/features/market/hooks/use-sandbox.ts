@@ -7,11 +7,12 @@ import {
 } from "../sandbox-api"
 import type { SandboxOrderRequest } from "../types"
 
-export function useSandboxBalances() {
+export function useSandboxBalances(options?: { enabled?: boolean; refetchInterval?: number }) {
   return useQuery({
     queryKey: ["sandbox-balances"],
     queryFn: fetchSandboxBalances,
     staleTime: 1000 * 30, // 30s
+    ...options,
   })
 }
 

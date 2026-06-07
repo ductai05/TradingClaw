@@ -166,3 +166,9 @@ export async function rotateCredential(input: RotateCredentialInput) {
 export async function deleteCredential(exchangeName: string) {
   await api.delete<void>(credentialEndpoint(exchangeName))
 }
+
+export async function validateCredential(exchangeName: string): Promise<unknown> {
+  return api.post<unknown>(`${credentialEndpoint(exchangeName)}/validate`, {
+    capability: "account_balance",
+  })
+}

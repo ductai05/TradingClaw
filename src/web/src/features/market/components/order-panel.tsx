@@ -1,10 +1,10 @@
-import { useMemo, useState, type FormEvent } from "react"
-import { AlertTriangle, CheckCircle2, Loader2, ShieldCheck } from "lucide-react"
+import { useEffect, useMemo, useState, type FormEvent } from "react"
+import { AlertTriangle, CheckCircle2, Loader2 } from "lucide-react"
 
 import { notifyInfo } from "@/components/shared/toast-events"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { useCredentials } from "@/features/settings/use-credentials"
+import { useCredentials, useValidateCredential } from "@/features/settings/use-credentials"
 import type { CredentialRecord, CredentialStatus } from "@/features/settings/credentials-api"
 import { cn } from "@/lib/utils"
 import {
@@ -53,21 +53,68 @@ function credentialBlockReason(credential: CredentialRecord | undefined) {
     return "Selected credential is disabled and cannot be used for sandbox orders."
   }
   if (credential.status !== "connected" && credential.status !== "unknown") {
-    return `Selected credential is ${credential.status}. Run backend validation before sandbox orders.`
+    return `Selected credential is ${credential.status}.`
   }
   return null
 }
 
 export function OrderPanel({ symbol }: OrderPanelProps) {
   const credentialsQuery = useCredentials()
-  const { data: balances, isLoading: loadingBalances } = useSandboxBalances()
+  const validateMutation = useValidateCredential()
+  const [selectedExchange, setSelectedExchange] = useState("binance_testnet")
+
+  const credentials = useMemo(
+    () => credentialsQuery.data?.filter((credential) => credential.exchangeName.includes("binance")) ?? [],
+    [credentialsQuery.data],
+  )
+  const selectedCredential =
+    credentials.find((credential) => credential.exchangeName === selectedExchange) ?? credentials[0]
+  const selectedExchangeValue = selectedCredential?.exchangeName ?? selectedExchange
+
+  const isConnected = selectedCredential?.status === "connected"
+  const {
+    data: balances,
+    isLoading: loadingBalances,
+    refetch: refetchBalances,
+    isError: balanceError,
+  } = useSandboxBalances({
+    enabled: isConnected,
+    refetchInterval: isConnected ? 15000 : undefined,
+  })
+
+  const hasCachedBalances = !!balances && balances.length > 0
+  const isPendingValidation = validateMutation.isPending
+
+  const isAnyLoading =
+    !hasCachedBalances &&
+    !balanceError &&
+    (credentialsQuery.isLoading || isPendingValidation || (loadingBalances && isConnected))
+
+  const showDash = !isAnyLoading && (!isConnected || balanceError)
+
+  // Trigger validation on credential switch / mount with a 500ms debounce
+  useEffect(() => {
+    if (!selectedExchange) return
+
+    const timer = setTimeout(async () => {
+      try {
+        await validateMutation.mutateAsync(selectedExchange)
+      } catch (err) {
+        console.error("Failed to validate credential:", err)
+      } finally {
+        void refetchBalances()
+      }
+    }, 500)
+
+    return () => clearTimeout(timer)
+  }, [selectedExchange, refetchBalances, validateMutation])
+
   const orderHistory = useSandboxOrderHistory(symbol)
   const { mutate: placeOrder, isPending } = usePlaceSandboxOrder()
   const [side, setSide] = useState<"BUY" | "SELL">("BUY")
   const [type, setType] = useState<"MARKET" | "LIMIT">("MARKET")
   const [quantity, setQuantity] = useState("")
   const [price, setPrice] = useState("")
-  const [selectedExchange, setSelectedExchange] = useState("binance_testnet")
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
 
@@ -76,13 +123,6 @@ export function OrderPanel({ symbol }: OrderPanelProps) {
   const baseBalance = balances?.find((balance) => balance.asset === baseAsset)?.free ?? "0"
   const availableBalance = side === "BUY" ? quoteBalance : baseBalance
   const availableAsset = side === "BUY" ? "USDT" : baseAsset
-  const credentials = useMemo(
-    () => credentialsQuery.data?.filter((credential) => credential.exchangeName.includes("binance")) ?? [],
-    [credentialsQuery.data],
-  )
-  const selectedCredential =
-    credentials.find((credential) => credential.exchangeName === selectedExchange) ?? credentials[0]
-  const selectedExchangeValue = selectedCredential?.exchangeName ?? selectedExchange
   const activeOrderId = selectedOrderId ?? orderHistory.data?.orders[0]?.id ?? null
   const blockReason = credentialBlockReason(selectedCredential)
   const selectedOrder = useSandboxOrderDetail(activeOrderId)
@@ -177,13 +217,13 @@ export function OrderPanel({ symbol }: OrderPanelProps) {
           <div className="grid grid-cols-2 gap-2 text-xs">
             <BalanceBox
               label="USDT balance"
-              loading={loadingBalances}
-              value={`${formatBalance(quoteBalance, 2)} USDT`}
+              loading={isAnyLoading}
+              value={showDash ? "-" : `${formatBalance(quoteBalance, 2)} USDT`}
             />
             <BalanceBox
               label={`${baseAsset} balance`}
-              loading={loadingBalances}
-              value={`${formatBalance(baseBalance, 6)} ${baseAsset}`}
+              loading={isAnyLoading}
+              value={showDash ? "-" : `${formatBalance(baseBalance, 6)} ${baseAsset}`}
             />
           </div>
         </div>
@@ -230,7 +270,7 @@ export function OrderPanel({ symbol }: OrderPanelProps) {
           <div className="flex justify-between text-xs text-muted-foreground">
             <span>Available</span>
             <span>
-              {loadingBalances ? "Loading..." : `${formatBalance(availableBalance)} ${availableAsset}`}
+              {isAnyLoading ? "Loading..." : showDash ? "-" : `${formatBalance(availableBalance)} ${availableAsset}`}
             </span>
           </div>
 

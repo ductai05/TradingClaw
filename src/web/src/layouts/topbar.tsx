@@ -15,7 +15,7 @@ import { AVATAR_UPLOAD_CONTRACT, createProfileSummary } from "@/features/profile
 import { useProfile } from "@/features/profile/use-profile"
 import { useAuth } from "@/hooks/use-auth"
 import { useBackendStatus } from "@/hooks/use-backend-status"
-import { useMonitorStatus } from "@/features/dashboard/hooks/use-dashboard-data"
+import { useDashboardBotStatus } from "@/features/dashboard/hooks/use-dashboard-data"
 import type { BackendConnectionStatus } from "@/lib/backend-health"
 import { cn } from "@/lib/utils"
 import logoImg from "@/assets/logo.svg"
@@ -45,11 +45,11 @@ export function Topbar() {
       ? "Profile unavailable"
       : profileSummary.profileStateLabel
 
-  const monitorStatusQuery = useMonitorStatus()
-  const runningCount = monitorStatusQuery.data?.byStatus?.running ?? 0
-  const triggeredCount = monitorStatusQuery.data?.byStatus?.triggered ?? 0
-  const stoppedCount = monitorStatusQuery.data?.byStatus?.stopped ?? 0
-  const hasBotsData = !monitorStatusQuery.isLoading && !monitorStatusQuery.isError && monitorStatusQuery.data
+  const botStatusQuery = useDashboardBotStatus()
+  const runningCount = botStatusQuery.data?.byStatus?.running ?? botStatusQuery.data?.byStatus?.RUNNING ?? 0
+  const triggeredCount = botStatusQuery.data?.byStatus?.triggered ?? botStatusQuery.data?.byStatus?.TRIGGERED ?? 0
+  const stoppedCount = botStatusQuery.data?.byStatus?.stopped ?? botStatusQuery.data?.byStatus?.STOPPED ?? 0
+  const hasBotsData = !botStatusQuery.isLoading && !botStatusQuery.isError && botStatusQuery.data
 
   const [localTime, setLocalTime] = useState("")
 

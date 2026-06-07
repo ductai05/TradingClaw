@@ -1,25 +1,20 @@
-import type { DashboardMonitorAlerts, DashboardMonitorStatus } from "./dashboard-api"
 import type {
-  BotStatus,
-  DashboardQuickAction,
+  DashboardAlert,
+  DashboardAlerts,
+  DashboardBotStatus,
+  DashboardMarketTrend,
   DashboardSummary,
   MarketOverview,
+  PortfolioValueSummary,
 } from "./types"
 
-const botStatusLabels: Record<BotStatus, string> = {
-  running: "Running",
-  triggered: "Triggered",
-  stopped: "Stopped",
-  unavailable: "Unavailable",
-}
-
-const quickActions: DashboardQuickAction[] = [
+const quickActions = [
   { label: "Create bot", to: "/bots", description: "Open bot builder" },
   { label: "View market", to: "/market", description: "Review price action" },
   { label: "Check alerts", to: "/alerts", description: "Inspect recent triggers" },
 ]
 
-function mapMarketCards(alerts: DashboardMonitorAlerts["alerts"]): MarketOverview[] {
+function mapMarketCards(alerts: DashboardAlert[]): MarketOverview[] {
   return alerts.slice(0, 3).map((alert, index) => ({
     symbol: alert.symbol,
     price: alert.price,
@@ -29,34 +24,26 @@ function mapMarketCards(alerts: DashboardMonitorAlerts["alerts"]): MarketOvervie
   }))
 }
 
-function mapBotStatuses(status?: DashboardMonitorStatus) {
-  const statuses: BotStatus[] = ["running", "triggered", "stopped"]
-  if (!status) return []
-
-  return statuses.map((botStatus) => ({
-    status: botStatus,
-    label: botStatusLabels[botStatus],
-    count: status.byStatus[botStatus] ?? 0,
-  }))
-}
-
 export function mapDashboardSummary(
-  status?: DashboardMonitorStatus,
-  alerts?: DashboardMonitorAlerts,
+  portfolio?: PortfolioValueSummary,
+  botStatus?: DashboardBotStatus,
+  alerts?: DashboardAlerts,
+  marketTrend?: DashboardMarketTrend | null,
 ): DashboardSummary {
   const mappedAlerts = alerts?.alerts ?? []
 
   return {
-    portfolio: status?.portfolio ?? {
+    portfolio: portfolio ?? {
+      state: "unavailable",
       value: null,
       changePercent: null,
       trend: [],
-      unavailableReason: "Portfolio backend contract is not available for this screen.",
+      unavailableReason: "Portfolio snapshots are unavailable because no snapshot writer has produced user-owned values yet.",
     },
-    botStatuses: mapBotStatuses(status),
+    botStatuses: botStatus?.statuses ?? [],
     alerts: mappedAlerts,
     markets: mapMarketCards(mappedAlerts),
     quickActions,
-    updatedAt: status?.updatedAt ?? null,
+    updatedAt: portfolio?.lastUpdatedAt ?? botStatus?.lastUpdatedAt ?? alerts?.lastUpdatedAt ?? marketTrend?.lastUpdatedAt ?? null,
   }
 }

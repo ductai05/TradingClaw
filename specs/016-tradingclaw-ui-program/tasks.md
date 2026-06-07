@@ -195,19 +195,19 @@
 
 ### Tests for User Story 5
 
-- [ ] T069 [P] [US5] Add dashboard API tests for candle/ticker-backed market trend in `src/web/src/features/dashboard/dashboard-api.test.ts`
-- [ ] T070 [P] [US5] Add dashboard summary tests for unavailable portfolio in `src/web/src/features/dashboard/dashboard-summary.test.ts`
-- [ ] T071 [P] [US5] Add dashboard chart tests in `src/web/src/features/dashboard/components/dashboard-chart-card.test.tsx`
-- [ ] T072 [P] [US5] Add backend status widget tests in `src/web/src/features/dashboard/dashboard-page.test.tsx`
+- [X] T069 [P] [US5] Add dashboard API tests for candle/ticker-backed market trend in `src/web/src/features/dashboard/dashboard-api.test.ts`
+- [X] T070 [P] [US5] Add dashboard summary tests for unavailable portfolio in `src/web/src/features/dashboard/dashboard-summary.test.ts`
+- [X] T071 [P] [US5] Add dashboard chart tests in `src/web/src/features/dashboard/components/dashboard-chart-card.test.tsx`
+- [X] T072 [P] [US5] Add backend status widget tests in `src/web/src/features/dashboard/dashboard-page.test.tsx`
 
 ### Implementation for User Story 5
 
-- [ ] T073 [US5] Use real candle/ticker data for BTCUSDT Market Trend in `src/web/src/features/dashboard/components/dashboard-chart-card.tsx`
-- [ ] T074 [US5] Remove `src/web/src/features/dashboard/dashboard-mock-candles.ts` only after T073 has a verified real replacement
-- [ ] T075 [US5] Update dashboard status and portfolio mapping in `src/web/src/features/dashboard/dashboard-api.ts`
-- [ ] T076 [US5] Update unavailable portfolio copy in `src/web/src/features/dashboard/dashboard-summary.ts`
-- [ ] T077 [US5] Update Portfolio widgets in `src/web/src/features/dashboard/components/portfolio-value-card.tsx` and `src/web/src/features/dashboard/components/portfolio-summary-bar.tsx`
-- [ ] T078 [US5] Update Market overview card data sources in `src/web/src/features/dashboard/components/market-overview-card.tsx`
+- [X] T073 [US5] Use real candle/ticker data for BTCUSDT Market Trend in `src/web/src/features/dashboard/components/dashboard-chart-card.tsx`
+- [X] T074 [US5] Remove `src/web/src/features/dashboard/dashboard-mock-candles.ts` only after T073 has a verified real replacement
+- [X] T075 [US5] Update dashboard status and portfolio mapping in `src/web/src/features/dashboard/dashboard-api.ts`
+- [X] T076 [US5] Update unavailable portfolio copy in `src/web/src/features/dashboard/dashboard-summary.ts`
+- [X] T077 [US5] Update Portfolio widgets in `src/web/src/features/dashboard/components/portfolio-value-card.tsx` and `src/web/src/features/dashboard/components/portfolio-summary-bar.tsx`
+- [X] T078 [US5] Update Market overview card data sources in `src/web/src/features/dashboard/components/market-overview-card.tsx`
 - [ ] T079 [US5] Run browser QA for `/` at 375px, 768px, 1024px, and 1440px
 
 **Checkpoint**: Phase E can ship only after unavailable data is not fabricated.

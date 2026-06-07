@@ -477,7 +477,7 @@ class BinanceSandboxService:
             "quantity": request.quantity or order.orig_qty or "0",
             "mode": "testnet",
             "order_type": order.type.value.lower(),
-            "price": order.price,
+            "price": None if order.type is SandboxOrderType.MARKET else order.price,
             "status": order.status,
             "exchange_order_id": order.order_id,
             "idempotency_key": order.client_order_id,

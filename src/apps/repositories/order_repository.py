@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from base64 import urlsafe_b64decode, urlsafe_b64encode
 from uuid import UUID
@@ -52,14 +53,14 @@ class OrderRepository:
         client_order_id: str,
     ) -> dict | None:
         try:
-            resp = (
+            query = (
                 self._client.table(self.ORDERS)
                 .select("*")
                 .eq("user_id", str(user_id))
                 .eq("idempotency_key", client_order_id)
                 .maybe_single()
-                .execute()
             )
+            resp = await asyncio.to_thread(query.execute)
             if resp is None:
                 return None
             return resp.data
@@ -85,7 +86,8 @@ class OrderRepository:
             "credential_id": str(credential_id) if credential_id else None,
         }
         try:
-            resp = self._client.table(self.ORDERS).insert(payload).execute()
+            query_order = self._client.table(self.ORDERS).insert(payload)
+            resp = await asyncio.to_thread(query_order.execute)
             if resp is None or not resp.data:
                 raise RuntimeError("Supabase returned no order row")
             order = resp.data[0]
@@ -100,7 +102,8 @@ class OrderRepository:
                     }
                     for fill in fills
                 ]
-                self._client.table(self.FILLS).insert(fill_rows).execute()
+                query_fills = self._client.table(self.FILLS).insert(fill_rows)
+                await asyncio.to_thread(query_fills.execute)
 
             if events:
                 event_rows = [
@@ -111,7 +114,8 @@ class OrderRepository:
                     }
                     for event in events
                 ]
-                self._client.table(self.EVENTS).insert(event_rows).execute()
+                query_events = self._client.table(self.EVENTS).insert(event_rows)
+                await asyncio.to_thread(query_events.execute)
 
             return await self.get_detail(user_id, UUID(str(order_id))) or order
         except APIError:
@@ -154,7 +158,7 @@ class OrderRepository:
                     else:
                         query = query.lt("created_at", cursor_created_at)
 
-            resp = query.execute()
+            resp = await asyncio.to_thread(query.execute)
             rows = list(resp.data or []) if resp is not None else []
             next_cursor = None
             if len(rows) > limit:
@@ -171,14 +175,14 @@ class OrderRepository:
         order_ids = [str(row["id"]) for row in rows if row.get("id")]
         if not order_ids:
             return
-        fills_resp = (
+        query = (
             self._client.table(self.FILLS)
             .select("*")
             .eq("user_id", str(user_id))
             .in_("order_id", order_ids)
             .order("filled_at", desc=False)
-            .execute()
         )
+        fills_resp = await asyncio.to_thread(query.execute)
         fills_by_order: dict[str, list[dict]] = {order_id: [] for order_id in order_ids}
         for fill in list(fills_resp.data or []) if fills_resp else []:
             order_id = str(fill.get("order_id") or "")
@@ -189,33 +193,34 @@ class OrderRepository:
 
     async def get_detail(self, user_id: UUID, order_id: UUID) -> dict | None:
         try:
-            order_resp = (
+            query_order = (
                 self._client.table(self.ORDERS)
                 .select("*")
                 .eq("user_id", str(user_id))
                 .eq("id", str(order_id))
                 .maybe_single()
-                .execute()
             )
+            order_resp = await asyncio.to_thread(query_order.execute)
             if order_resp is None or order_resp.data is None:
                 return None
 
-            fills_resp = (
+            query_fills = (
                 self._client.table(self.FILLS)
                 .select("*")
                 .eq("user_id", str(user_id))
                 .eq("order_id", str(order_id))
                 .order("filled_at", desc=False)
-                .execute()
             )
-            events_resp = (
+            fills_resp = await asyncio.to_thread(query_fills.execute)
+
+            query_events = (
                 self._client.table(self.EVENTS)
                 .select("*")
                 .eq("user_id", str(user_id))
                 .eq("order_id", str(order_id))
                 .order("created_at", desc=False)
-                .execute()
             )
+            events_resp = await asyncio.to_thread(query_events.execute)
 
             return {
                 **order_resp.data,

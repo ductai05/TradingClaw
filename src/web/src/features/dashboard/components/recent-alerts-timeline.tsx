@@ -88,7 +88,7 @@ export function RecentAlertsTimeline({
       </CardHeader>
       <CardContent>
         {alerts.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No alerts received.</p>
+          <p className="text-sm text-muted-foreground">No simulation or system alerts received.</p>
         ) : (
           <ol className="space-y-3">
             {alerts.map((alert) => (

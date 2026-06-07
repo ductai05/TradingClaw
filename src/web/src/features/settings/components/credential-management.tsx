@@ -43,6 +43,7 @@ interface CredentialManagementProps {
   ) => Promise<void> | void
   operationError?: Error | null
   rotatingExchangeName?: string
+  isValidating?: boolean
 }
 
 const statusCopy: Record<CredentialStatus, { className: string; icon: typeof CircleCheck }> = {
@@ -129,6 +130,7 @@ export function CredentialManagement({
   onRotate,
   operationError,
   rotatingExchangeName,
+  isValidating = false,
 }: CredentialManagementProps) {
   const [dialog, setDialog] = useState<{
     credential: CredentialRecord
@@ -191,8 +193,17 @@ export function CredentialManagement({
             </Button>
           ) : null}
           {onRetry ? (
-            <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isLoading || isValidating}
+              onClick={onRetry}
+            >
+              <RefreshCw
+                className={cn("h-4 w-4", isValidating && "animate-spin")}
+                aria-hidden="true"
+              />
               Refresh
             </Button>
           ) : null}

@@ -234,7 +234,7 @@ class CredentialService:
             message = "Credential lacks permission for this capability."
         else:
             http_status = int(getattr(exc, "status_code", status.HTTP_503_SERVICE_UNAVAILABLE))
-            if http_status in (status.HTTP_401_UNAUTHORIZED, status.HTTP_422_UNPROCESSABLE_ENTITY):
+            if http_status in (status.HTTP_401_UNAUTHORIZED, status.HTTP_422_UNPROCESSABLE_CONTENT):
                 status_value = CredentialConnectionStatus.invalid
                 error_code = "invalid_credential"
                 message = "Provider rejected the credential."

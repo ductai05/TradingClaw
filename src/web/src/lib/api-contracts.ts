@@ -8,6 +8,13 @@ export const API_ENDPOINTS = {
   tutorExplain: "/tutor/explain",
   sandboxBalances: "/balances",
   sandboxOrders: "/orders",
+  dashboardPortfolio: "/dashboard/portfolio",
+  dashboardPortfolioHistory: "/dashboard/portfolio/history",
+  dashboardMarketTrend: "/dashboard/market-trend",
+  dashboardBotStatus: "/dashboard/bot-status",
+  dashboardAlerts: "/dashboard/alerts",
+  dashboardRecentActivity: "/dashboard/recent-activity",
+  dashboardStatus: "/dashboard/status",
 } as const
 
 export type ExchangeConnectionStatus =

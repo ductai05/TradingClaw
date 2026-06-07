@@ -175,18 +175,18 @@ function MarketTrendRow({ symbol, isPinned, onClick }: MarketTrendRowProps) {
           {isUp ? "+" : ""}{changePct.toFixed(2)}%
         </div>
       </td>
-      <td className="py-3 px-3 font-medium tabular-nums text-slate-300">
-        {mock.prediction}
+      <td className="py-3 px-3 font-medium text-muted-foreground">
+        Unavailable
       </td>
       <td className="py-3 px-3">
-        <Badge variant="outline" className={cn("px-1.5 py-0.5 text-[10px] font-semibold tracking-wider uppercase", mock.signalColor)}>
-          {mock.signal}
+        <Badge variant="secondary" className="px-1.5 py-0.5 text-[10px] font-semibold tracking-wider uppercase text-muted-foreground bg-muted">
+          Unavailable
         </Badge>
       </td>
-      <td className="py-3 px-4 text-muted-foreground max-w-[200px] truncate hidden md:table-cell" title={mock.news}>
+      <td className="py-3 px-4 text-muted-foreground max-w-[200px] truncate hidden md:table-cell" title="News is unavailable.">
         <span className="flex items-center gap-1">
           <Newspaper className="h-3.5 w-3.5 text-muted-foreground/50 shrink-0" />
-          {mock.news}
+          Unavailable
         </span>
       </td>
     </tr>

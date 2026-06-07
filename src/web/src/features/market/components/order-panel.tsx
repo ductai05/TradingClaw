@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react"
-import { AlertTriangle, CheckCircle2, Loader2 } from "lucide-react"
+import { AlertTriangle, CheckCircle2, Loader2, ShieldCheck } from "lucide-react"
 
 import { notifyInfo } from "@/components/shared/toast-events"
 import { Badge } from "@/components/ui/badge"
@@ -43,7 +43,7 @@ function formatBalance(value: string | undefined, digits = 6) {
 function isTradableCredential(credential: CredentialRecord | undefined) {
   return Boolean(
     credential?.enabled &&
-      (credential.status === "connected" || credential.status === "unknown")
+    (credential.status === "connected" || credential.status === "unknown")
   )
 }
 

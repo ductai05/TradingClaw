@@ -1,0 +1,26 @@
+meta {
+  name: Get Order Book
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{base_url}}{{api_prefix}}/market-data/binance/order-book/{{symbol}}?limit=20
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.symbol: eq BTCUSDT
+}
+
+docs {
+  # Get Order Book
+
+  Returns a read-only order book snapshot for a symbol on a provider.
+  No authentication required.
+
+  **Query parameters**:
+  - `limit` — Depth: 5, 10, 20, 50, or 100 (default 20)
+}

@@ -1,0 +1,407 @@
+"""Dashboard aggregation service for Phase E0 backend/data readiness."""
+
+from __future__ import annotations
+
+import logging
+from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
+from typing import Any, Callable
+from uuid import UUID
+
+from src.apps.schemas.binance_sandbox import normalize_binance_symbol
+from src.apps.schemas.dashboard import (
+    DashboardAlertsResponse,
+    DashboardBackendStatusResponse,
+    DashboardBotStatusResponse,
+    DashboardComponentStatus,
+    DashboardMarketTrendResponse,
+    DashboardPortfolioHistoryResponse,
+    DashboardPortfolioPoint,
+    DashboardPortfolioResponse,
+    DashboardRecentActivityResponse,
+    DashboardUnavailableFeature,
+)
+from src.apps.services.binance_sandbox_service import SandboxServiceError
+
+logger = logging.getLogger(__name__)
+
+Clock = Callable[[], datetime]
+
+
+def _utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _decimal(value: Any) -> Decimal | None:
+    if value is None:
+        return None
+    try:
+        parsed = Decimal(str(value))
+    except (InvalidOperation, ValueError):
+        return None
+    if not parsed.is_finite():
+        return None
+    return parsed
+
+
+def _decimal_str(value: Decimal | None) -> str | None:
+    if value is None:
+        return None
+    return format(value, "f")
+
+
+class DashboardService:
+    """Aggregate safe dashboard data from existing backend contracts."""
+
+    def __init__(
+        self,
+        *,
+        portfolio_repository: Any | None,
+        market_data_service: Any | None,
+        sandbox_service: Any | None,
+        simulation_store: Any | None,
+        app_state: object,
+        clock: Clock = _utc_now,
+    ) -> None:
+        self._portfolio_repository = portfolio_repository
+        self._market_data_service = market_data_service
+        self._sandbox_service = sandbox_service
+        self._simulation_store = simulation_store
+        self._app_state = app_state
+        self._clock = clock
+
+    async def get_portfolio(self, user_id: UUID) -> DashboardPortfolioResponse:
+        rows = await self._snapshot_rows(user_id, limit=2)
+        snapshots = [row for row in rows if _decimal(row.get("total_value_usd")) is not None]
+        if not snapshots:
+            return DashboardPortfolioResponse(
+                state="unavailable",
+                source="portfolio_snapshots",
+                unavailable_reason="portfolio_snapshot_writer_missing",
+                message=(
+                    "Portfolio value is unavailable because no current portfolio "
+                    "snapshot exists for this user."
+                ),
+            )
+
+        latest = snapshots[0]
+        latest_value = _decimal(latest.get("total_value_usd"))
+        previous_value = (
+            _decimal(snapshots[1].get("total_value_usd"))
+            if len(snapshots) > 1
+            else None
+        )
+        absolute_change = (
+            latest_value - previous_value
+            if latest_value is not None and previous_value is not None
+            else None
+        )
+        percent_change = (
+            (absolute_change / previous_value) * Decimal("100")
+            if absolute_change is not None and previous_value not in (None, Decimal("0"))
+            else None
+        )
+        return DashboardPortfolioResponse(
+            state="available",
+            source="portfolio_snapshots",
+            total_value=_decimal_str(latest_value),
+            absolute_change=_decimal_str(absolute_change),
+            percent_change=_decimal_str(percent_change),
+            last_updated_at=latest.get("created_at"),
+        )
+
+    async def get_portfolio_history(
+        self,
+        user_id: UUID,
+        *,
+        limit: int = 30,
+    ) -> DashboardPortfolioHistoryResponse:
+        rows = await self._snapshot_rows(user_id, limit=limit)
+        points = [
+            DashboardPortfolioPoint(
+                id=row.get("id"),
+                timestamp=row.get("created_at"),
+                total_value=_decimal_str(_decimal(row.get("total_value_usd"))) or "0",
+            )
+            for row in reversed(rows)
+            if _decimal(row.get("total_value_usd")) is not None
+        ]
+        if not points:
+            return DashboardPortfolioHistoryResponse(
+                state="unavailable",
+                source="portfolio_snapshots",
+                unavailable_reason="portfolio_snapshot_writer_missing",
+                message=(
+                    "Portfolio history is unavailable because the snapshot writer "
+                    "has not produced user-owned points."
+                ),
+            )
+        return DashboardPortfolioHistoryResponse(
+            state="available",
+            source="portfolio_snapshots",
+            points=points,
+            last_updated_at=points[-1].timestamp,
+        )
+
+    async def _snapshot_rows(self, user_id: UUID, *, limit: int) -> list[dict]:
+        if self._portfolio_repository is None:
+            return []
+        try:
+            return await self._portfolio_repository.list_snapshots(
+                user_id,
+                limit=limit,
+            )
+        except Exception:
+            logger.exception(
+                "Dashboard portfolio snapshots unavailable for user_id=%s",
+                user_id,
+            )
+            return []
+
+    async def get_market_trend(
+        self,
+        *,
+        symbol: str = "BTCUSDT",
+        interval: str = "1h",
+        limit: int = 48,
+    ) -> DashboardMarketTrendResponse:
+        normalized_symbol = normalize_binance_symbol(symbol)
+        unsupported = self.unsupported_ai_news_ml()
+        if self._market_data_service is None:
+            return DashboardMarketTrendResponse(
+                state="unavailable",
+                symbol=normalized_symbol,
+                source="binance_testnet",
+                interval=interval,
+                unsupported=unsupported,
+                unavailable_reason="market_data_service_unavailable",
+                message="Market trend is unavailable because market data service is not configured.",
+            )
+
+        try:
+            ticker = await self._market_data_service.get_ticker("binance", normalized_symbol)
+            candles = await self._market_data_service.get_ohlcv(
+                "binance",
+                normalized_symbol,
+                interval=interval,
+                limit=limit,
+            )
+        except Exception:
+            logger.exception(
+                "Dashboard market trend unavailable for symbol=%s",
+                normalized_symbol,
+            )
+            return DashboardMarketTrendResponse(
+                state="unavailable",
+                symbol=normalized_symbol,
+                source="binance_testnet",
+                interval=interval,
+                unsupported=unsupported,
+                unavailable_reason="market_data_unavailable",
+                message="Market trend is unavailable from the Binance Testnet contract.",
+            )
+
+        state = "available" if ticker is not None or candles else "empty"
+        latest = ticker.timestamp if ticker is not None else None
+        if latest is None and candles:
+            latest = candles[-1].timestamp
+        return DashboardMarketTrendResponse(
+            state=state,
+            symbol=normalized_symbol,
+            source="binance_testnet",
+            interval=interval,
+            ticker=ticker,
+            candles=candles,
+            unsupported=unsupported,
+            last_updated_at=latest,
+        )
+
+    def get_bot_status(self, user_id: UUID) -> DashboardBotStatusResponse:
+        now = self._clock()
+        summary = (
+            self._simulation_store.get_status_summary(user_id)
+            if self._simulation_store is not None
+            else {"total_simulations": 0, "by_status": {}}
+        )
+        total = int(summary.get("total_simulations", 0))
+        return DashboardBotStatusResponse(
+            state="available" if self._simulation_store is not None else "unavailable",
+            total_simulations=total,
+            by_status=dict(summary.get("by_status", {})),
+            message=(
+                "Bot status reflects current in-memory simulations only. "
+                "It is not durable bot inventory."
+            ),
+            last_updated_at=now,
+        )
+
+    def get_alerts(self, user_id: UUID, *, limit: int = 20) -> DashboardAlertsResponse:
+        now = self._clock()
+        alerts = (
+            self._simulation_store.get_all_alerts(user_id, limit=limit)
+            if self._simulation_store is not None
+            else []
+        )
+        total = (
+            self._simulation_store.get_alert_total(user_id)
+            if self._simulation_store is not None
+            else 0
+        )
+        state = (
+            "unavailable"
+            if self._simulation_store is None
+            else "available"
+            if alerts
+            else "empty"
+        )
+        return DashboardAlertsResponse(
+            state=state,
+            alerts=alerts,
+            total=total,
+            limit=limit,
+            message=(
+                "Alerts are simulation/system alerts from the in-memory monitor "
+                "contract, not a persistent notification center."
+            ),
+            last_updated_at=now,
+        )
+
+    async def get_recent_activity(
+        self,
+        user_id: UUID,
+        *,
+        limit: int = 10,
+    ) -> DashboardRecentActivityResponse:
+        now = self._clock()
+        if self._sandbox_service is None:
+            return DashboardRecentActivityResponse(
+                state="unavailable",
+                orders=[],
+                limit=limit,
+                unavailable_reason="sandbox_service_unavailable",
+                message="Sandbox order activity is unavailable.",
+                last_updated_at=now,
+            )
+        try:
+            history = await self._sandbox_service.list_orders(
+                user_id,
+                limit=limit,
+            )
+        except SandboxServiceError as exc:
+            return DashboardRecentActivityResponse(
+                state="unavailable",
+                orders=[],
+                limit=limit,
+                unavailable_reason=exc.code,
+                message=exc.message,
+                last_updated_at=now,
+            )
+        except Exception:
+            logger.exception(
+                "Dashboard recent activity unavailable for user_id=%s",
+                user_id,
+            )
+            return DashboardRecentActivityResponse(
+                state="unavailable",
+                orders=[],
+                limit=limit,
+                unavailable_reason="sandbox_order_history_unavailable",
+                message="Sandbox order activity is unavailable.",
+                last_updated_at=now,
+            )
+        return DashboardRecentActivityResponse(
+            state="available" if history.orders else "empty",
+            orders=history.orders,
+            next_cursor=history.next_cursor,
+            limit=history.limit,
+            message=(
+                "Recent activity includes Binance Spot Testnet sandbox orders only."
+            ),
+            last_updated_at=now,
+        )
+
+    def get_backend_status(self) -> DashboardBackendStatusResponse:
+        now = self._clock()
+        raw_components = self._component_health()
+        components = [
+            DashboardComponentStatus(
+                name=name,
+                state=self._component_state(state),
+                source="monitor_status",
+                message=f"{name} is {state}.",
+            )
+            for name, state in raw_components.items()
+        ]
+        states = {component.state for component in components}
+        if states == {"connected"}:
+            overall = "connected"
+        elif "connected" in states or "degraded" in states:
+            overall = "degraded"
+        else:
+            overall = "unavailable"
+        return DashboardBackendStatusResponse(
+            state=overall,
+            components=components,
+            unsupported=self.unsupported_ai_news_ml(),
+            checked_at=now,
+        )
+
+    def _component_health(self) -> dict[str, str]:
+        return {
+            "backend": "healthy",
+            "bot_engine": (
+                "healthy"
+                if getattr(self._app_state, "simulation_store", None) is not None
+                else "unavailable"
+            ),
+            "websocket_manager": (
+                "healthy"
+                if getattr(self._app_state, "ws_manager", None) is not None
+                else "unavailable"
+            ),
+            "market_data_service": (
+                "healthy"
+                if getattr(self._app_state, "market_data_service", None) is not None
+                else "unavailable"
+            ),
+            "sandbox_order_service": (
+                "healthy"
+                if getattr(self._app_state, "binance_sandbox_service", None) is not None
+                else "unavailable"
+            ),
+        }
+
+    @staticmethod
+    def _component_state(value: str) -> str:
+        if value == "healthy":
+            return "connected"
+        if value == "unavailable":
+            return "unavailable"
+        return "degraded"
+
+    @staticmethod
+    def unsupported_ai_news_ml() -> dict[str, DashboardUnavailableFeature]:
+        return {
+            "ai_prediction": DashboardUnavailableFeature(
+                reason="phase_f_not_implemented",
+                message=(
+                    "AI prediction remains unavailable until a backend-mediated "
+                    "Phase F ML contract exists."
+                ),
+            ),
+            "news": DashboardUnavailableFeature(
+                reason="news_contract_not_implemented",
+                message="News is unavailable because no sanitized backend news source exists.",
+            ),
+            "sentiment": DashboardUnavailableFeature(
+                reason="phase_f_not_implemented",
+                message=(
+                    "Sentiment is unavailable until FinBERT or equivalent backend "
+                    "mediation is implemented."
+                ),
+            ),
+            "ml": DashboardUnavailableFeature(
+                reason="ml_gateway_not_implemented",
+                message="ML gateway data is unavailable in Phase E0.",
+            ),
+        }

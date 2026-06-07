@@ -344,3 +344,43 @@ Updated Phase D blocker status:
 - Still not part of Phase D backend scope: portfolio history, Dashboard real data persistence, bot definitions, journal persistence, notifications, alerts persistence, and ML result records.
 
 Recommended exact next phase: Phase D Market frontend redesign using Backend D0.1 contracts. Do not remove frontend mocks blindly, do not add futures funding, and do not enable live trading.
+
+## Phase E0 Dashboard Contract Readiness Update
+
+Date: 2026-06-07
+
+Phase E0 added read-only dashboard backend contracts without adding a database
+migration:
+
+| Dashboard data area | Existing schema used | Phase E0 readiness | Remaining persistence blocker |
+| --- | --- | --- | --- |
+| Portfolio summary/value | `portfolio_snapshots.total_value_usd` | Read-only owner-scoped dashboard endpoint exists | No active portfolio snapshot writer or valuation pipeline |
+| Portfolio history | `portfolio_snapshots` | Read-only owner-scoped history endpoint exists | No periodic writer and no normalized `portfolio_snapshot_items` table |
+| BTCUSDT market trend | No durable table required | Uses existing ticker/OHLCV backend contracts on demand | Optional candle cache only if performance review requires it |
+| Bot status | No durable table used | Uses current `SimulationStore` status | Durable bot definitions and simulation run history remain missing |
+| Alerts | No durable table used | Uses in-memory simulation/system alerts | Persistent notification/read/close state remains missing |
+| Recent sandbox activity | D0.1 `orders`, `order_fills`, `order_status_events` | Ready after migration `005` is applied | None for sandbox/Testnet activity after D0.1 migration |
+| Backend status | No durable table required | Uses app-state component checks | None for component status |
+
+Readiness decision:
+
+- Phase E0 approves backend/data contracts for Dashboard real-data integration.
+- It does not approve a portfolio writer, bot persistence, notification
+  persistence, ML result persistence, or any live-trading schema path.
+- Missing portfolio snapshots must remain explicit unavailable states. They must
+  not be replaced by fabricated values or frontend-only calculations labeled as
+  real portfolio value.
+
+Updated Phase E blocker status:
+
+- Resolved for contracts: portfolio summary endpoint, portfolio history endpoint,
+  BTCUSDT ticker/OHLCV trend endpoint, bot simulation status endpoint,
+  simulation alerts endpoint, recent sandbox activity endpoint, and backend
+  component status endpoint.
+- Still blocking full real Dashboard data: portfolio snapshot writer,
+  portfolio valuation pipeline, durable bot inventory, persistent notifications,
+  and backend-mediated ML/news/sentiment persistence.
+
+Recommended exact next phase: Phase E1 Dashboard frontend real-data integration
+against the Phase E0 contracts only. Do not add schema changes in Phase E1
+unless a separate migration phase is approved.

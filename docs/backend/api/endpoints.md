@@ -51,6 +51,13 @@ Phase 3A `/bots`, `/monitor/status`, `/monitor/alerts`, and `/tutor/explain` end
 | `GET /api/v1/monitor/status` | Supabase JWT | Return Phase 3A simulation counts and deterministic component health. | ✅ Phase 3A |
 | `GET /api/v1/monitor/alerts` | Supabase JWT | Return current-user simulation alerts, newest first. | ✅ Phase 3A |
 | `POST /api/v1/tutor/explain` | Supabase JWT | Return deterministic rule-based explanations; alert explanations are owner-scoped. | ✅ Phase 3A |
+| `GET /api/v1/dashboard/portfolio` | Supabase JWT | Return current-user portfolio summary from existing snapshots, or explicit unavailable state. | Phase E0 |
+| `GET /api/v1/dashboard/portfolio/history` | Supabase JWT | Return current-user portfolio value points from existing snapshots, or explicit unavailable state. | Phase E0 |
+| `GET /api/v1/dashboard/market-trend/{symbol}` | Supabase JWT | Return Binance ticker/OHLCV trend with AI/news/ML fields explicitly unavailable. | Phase E0 |
+| `GET /api/v1/dashboard/bot-status` | Supabase JWT | Return current-user in-memory simulation counts for dashboard bot status. | Phase E0 |
+| `GET /api/v1/dashboard/alerts` | Supabase JWT | Return current-user simulation/system alerts only. | Phase E0 |
+| `GET /api/v1/dashboard/recent-activity` | Supabase JWT | Return current-user Binance Spot Testnet sandbox order activity only. | Phase E0 |
+| `GET /api/v1/dashboard/status` | Supabase JWT | Return backend/component status and unsupported AI/news/ML states. | Phase E0 |
 | `POST /api/v1/agent-results` | `X-Agent-Api-Key` | Legacy/planned agent result ingestion; not used by Phase 3A Monitor/Tutor. | ✅ Phase 1 |
 | `GET /api/v1/agent-results/me` | Supabase JWT | Frontend retrieval of user-specific AI results. | ✅ Phase 1 |
 | `POST /api/v1/agent-outputs/{insight\|monitor\|tutor\|backtest\|riskguard}` | Supabase JWT | Create typed agent output for the current user. | 🔜 Phase 2 |
@@ -96,6 +103,29 @@ Backend D0.1 safety rules:
 - No endpoint may expose raw API keys, encrypted keys, request signatures, provider payloads, JWTs, service role keys, ML keys, or account secrets.
 - No endpoint may enable live trading.
 
+## Phase E0 Dashboard Data Contracts
+
+Status: implemented as backend/data preparation for Phase E Dashboard integration.
+
+| Endpoint | Auth | Data source | Contract behavior |
+| --- | --- | --- | --- |
+| `GET /api/v1/dashboard/portfolio` | Supabase JWT | `portfolio_snapshots` read through `PortfolioRepository` | Returns latest current-user `total_value_usd`, change from the previous snapshot when present, or `state="unavailable"` with `portfolio_snapshot_writer_missing`. |
+| `GET /api/v1/dashboard/portfolio/history` | Supabase JWT | `portfolio_snapshots` | Returns chronological current-user points when snapshots exist, or an explicit unavailable state when no points exist. |
+| `GET /api/v1/dashboard/market-trend/{symbol}` | Supabase JWT | Existing Binance ticker and OHLCV contracts | Returns real ticker/OHLCV data for the requested Spot/Testnet symbol. AI prediction, news, sentiment, and ML fields are marked unavailable. |
+| `GET /api/v1/dashboard/bot-status` | Supabase JWT | `SimulationStore` | Returns current-user simulation counts and labels the source as `in_memory_simulation`, not durable bot inventory. |
+| `GET /api/v1/dashboard/alerts` | Supabase JWT | `SimulationStore` alerts | Returns simulation/system alerts only. This is not a persistent notification center. |
+| `GET /api/v1/dashboard/recent-activity` | Supabase JWT | D0.1 sandbox order history | Returns current-user Binance Spot Testnet sandbox orders only. |
+| `GET /api/v1/dashboard/status` | Supabase JWT | App state component checks | Returns connected, degraded, or unavailable component states and unsupported AI/news/ML states. |
+
+Phase E0 does not add migrations. Portfolio values become `available` only when existing `portfolio_snapshots` rows with `total_value_usd` exist for the authenticated user. The active backend still lacks a portfolio snapshot writer, durable bot definitions, durable bot run history, and persistent notification state.
+
+Safety rules:
+
+- Dashboard routes derive user ownership from the Supabase JWT and never from request bodies.
+- Dashboard routes must not return raw credentials, provider payloads, JWTs, service role keys, ML keys, or account secrets.
+- Recent activity is sandbox/Testnet order history only and does not include live, futures, margin, leverage, or withdrawal activity.
+- AI prediction, news, sentiment, Kronos, FinBERT, Isolation Forest, and generic ML gateway fields remain unavailable until a later approved Phase F backend contract exists.
+
 ## Database Tables
 
 > For complete table documentation with design rationale, see [`architecture/database-design.md`](../architecture/database-design.md).
@@ -127,6 +157,10 @@ Backend D0.1 uses `orders` for persisted Binance Spot Testnet sandbox order hist
 ### `order_fills` / `order_status_events`
 
 Backend D0.1 adds owner-readable, service-written fill and status-event tables for sandbox order detail. Browser clients can select their own rows through RLS but cannot directly insert, update, or delete these records.
+
+### `portfolio_snapshots`
+
+Phase E0 reads this existing owner-scoped table for dashboard portfolio summary and history. Rows must include `total_value_usd` to become dashboard value points. No Phase E0 writer or migration was added, so missing rows return explicit unavailable states instead of fabricated portfolio values.
 
 ### `api_usage_logs`
 
@@ -173,6 +207,7 @@ LLM token/cost tracking is future/planned context for later phases. Phase 3A doe
 - `src/apps/tests/test_bot_routes.py`
 - `src/apps/tests/test_monitor_routes.py`
 - `src/apps/tests/test_tutor_routes.py`
+- `src/apps/tests/api/test_dashboard_routes.py`
 
 Future smart-order persistence, order execution, and provider-cost tests are not Phase 3A tests.
 
@@ -185,3 +220,4 @@ Future smart-order persistence, order execution, and provider-cost tests are not
 5. Store exchange credentials via `PUT /api/v1/credentials/binance`
 6. Fetch market data via `GET /api/v1/market-data/binance/ticker/BTCUSDT`
 7. For Phase 3A, follow Demo 6-9 in `docs/backend/testing/demo-guide.md`
+8. For Phase E0 dashboard contracts, follow Demo 10 in `docs/backend/testing/demo-guide.md`

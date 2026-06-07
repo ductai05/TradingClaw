@@ -388,16 +388,76 @@ Bruno:
 3. Set `jwt` locally in Bruno.
 4. Run the `Binance Sandbox` folder requests.
 
+## Demo 10 - Phase E0 Dashboard Contracts
+
+Phase E0 dashboard endpoints are authenticated backend/data contracts for the
+future Dashboard real-data frontend phase. They do not implement the Dashboard
+frontend redesign, ML gateway, provider backend, or live trading.
+
+Prerequisites:
+
+```bash
+export JWT="<access_token>"
+```
+
+Portfolio summary and history:
+
+```bash
+curl -s http://localhost:8000/api/v1/dashboard/portfolio \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+
+curl -s "http://localhost:8000/api/v1/dashboard/portfolio/history?limit=30" \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+```
+
+Expected: if `portfolio_snapshots.total_value_usd` rows exist for the current
+user, the response returns current value and history points. If no writer has
+produced rows, the response returns `state="unavailable"` and
+`unavailable_reason="portfolio_snapshot_writer_missing"` instead of fabricated
+portfolio values.
+
+BTCUSDT market trend:
+
+```bash
+curl -s "http://localhost:8000/api/v1/dashboard/market-trend/BTCUSDT?interval=1h&limit=48" \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+```
+
+Expected: ticker and OHLCV fields come from existing Binance market contracts.
+AI prediction, news, sentiment, and ML fields are explicit unavailable objects
+until a later approved Phase F backend contract exists.
+
+Bot status, alerts, sandbox activity, and component status:
+
+```bash
+curl -s http://localhost:8000/api/v1/dashboard/bot-status \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+
+curl -s http://localhost:8000/api/v1/dashboard/alerts \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+
+curl -s "http://localhost:8000/api/v1/dashboard/recent-activity?limit=10" \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+
+curl -s http://localhost:8000/api/v1/dashboard/status \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+```
+
+Expected: bot status and alerts are in-memory simulation/system data, not
+durable bot inventory or a persistent notification center. Recent activity is
+current-user Binance Spot Testnet sandbox order history only. Component status
+contains sanitized connected, degraded, or unavailable states.
+
 ## Future Demos
 
-### Demo 10 - Signal Generation Demo - Future
+### Demo 11 - Signal Generation Demo - Future
 
-### Demo 11 - Smart Order Persistence Demo - Future
+### Demo 12 - Smart Order Persistence Demo - Future
 
-### Demo 12 - Live Order Execution Demo - Future
+### Demo 13 - Live Order Execution Demo - Future
 
 > Verify `LIVE_TRADING_ENABLED=false` before any future live-order demo.
 
-### Demo 13 - LLM Fallback Demo - Future
+### Demo 14 - LLM Fallback Demo - Future
 
-### Demo 14 - Cost Governance Demo - Future
+### Demo 15 - Cost Governance Demo - Future

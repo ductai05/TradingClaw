@@ -202,3 +202,41 @@ DTO safety requirements:
 - Response models must be explicit Pydantic models so OpenAPI documents request and response shapes.
 - Error models must use stable sanitized codes and messages.
 - No live, margin, futures, leverage, withdrawal, raw provider payload, or secret-bearing fields are accepted or returned by Backend D0.1 sandbox contracts.
+
+## Phase E0 Dashboard DTOs
+
+Status: implemented and covered by `src/apps/tests/api/test_dashboard_routes.py`.
+
+Dashboard DTOs live in `src/apps/schemas/dashboard.py` and are contract-preparation models for Phase E frontend work. They do not introduce a Dashboard frontend redesign, ML gateway, live trading, provider backend, or database migration.
+
+Portfolio DTOs:
+
+- `DashboardPortfolioResponse`: `state`, `source`, `base_currency`, nullable `total_value`, nullable `absolute_change`, nullable `percent_change`, nullable `last_updated_at`, nullable `unavailable_reason`, and nullable `message`.
+- `DashboardPortfolioHistoryResponse`: `state`, `source`, `base_currency`, `points`, nullable `last_updated_at`, nullable `unavailable_reason`, and nullable `message`.
+- `DashboardPortfolioPoint`: snapshot id, timestamp, decimal-string `total_value`, base currency, and `source=portfolio_snapshots`.
+
+Portfolio state rules:
+
+- `available` requires an owner-scoped `portfolio_snapshots` row with `total_value_usd`.
+- Missing snapshots return `state=unavailable` and `unavailable_reason=portfolio_snapshot_writer_missing`.
+- Phase E0 does not calculate portfolio value from raw balances because no approved valuation writer exists yet.
+
+Market trend DTO:
+
+- `DashboardMarketTrendResponse`: `state`, `symbol`, `provider=binance`, `source`, `interval`, nullable `ticker`, `candles`, `unsupported`, nullable unavailable fields, and nullable `last_updated_at`.
+- The ticker and candles reuse existing `Ticker` and `OHLCV` DTOs.
+- `unsupported.ai_prediction`, `unsupported.news`, `unsupported.sentiment`, and `unsupported.ml` are explicit `DashboardUnavailableFeature` values.
+
+Bot, alert, activity, and status DTOs:
+
+- `DashboardBotStatusResponse`: current-user simulation counts, `source=simulation_store`, `mode=in_memory_simulation`, and `durable=false`.
+- `DashboardAlertsResponse`: current-user simulation/system alerts only, `scope=simulation_system_alerts`, and `durable=false`.
+- `DashboardRecentActivityResponse`: current-user `SandboxOrderRecord` rows from Binance Spot Testnet sandbox history only.
+- `DashboardBackendStatusResponse`: component states and unsupported AI/news/ML fields.
+- `DashboardComponentStatus`: component name, connected/degraded/unavailable state, source, and sanitized message.
+
+DTO safety requirements:
+
+- Dashboard DTOs must not expose raw exchange credentials, encrypted keys, request signatures, provider payloads, JWTs, Supabase service role keys, ML keys, cookies, account secrets, or raw auth sessions.
+- Recent activity must remain sandbox/Testnet only and must not include live, futures, margin, leverage, or withdrawal fields.
+- AI, news, sentiment, Kronos, FinBERT, Isolation Forest, and generic ML outputs must stay unavailable until a later approved Phase F backend contract exists.

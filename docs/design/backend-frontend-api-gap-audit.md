@@ -271,3 +271,39 @@ Updated blockers:
 - Mock-data removal remains a separate implementation decision and should only happen after each deployed backend source is verified.
 
 Recommended exact next phase: Phase D Market frontend redesign using Backend D0.1 contracts. Do not start Dashboard real data, ML integration, provider backend, database schema changes, or live trading.
+
+## Phase E0 Dashboard Backend/Data Preparation Update
+
+Date: 2026-06-07
+
+Phase E0 implemented authenticated backend dashboard contracts without starting
+the Dashboard frontend redesign:
+
+| Dashboard need | Phase E0 backend status | Remaining frontend responsibility |
+| --- | --- | --- |
+| Portfolio summary/value | Implemented `GET /api/v1/dashboard/portfolio`, reading current-user `portfolio_snapshots.total_value_usd` when rows exist | Render `state=unavailable` and `portfolio_snapshot_writer_missing` until a snapshot writer produces data |
+| Portfolio value history | Implemented `GET /api/v1/dashboard/portfolio/history`, reading owner-scoped snapshot points | Show unavailable/empty history state when no points exist |
+| BTCUSDT market trend | Implemented `GET /api/v1/dashboard/market-trend/{symbol}` using existing Binance ticker and OHLCV contracts | Replace Dashboard market trend mocks only for ticker/OHLCV-backed fields |
+| AI prediction, news, sentiment, ML | Marked unavailable in dashboard responses | Do not display mock/static AI/news/ML values as real data before Phase F |
+| Bot status | Implemented `GET /api/v1/dashboard/bot-status` over current-user `SimulationStore` counts | Label as in-memory simulation status, not durable bot inventory |
+| Recent alerts | Implemented `GET /api/v1/dashboard/alerts` over current-user simulation/system alerts | Do not present as a persistent notification center |
+| Recent sandbox activity | Implemented `GET /api/v1/dashboard/recent-activity` over D0.1 sandbox order history | Render Binance Spot Testnet sandbox activity only |
+| Backend/component status | Implemented `GET /api/v1/dashboard/status` with connected/degraded/unavailable components | Use the status contract for Dashboard status widgets |
+
+Updated blockers:
+
+- Portfolio contracts are available, but portfolio values remain unavailable in
+  environments without `portfolio_snapshots.total_value_usd` rows.
+- The active backend still lacks a portfolio snapshot writer and asset-level
+  portfolio valuation pipeline.
+- Bot dashboard data remains in-memory simulation state and is not durable
+  inventory.
+- Alerts remain simulation/system alerts and are not persistent notifications.
+- ML, AI prediction, news, and sentiment remain unavailable until a later
+  backend-mediated Phase F contract is approved.
+
+Recommended exact next phase: Phase E1 Dashboard frontend real-data integration
+using Phase E0 dashboard contracts. Do not implement ML, provider backend,
+Supabase Auth changes, portfolio writers, bot persistence, notification
+persistence, mock removal beyond verified dashboard fields, or live trading in
+Phase E1.

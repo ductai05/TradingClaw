@@ -13,6 +13,7 @@ from src.apps.api.routes.agent_results import router as agent_results_router
 from src.apps.api.routes.binance_sandbox import router as binance_sandbox_router
 from src.apps.api.routes.bots import router as bots_router
 from src.apps.api.routes.credentials import router as credentials_router
+from src.apps.api.routes.dashboard import router as dashboard_router
 from src.apps.api.routes.health import router as health_router
 from src.apps.api.routes.market_data import router as market_data_router
 from src.apps.api.routes.monitor import router as monitor_router
@@ -107,6 +108,7 @@ def create_app() -> FastAPI:
     application.include_router(bots_router, prefix=settings.API_PREFIX)
     application.include_router(monitor_router, prefix=settings.API_PREFIX)
     application.include_router(tutor_router, prefix=settings.API_PREFIX)
+    application.include_router(dashboard_router, prefix=settings.API_PREFIX)
 
     logger.info(
         "TradingClaw backend started, env=%s, live_trading=%s",

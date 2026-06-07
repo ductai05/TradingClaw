@@ -6,7 +6,7 @@
 
 **Tests**: Required for every implementation phase. Frontend phases require Vitest/Testing Library plus lint, test, build, and browser QA. Backend phases require pytest unit tests, route/OpenAPI tests, docs, demos, and secret hygiene checks.
 
-**Implementation Gate**: Execute only the currently user-approved subset. Phase D Market frontend is approved for T055 through T068; Dashboard, ML, provider backend, Auth, database, backend, broad mock removal, and live trading work remain out of scope.
+**Implementation Gate**: Execute only the currently user-approved subset. Phase E0 Dashboard backend/data preparation is approved for T133 through T144 only. Dashboard frontend redesign, ML integration, provider backend, Supabase Auth changes, broad mock removal, and live trading work remain out of scope.
 
 ## Phase 1: Setup and Planning Baseline
 
@@ -164,6 +164,29 @@
 
 ---
 
+## Phase 6.5: Phase E0 Dashboard Backend/Data Preparation
+
+**Goal**: Approve backend/data contracts needed before Dashboard real-data frontend integration.
+
+**Approved subset**: T133 through T144 implement backend contracts, read-only data access, tests, docs, and validation only. They do not authorize Dashboard frontend redesign, ML gateway, Kronos, FinBERT, Isolation Forest, provider backend, Supabase Auth changes, portfolio writer implementation, bot persistence, notification persistence, broad mock removal, or live trading.
+
+- [X] T133 [US5] Add dashboard backend DTOs for portfolio, history, market trend, bot status, alerts, recent sandbox activity, backend status, and unsupported AI/news/ML states in `src/apps/schemas/dashboard.py`
+- [X] T134 [US5] Add read-only owner-scoped portfolio snapshot repository in `src/apps/repositories/portfolio_repository.py`
+- [X] T135 [US5] Add dashboard aggregation service in `src/apps/services/dashboard_service.py`
+- [X] T136 [US5] Add authenticated dashboard routes in `src/apps/api/routes/dashboard.py`
+- [X] T137 [US5] Register dashboard routes in `src/apps/main.py`
+- [X] T138 [US5] Add dashboard route tests for authenticated access, owner scoping, unavailable portfolio state, snapshot history, market trend, sandbox activity, bot status, alerts, response hygiene, and OpenAPI in `src/apps/tests/api/test_dashboard_routes.py`
+- [X] T139 [US5] Update backend endpoint documentation in `docs/backend/api/endpoints.md`
+- [X] T140 [US5] Update backend DTO documentation in `docs/backend/api/data-contracts.md`
+- [X] T141 [US5] Update Dashboard API gap readiness in `docs/design/backend-frontend-api-gap-audit.md`
+- [X] T142 [US5] Update Dashboard persistence readiness in `docs/design/database-schema-persistence-audit.md`
+- [X] T143 [US5] Update backend demo guide with Phase E0 Dashboard contract checks in `docs/backend/testing/demo-guide.md`
+- [X] T144 [US5] Run backend lint, relevant dashboard pytest tests, full feasible backend tests, diff check, and static safety scans for Phase E0
+
+**Checkpoint**: Phase E0 approves backend/data contracts only. Phase E1 frontend work can use these endpoints, but missing portfolio writers, durable bot inventory, persistent notifications, and ML/news/sentiment contracts must remain unavailable states.
+
+---
+
 ## Phase 7: User Story 5 - Dashboard Real Data and Backend Status (Priority: P2)
 
 **Goal**: Replace dashboard mock/derived values with real backend data where available and explicit unavailable states elsewhere.
@@ -313,12 +336,12 @@
 | FR-015 trading safety | T012, T058, T065, T068, T108, T120, T123-T125, T132 |
 | FR-016 controlled market stream status | T059, T066, T068, T130 |
 | FR-017 credential validation states | T007, T012, T058, T065, T120-T123 |
-| FR-018 dashboard real/unavailable data | T069-T079 |
+| FR-018 dashboard real/unavailable data | T069-T079, T133-T144 |
 | FR-019 ML integration via backend | T005, T080-T090, T092-T095 |
 | FR-020 careful mock-data removal | T011, T074, T091, T107 |
 | FR-021 API and DB audits before broad integration | T007-T012, T096-T101, T111-T132 |
 | FR-022 frontend root and shared API client | T009, T040, T062, T067, T089, T107 |
-| FR-023 backend root and database root | T080-T088, T092-T094, T105, T108, T120-T131 |
+| FR-023 backend root and database root | T080-T088, T092-T094, T105, T108, T120-T131, T133-T144 |
 | FR-024 per-phase implementation details | T001, T110 |
 | FR-025 browser QA viewports | T006, T028, T043, T054, T068, T079, T095, T109 |
 
@@ -344,9 +367,9 @@
 
 ## Current Approved Slice
 
-Phase D Market frontend is the current approved implementation slice:
+Phase E0 Dashboard backend/data preparation is the current approved implementation slice:
 
-1. Complete T055 through T067.
-2. Run frontend lint, tests, build, browser QA, and secret scans.
-3. T068 is closed after authenticated browser QA validated the protected Market workspace chart interactions.
-4. Stop for review before Phase E, Phase F, or any further backend/database change.
+1. Complete T133 through T143.
+2. Run backend lint, dashboard route tests, feasible backend tests, diff check, and static safety scans.
+3. T144 is closed after Phase E0 validation passes.
+4. Stop for review before Phase E1 frontend work, Phase F ML integration, provider backend, Supabase Auth changes, portfolio writers, bot persistence, notification persistence, broad mock removal, database migrations, or live trading.

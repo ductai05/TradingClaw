@@ -87,10 +87,10 @@ export function MarketTrend({ className }: MarketTrendProps) {
           <ArrowRight className="h-3 w-3" />
         </Link>
       </CardHeader>
-      <CardContent className="flex-1 p-0 overflow-x-auto">
+      <CardContent className="flex-1 p-0 overflow-auto max-h-[200px] custom-scrollbar-visible-hover">
         <table className="w-full text-left text-xs border-collapse">
           <thead>
-            <tr className="border-b border-glass-border text-muted-foreground font-medium uppercase tracking-wider bg-muted/20">
+            <tr className="border-b border-glass-border text-muted-foreground font-medium uppercase tracking-wider bg-muted/20 sticky top-0 backdrop-blur z-10">
               <th className="py-2.5 px-4">Asset</th>
               <th className="py-2.5 px-3">Price & Change</th>
               <th className="py-2.5 px-3">AI Prediction</th>
@@ -118,12 +118,10 @@ export function MarketTrend({ className }: MarketTrendProps) {
 }
 
 function useMemoSymbols(pinned: string[]) {
-  // Take up to 4 pinned
-  const pinnedList = pinned.slice(0, 4)
+  // Stably collect all pinned assets, and fill in the rest from ALL_SYSTEM_SYMBOLS
+  const pinnedList = pinned.filter((s) => ALL_SYSTEM_SYMBOLS.includes(s) || s.endsWith("USDT"))
   const remaining = ALL_SYSTEM_SYMBOLS.filter((s) => !pinnedList.includes(s))
-  
-  // Stably fill up to 4
-  return [...pinnedList, ...remaining].slice(0, 4)
+  return [...pinnedList, ...remaining]
 }
 
 interface MarketTrendRowProps {

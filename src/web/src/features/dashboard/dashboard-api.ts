@@ -6,6 +6,7 @@ import { z } from "zod"
 import type {
   AlertSeverity,
   BotStatus,
+  CredentialPortfolioSummary,
   DashboardAlerts,
   DashboardBackendStatus,
   DashboardBotStatus,
@@ -38,24 +39,34 @@ const unavailableFeatureSchema = z.object({
   message: z.string(),
 })
 
-const portfolioSchema = z.object({
-  state: availabilityStateSchema,
-  source: z.string(),
-  base_currency: z.string().default("USD"),
-  total_value: decimalValueSchema,
-  absolute_change: decimalValueSchema,
-  percent_change: decimalValueSchema,
-  last_updated_at: nullableStringSchema,
-  unavailable_reason: nullableStringSchema,
-  message: nullableStringSchema,
-})
-
 const portfolioHistoryPointSchema = z.object({
   id: z.string().nullable().optional(),
   timestamp: z.string(),
   total_value: decimalValueSchema,
   base_currency: z.string().default("USD"),
   source: z.literal("portfolio_snapshots").or(z.string()).default("portfolio_snapshots"),
+})
+
+const credentialPortfolioSummarySchema = z.object({
+  exchange: z.string(),
+  state: availabilityStateSchema,
+  base_currency: z.string().default("USD"),
+  total_value: decimalValueSchema,
+  absolute_change: decimalValueSchema,
+  percent_change: decimalValueSchema,
+  last_updated_at: nullableStringSchema,
+  trend: z.array(portfolioHistoryPointSchema).default([]),
+  unavailable_reason: nullableStringSchema,
+  message: nullableStringSchema,
+})
+
+const portfolioSchema = z.object({
+  state: availabilityStateSchema,
+  source: z.string(),
+  items: z.array(credentialPortfolioSummarySchema).default([]),
+  last_updated_at: nullableStringSchema,
+  unavailable_reason: nullableStringSchema,
+  message: nullableStringSchema,
 })
 
 const portfolioHistorySchema = z.object({
@@ -247,24 +258,37 @@ function mapUnsupported(
   )
 }
 
+function mapCredentialPortfolioSummary(parsedItem: z.infer<typeof credentialPortfolioSummarySchema>): CredentialPortfolioSummary {
+  return {
+    absoluteChange: numberOrNull(parsedItem.absolute_change),
+    baseCurrency: parsedItem.base_currency,
+    changePercent: numberOrNull(parsedItem.percent_change),
+    exchange: parsedItem.exchange,
+    lastUpdatedAt: parsedItem.last_updated_at ?? null,
+    message: parsedItem.message ?? null,
+    state: parsedItem.state,
+    trend: mapTrendPoints(parsedItem.trend),
+    unavailableReason:
+      parsedItem.state === "available" || parsedItem.state === "stale"
+        ? undefined
+        : portfolioUnavailableMessage(parsedItem.message, parsedItem.unavailable_reason),
+    totalValue: numberOrNull(parsedItem.total_value),
+  }
+}
+
 export function mapDashboardPortfolioDto(raw: unknown): PortfolioValueSummary {
   const parsed = portfolioSchema.parse(raw)
-  const value = numberOrNull(parsed.total_value)
 
   return {
-    absoluteChange: numberOrNull(parsed.absolute_change),
-    baseCurrency: parsed.base_currency,
-    changePercent: numberOrNull(parsed.percent_change),
+    items: parsed.items.map(mapCredentialPortfolioSummary),
     lastUpdatedAt: parsed.last_updated_at ?? null,
     message: parsed.message ?? null,
     source: parsed.source,
     state: parsed.state,
+    unavailableReason: portfolioUnavailableMessage(parsed.message, parsed.unavailable_reason),
+    value: null,
+    changePercent: null,
     trend: [],
-    unavailableReason:
-      parsed.state === "available" || parsed.state === "stale"
-        ? undefined
-        : portfolioUnavailableMessage(parsed.message, parsed.unavailable_reason),
-    value,
   }
 }
 

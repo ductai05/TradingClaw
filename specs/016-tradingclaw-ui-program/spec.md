@@ -157,6 +157,7 @@ A maintainer can review every planned data integration against current backend e
 - **FR-016**: Market stream warning toasts MUST be replaced or suppressed in favor of controlled connection state.
 - **FR-017**: API credential UI MUST mark Connected only after a validation or balance check succeeds, Error/Invalid on failure, and Disconnected when disabled.
 - **FR-018**: Dashboard MUST use real backend data where available and MUST show unavailable states where real data is not available.
+- **FR-018b**: Dashboard Portfolio Summary MUST be organized as a list/grid of individual cards grouped by API Credential, each displaying total value/balance, 24h PnL change, state badge, a mini sparkline 7-day trend history, and hoverable data-point tooltips.
 - **FR-019**: ML integration MUST reference `docs/backend/deployment/ml-service-deployment.md` and route Kronos, FinBERT, and Isolation Forest calls through backend server-side integration.
 - **FR-020**: Mock data MUST be removed only when a verified real backend, database, or API replacement exists.
 - **FR-021**: Backend to Frontend API Gap Audit and Database Schema Audit MUST be completed before broad data integration and schema clean/optimize changes.

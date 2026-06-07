@@ -14,16 +14,30 @@ export interface PortfolioTrendPoint {
   value: number
 }
 
-export interface PortfolioValueSummary {
-  value: number | null
-  absoluteChange?: number | null
+export interface CredentialPortfolioSummary {
+  exchange: string
+  state: DashboardAvailabilityState
   baseCurrency?: string
+  totalValue: number | null
+  absoluteChange?: number | null
   changePercent: number | null
   lastUpdatedAt?: string | null
-  message?: string | null
-  source?: string
-  state?: DashboardAvailabilityState
   trend: PortfolioTrendPoint[]
+  unavailableReason?: string
+  message?: string | null
+}
+
+export interface PortfolioValueSummary {
+  state?: DashboardAvailabilityState
+  source?: string
+  items?: CredentialPortfolioSummary[]
+  value?: number | null
+  absoluteChange?: number | null
+  baseCurrency?: string
+  changePercent?: number | null
+  lastUpdatedAt?: string | null
+  message?: string | null
+  trend?: PortfolioTrendPoint[]
   unavailableReason?: string
 }
 

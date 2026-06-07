@@ -21,6 +21,29 @@ class FakePortfolioRepository:
     def __init__(self) -> None:
         self.rows: list[dict] = []
 
+        class FakeTable:
+            def __init__(self, data):
+                self._data = data
+            def select(self, *args, **kwargs):
+                return self
+            def eq(self, *args, **kwargs):
+                return self
+            def execute(self):
+                class Resp:
+                    def __init__(self, data):
+                        self.data = data
+                return Resp(self._data)
+
+        class FakeClient:
+            def __init__(self, repo):
+                self._repo = repo
+            def table(self, table_name):
+                if table_name == "exchange_credentials":
+                    return FakeTable([{"exchange_name": "binance", "connection_status": "connected"}])
+                return FakeTable([])
+
+        self._client = FakeClient(self)
+
     async def list_snapshots(self, user_id: UUID, *, limit: int = 30) -> list[dict]:
         rows = [row for row in self.rows if row["user_id"] == str(user_id)]
         rows.sort(key=lambda row: row["created_at"], reverse=True)
@@ -111,7 +134,8 @@ async def test_portfolio_returns_unavailable_when_snapshots_missing(
     assert response.status_code == 200
     data = response.json()
     assert data["state"] == "unavailable"
-    assert data["total_value"] is None
+    assert len(data["items"]) == 1
+    assert data["items"][0]["state"] == "unavailable"
     assert data["unavailable_reason"] == "portfolio_snapshot_writer_missing"
 
 
@@ -146,11 +170,16 @@ async def test_portfolio_summary_and_history_are_owner_scoped(
     )
 
     assert owner.status_code == 200
-    assert owner.json()["state"] == "available"
-    assert owner.json()["total_value"] == "1000.00"
-    assert owner.json()["absolute_change"] == "100.00"
-    assert owner.json()["percent_change"] == "11.11111111111111111111111111"
-    assert other.json()["total_value"] == "999999.00"
+    owner_data = owner.json()
+    assert owner_data["state"] == "available"
+    assert len(owner_data["items"]) == 1
+    owner_item = owner_data["items"][0]
+    assert owner_item["exchange"] == "binance"
+    assert owner_item["state"] == "available"
+    assert owner_item["total_value"] == "1000.00"
+    assert owner_item["absolute_change"] == "100.00"
+    assert owner_item["percent_change"] == "11.11111111111111111111111111"
+    assert other.json()["items"][0]["total_value"] == "999999.00"
     assert history.status_code == 200
     assert [point["total_value"] for point in history.json()["points"]] == [
         "900.00",

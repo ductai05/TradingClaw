@@ -35,9 +35,8 @@ export function mapDashboardSummary(
   return {
     portfolio: portfolio ?? {
       state: "unavailable",
-      value: null,
-      changePercent: null,
-      trend: [],
+      source: "portfolio_snapshots",
+      items: [],
       unavailableReason: "Portfolio snapshots are unavailable because no snapshot writer has produced user-owned values yet.",
     },
     botStatuses: botStatus?.statuses ?? [],

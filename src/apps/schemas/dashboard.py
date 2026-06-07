@@ -35,15 +35,27 @@ class DashboardPortfolioPoint(BaseModel):
     source: Literal["portfolio_snapshots"] = "portfolio_snapshots"
 
 
+class DashboardCredentialPortfolioSummary(BaseModel):
+    """Portfolio summary for a specific credential/exchange."""
+
+    exchange: str
+    state: AvailabilityState
+    base_currency: Literal["USD", "USDT"] = "USD"
+    total_value: str | None = None
+    absolute_change: str | None = None
+    percent_change: str | None = None
+    last_updated_at: datetime | None = None
+    trend: list[DashboardPortfolioPoint] = Field(default_factory=list)
+    unavailable_reason: str | None = None
+    message: str | None = None
+
+
 class DashboardPortfolioResponse(BaseModel):
     """Current portfolio summary for the dashboard."""
 
     state: AvailabilityState
     source: str
-    base_currency: Literal["USD", "USDT"] = "USD"
-    total_value: str | None = None
-    absolute_change: str | None = None
-    percent_change: str | None = None
+    items: list[DashboardCredentialPortfolioSummary] = Field(default_factory=list)
     last_updated_at: datetime | None = None
     unavailable_reason: str | None = None
     message: str | None = None

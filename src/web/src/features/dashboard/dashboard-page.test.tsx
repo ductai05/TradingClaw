@@ -52,10 +52,18 @@ function responseFor(url?: string) {
     return {
       state: "available",
       source: "portfolio_snapshots",
-      base_currency: "USD",
-      total_value: "125000",
-      absolute_change: "2400",
-      percent_change: "1.8",
+      items: [
+        {
+          exchange: "binance",
+          state: "available",
+          base_currency: "USD",
+          total_value: "125000",
+          absolute_change: "2400",
+          percent_change: "1.8",
+          last_updated_at: "2026-06-02T00:00:00.000Z",
+          trend: [],
+        },
+      ],
       last_updated_at: "2026-06-02T00:00:00.000Z",
     }
   }
@@ -180,7 +188,7 @@ describe("Dashboard page", () => {
 
     await waitFor(() => {
       expect(screen.getAllByText("$125,000").length).toBeGreaterThan(0)
-      expect(screen.getByText("Portfolio Summary")).toBeDefined()
+      expect(screen.getByText(/Portfolio Summary/)).toBeDefined()
       expect(screen.getByText("Portfolio Value")).toBeDefined()
       expect(screen.getByText("Market Trend & AI Forecast")).toBeDefined()
       expect(screen.getByText("Recent Alerts")).toBeDefined()
@@ -231,10 +239,19 @@ describe("Dashboard page", () => {
         return {
           state: "stale",
           source: "portfolio_snapshots",
-          base_currency: "USD",
-          total_value: "125000",
-          absolute_change: null,
-          percent_change: null,
+          items: [
+            {
+              exchange: "binance",
+              state: "stale",
+              base_currency: "USD",
+              total_value: "125000",
+              absolute_change: null,
+              percent_change: null,
+              last_updated_at: "2026-06-01T00:00:00.000Z",
+              trend: [],
+              message: "Portfolio snapshot is stale.",
+            },
+          ],
           last_updated_at: "2026-06-01T00:00:00.000Z",
           message: "Portfolio snapshot is stale.",
         }

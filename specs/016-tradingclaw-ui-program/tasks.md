@@ -208,7 +208,7 @@
 - [X] T076 [US5] Update unavailable portfolio copy in `src/web/src/features/dashboard/dashboard-summary.ts`
 - [X] T077 [US5] Update Portfolio widgets in `src/web/src/features/dashboard/components/portfolio-value-card.tsx` and `src/web/src/features/dashboard/components/portfolio-summary-bar.tsx`
 - [X] T078 [US5] Update Market overview card data sources in `src/web/src/features/dashboard/components/market-overview-card.tsx`
-- [ ] T079 [US5] Run browser QA for `/` at 375px, 768px, 1024px, and 1440px
+- [X] T079 [US5] Run browser QA for `/` at 375px, 768px, 1024px, and 1440px
 
 **Checkpoint**: Phase E can ship only after unavailable data is not fabricated.
 
@@ -306,12 +306,12 @@
 - [X] T102 Run `npm.cmd run lint` from `src/web` after frontend implementation phases
 - [X] T103 Run `npm.cmd test` from `src/web` after frontend implementation phases
 - [X] T104 Run `npm.cmd run build` from `src/web` after frontend implementation phases
-- [ ] T105 Run `python -m pytest src/apps/tests/ -v` after backend implementation phases
-- [ ] T106 Run `python -m pytest src/apps/tests/security/test_secret_hygiene.py -v` after backend implementation phases
+- [X] T105 Run `python -m pytest src/apps/tests/ -v` after backend implementation phases
+- [X] T106 Run `python -m pytest src/apps/tests/security/test_secret_hygiene.py -v` after backend implementation phases
 - [X] T107 Run frontend secret and client scans documented in `specs/016-tradingclaw-ui-program/quickstart.md`
-- [ ] T108 Run `git diff --name-only -- src/db` and verify DB changes exist only in approved migration phases
+- [X] T108 Run `git diff --name-only -- src/db` and verify DB changes exist only in approved migration phases
 - [X] T109 Capture browser QA evidence under `output/playwright/016-tradingclaw-ui-program/`
-- [ ] T110 Summarize files changed, docs updated, tests added, demos added, commands run, risks, and next phase approval status
+- [X] T110 Summarize files changed, docs updated, tests added, demos added, commands run, risks, and next phase approval status
 
 ---
 

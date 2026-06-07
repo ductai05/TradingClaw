@@ -14,6 +14,7 @@ from src.apps.schemas.dashboard import (
     DashboardBackendStatusResponse,
     DashboardBotStatusResponse,
     DashboardComponentStatus,
+    DashboardCredentialPortfolioSummary,
     DashboardMarketTrendResponse,
     DashboardPortfolioHistoryResponse,
     DashboardPortfolioPoint,
@@ -71,43 +72,115 @@ class DashboardService:
         self._clock = clock
 
     async def get_portfolio(self, user_id: UUID) -> DashboardPortfolioResponse:
-        rows = await self._snapshot_rows(user_id, limit=2)
-        snapshots = [row for row in rows if _decimal(row.get("total_value_usd")) is not None]
-        if not snapshots:
+        # 1. Fetch credentials configured for the user
+        credentials = []
+        if self._portfolio_repository is not None:
+            try:
+                resp = (
+                    self._portfolio_repository._client.table("exchange_credentials")
+                    .select("exchange_name,connection_status")
+                    .eq("user_id", str(user_id))
+                    .execute()
+                )
+                credentials = resp.data or []
+            except Exception:
+                logger.exception("Failed to query credentials for user_id=%s", user_id)
+
+        if not credentials:
             return DashboardPortfolioResponse(
                 state="unavailable",
                 source="portfolio_snapshots",
                 unavailable_reason="portfolio_snapshot_writer_missing",
-                message=(
-                    "Portfolio value is unavailable because no current portfolio "
-                    "snapshot exists for this user."
-                ),
+                message="Portfolio value is unavailable because no API credentials are configured.",
             )
 
-        latest = snapshots[0]
-        latest_value = _decimal(latest.get("total_value_usd"))
-        previous_value = (
-            _decimal(snapshots[1].get("total_value_usd"))
-            if len(snapshots) > 1
-            else None
-        )
-        absolute_change = (
-            latest_value - previous_value
-            if latest_value is not None and previous_value is not None
-            else None
-        )
-        percent_change = (
-            (absolute_change / previous_value) * Decimal("100")
-            if absolute_change is not None and previous_value not in (None, Decimal("0"))
-            else None
-        )
+        # 2. Fetch recent snapshots (up to 100) to ensure we cover all credentials
+        rows = await self._snapshot_rows(user_id, limit=100)
+        snapshots_by_exch = {}
+        for row in rows:
+            exch = row.get("exchange")
+            if exch:
+                if exch not in snapshots_by_exch:
+                    snapshots_by_exch[exch] = []
+                snapshots_by_exch[exch].append(row)
+
+        # 3. Build credential summaries
+        items = []
+        any_available = False
+        latest_updated_at = None
+
+        for cred in credentials:
+            exchange_name = cred.get("exchange_name")
+            if not exchange_name:
+                continue
+
+            exch_snapshots = snapshots_by_exch.get(exchange_name, [])
+            valid_snapshots = [r for r in exch_snapshots if _decimal(r.get("total_value_usd")) is not None]
+
+            if not valid_snapshots:
+                items.append(
+                    DashboardCredentialPortfolioSummary(
+                        exchange=exchange_name,
+                        state="unavailable",
+                        unavailable_reason="portfolio_snapshot_writer_missing",
+                        message="Portfolio value is unavailable because no current portfolio snapshot exists for this credential.",
+                    )
+                )
+                continue
+
+            any_available = True
+            latest = valid_snapshots[0]
+            latest_value = _decimal(latest.get("total_value_usd"))
+            previous_value = (
+                _decimal(valid_snapshots[1].get("total_value_usd"))
+                if len(valid_snapshots) > 1
+                else None
+            )
+            absolute_change = (
+                latest_value - previous_value
+                if latest_value is not None and previous_value is not None
+                else None
+            )
+            percent_change = (
+                (absolute_change / previous_value) * Decimal("100")
+                if absolute_change is not None and previous_value not in (None, Decimal("0"))
+                else None
+            )
+
+            # Map the last 7 points for sparkline trend (oldest first)
+            trend_points = [
+                DashboardPortfolioPoint(
+                    id=row.get("id"),
+                    timestamp=row.get("created_at"),
+                    total_value=_decimal_str(_decimal(row.get("total_value_usd"))) or "0",
+                )
+                for row in reversed(valid_snapshots[:7])
+            ]
+
+            created_at = latest.get("created_at")
+            if latest_updated_at is None or (created_at and created_at > latest_updated_at):
+                latest_updated_at = created_at
+
+            items.append(
+                DashboardCredentialPortfolioSummary(
+                    exchange=exchange_name,
+                    state="available",
+                    total_value=_decimal_str(latest_value),
+                    absolute_change=_decimal_str(absolute_change),
+                    percent_change=_decimal_str(percent_change),
+                    last_updated_at=created_at,
+                    trend=trend_points,
+                )
+            )
+
+        state = "available" if any_available else "unavailable"
         return DashboardPortfolioResponse(
-            state="available",
+            state=state,
             source="portfolio_snapshots",
-            total_value=_decimal_str(latest_value),
-            absolute_change=_decimal_str(absolute_change),
-            percent_change=_decimal_str(percent_change),
-            last_updated_at=latest.get("created_at"),
+            items=items,
+            last_updated_at=latest_updated_at,
+            unavailable_reason=None if any_available else "portfolio_snapshot_writer_missing",
+            message=None if any_available else "Portfolio value is unavailable because no snapshots exist.",
         )
 
     async def get_portfolio_history(

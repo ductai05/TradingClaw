@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import { AiSignalPanel } from "./ai-signal-panel"
 import { CandlestickChart } from "./candlestick-chart"
-import { defaultSymbols } from "./symbol-search"
+import { defaultSymbols, AssetLogo } from "./symbol-search"
 import { TimeframeSelector } from "./timeframe-selector"
 import { useMarketDataStatus, useMarketStream } from "../hooks/use-market-stream"
 import {
@@ -66,10 +66,6 @@ function statusClass(status: string) {
   return "bg-muted/40 text-muted-foreground border-border"
 }
 
-function assetIconLabel(asset: MarketAssetSummary | null, symbol: string) {
-  const key = asset?.iconKey ?? asset?.baseAsset ?? symbol.slice(0, 3)
-  return key.slice(0, 3).toUpperCase()
-}
 
 function toSelectorItems(assets: MarketAssetSummary[] | undefined): SymbolSearchItem[] {
   if (!assets?.length) return defaultSymbols
@@ -172,9 +168,7 @@ function SelectedAssetHeader({
             aria-expanded={leftOpen}
             aria-label="Open asset selector"
           >
-            <span className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-primary/25 bg-primary/10 text-sm font-semibold text-primary transition group-hover/trigger:border-primary/50 group-hover/trigger:bg-primary/20">
-              {assetIconLabel(asset, symbol)}
-            </span>
+            <AssetLogo symbol={symbol} className="mt-1 h-11 w-11 border border-primary/25 bg-primary/10 text-sm font-semibold transition group-hover/trigger:border-primary/50 group-hover/trigger:bg-primary/20" />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <h1 className="truncate text-xl font-semibold tracking-tight text-foreground transition group-hover/trigger:text-primary">{symbol}</h1>
@@ -280,9 +274,7 @@ function SelectedAssetHeader({
                           }
                         }}
                       >
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-primary/25 bg-primary/10 text-xs font-semibold text-primary">
-                          {(item.iconKey ?? item.baseAsset).slice(0, 3).toUpperCase()}
-                        </span>
+                        <AssetLogo symbol={item.symbol} />
                         <span className="min-w-0">
                           <span className="flex items-center gap-1.5">
                             <span className="block truncate text-sm font-medium text-foreground">{item.symbol}</span>

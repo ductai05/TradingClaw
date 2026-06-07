@@ -74,7 +74,7 @@ export function PortfolioValueCard({ error, loading, onRetry, summary }: Portfol
               </div>
             </div>
             <div className="flex h-14 items-end gap-1 rounded-lg border border-glass-border bg-background/30 p-2">
-              {availableSummary?.trend.map((point) => (
+              {availableSummary?.trend?.map((point) => (
                 <div
                   key={point.label}
                   className="min-h-2 flex-1 rounded-sm bg-emerald-500/70"

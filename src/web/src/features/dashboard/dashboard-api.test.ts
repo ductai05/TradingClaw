@@ -111,12 +111,11 @@ describe("dashboard-api", () => {
     })
 
     expect(mapped).toMatchObject({
-      baseCurrency: "USD",
-      changePercent: null,
       state: "unavailable",
-      value: null,
+      source: "portfolio_snapshots",
+      items: [],
     })
-    expect(mapped.unavailableReason).toContain("Portfolio value is unavailable")
+    expect(mapped.unavailableReason).toBe("Portfolio value is unavailable because no current portfolio snapshot exists for this user.")
   })
 
   it("maps portfolio history points and empty history state", () => {

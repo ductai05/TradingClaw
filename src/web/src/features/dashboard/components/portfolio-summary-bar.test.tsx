@@ -20,15 +20,23 @@ describe("PortfolioSummaryBar", () => {
     rerender(
       <PortfolioSummaryBar
         summary={{
-          changePercent: 1.8,
-          trend: [{ label: "Now", value: 80 }],
-          value: 125000,
+          state: "available",
+          source: "portfolio_snapshots",
+          items: [
+            {
+              exchange: "binance",
+              state: "available",
+              totalValue: 125000,
+              changePercent: 1.8,
+              trend: [{ label: "Now", value: 80 }],
+            },
+          ],
         }}
         updatedAt="2026-06-02T00:00:00.000Z"
       />,
     )
-    expect(screen.getByText("$125,000")).toBeDefined()
-    expect(screen.getByText(/1.8%/)).toBeDefined()
+    expect(screen.getAllByText("$125,000").length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/1\.80%/).length).toBeGreaterThan(0)
 
     rerender(<PortfolioSummaryBar summary={null} />)
     expect(screen.getByText("Portfolio value unavailable")).toBeDefined()

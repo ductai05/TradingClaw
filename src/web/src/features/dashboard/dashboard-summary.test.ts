@@ -5,11 +5,19 @@ import { mapDashboardSummary } from "./dashboard-summary"
 describe("mapDashboardSummary", () => {
   it("maps Phase E0 dashboard contract data into dashboard cards", () => {
     const portfolio = {
-      changePercent: 1.8,
-      lastUpdatedAt: "2026-06-02T00:00:00.000Z",
       state: "available" as const,
-      trend: [],
-      value: 125000,
+      source: "portfolio_snapshots",
+      items: [
+        {
+          exchange: "binance",
+          state: "available" as const,
+          totalValue: 125000,
+          changePercent: 1.8,
+          trend: [],
+          lastUpdatedAt: "2026-06-02T00:00:00.000Z",
+        },
+      ],
+      lastUpdatedAt: "2026-06-02T00:00:00.000Z",
     }
     const botStatus = {
       byStatus: { running: 2, triggered: 1, stopped: 1 },
@@ -79,7 +87,7 @@ describe("mapDashboardSummary", () => {
       price: 68420,
     })
     expect(summary.markets[0]).toMatchObject({ symbol: "BTCUSDT", state: "ready" })
-    expect(summary.portfolio.value).toBe(125000)
+    expect(summary.portfolio.items![0].totalValue).toBe(125000)
   })
 
   it("returns explicit unavailable portfolio without fabricated monitor values", () => {
@@ -87,7 +95,7 @@ describe("mapDashboardSummary", () => {
 
     expect(summary.portfolio).toMatchObject({
       state: "unavailable",
-      value: null,
+      items: [],
     })
     expect(summary.portfolio.unavailableReason).toContain("Portfolio snapshots are unavailable")
     expect(summary.botStatuses).toEqual([])

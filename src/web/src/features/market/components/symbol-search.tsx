@@ -68,11 +68,91 @@ function formatChange(value: number | null | undefined) {
   return `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`
 }
 
+export function AssetLogo({ symbol, className }: { symbol: string; className?: string }) {
+  const asset = symbol.replace("USDT", "").toUpperCase()
+  
+  if (asset === "BTC") {
+    return (
+      <svg className={cn("h-8 w-8 shrink-0 rounded-full", className)} viewBox="0 0 32 32">
+        <circle cx="16" cy="16" r="16" fill="#F7931A" />
+        <path d="M22.5 14c.3-1.8-.7-2.8-2.3-3.4l.5-1.9-1.2-.3-.5 1.9c-.3-.1-.6-.2-.9-.2l.5-1.9-1.2-.3-.5 1.9c-.3-.1-.5-.1-.8-.2L16 6.5l-.9.2.4 1.7c-.3 0-.6.1-.9.1L13 6.8l-.9.2.5 1.9c-.1 0-.3 0-.4.1L10.3 8l-.3 1.2s1 .2 1 .3c.5.1.7.5.7.8l-1.6 6.3c0 .1-.2.4-.6.3 0 0-.9-.2-.9-.3l-.5 1.2c.4.1.8.2 1.3.3h.1c.3 0 .6.1.9.1l-.5 2 1.2.3.5-2c.3.1.6.1.9.2l-.5 2 1.2.3.5-2c.6 0 1.2.1 1.7.1 3.2.1 5.4-1 6-3.8.5-2.2-.4-3.5-2.1-4.2 1.3-.4 2.2-1.3 2.5-3.3zm-4.3 6.7c-.6 2.3-4.5 1.1-5.7.8l1-4.1c1.2.3 5.3.9 4.7 3.3zm.6-6.8c-.5 2.1-3.7 1-4.7.8l1-3.8c1 .3 4.2.8 3.7 3zm0 0" fill="#FFF" />
+      </svg>
+    )
+  }
+  
+  if (asset === "ETH") {
+    return (
+      <svg className={cn("h-8 w-8 shrink-0 rounded-full", className)} viewBox="0 0 32 32">
+        <circle cx="16" cy="16" r="16" fill="#627EEA" />
+        <path d="M16 3l-.2.7v18l.2.2 8.3-4.9L16 3z" fill="#FFF" fillOpacity="0.6" />
+        <path d="M16 3L7.7 17l8.3 4.9V3z" fill="#FFF" />
+        <path d="M16 23.3l-.1.1V29l.1.2 8.3-11.7-8.3 5.8z" fill="#FFF" fillOpacity="0.6" />
+        <path d="M16 29.2v-5.9L7.7 17.5 16 29.2z" fill="#FFF" />
+        <path d="M16 21.9l8.3-4.9-8.3-3.8v8.7z" fill="#FFF" fillOpacity="0.2" />
+        <path d="M7.7 17l8.3 4.9v-8.7L7.7 17z" fill="#FFF" fillOpacity="0.6" />
+      </svg>
+    )
+  }
+  
+  if (asset === "SOL") {
+    return (
+      <svg className={cn("h-8 w-8 shrink-0 rounded-full", className)} viewBox="0 0 32 32">
+        <circle cx="16" cy="16" r="16" fill="url(#solGrad)" />
+        <defs>
+          <linearGradient id="solGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#14F195" />
+            <stop offset="100%" stopColor="#9945FF" />
+          </linearGradient>
+        </defs>
+        <path d="M7.2 9.6h17.6l-3.2 3.2H4L7.2 9.6zm14.4 6.4H4l3.2-3.2h17.6l-3.2 3.2zm-14.4 6.4h17.6l-3.2 3.2H4l3.2-3.2z" fill="#FFF" />
+      </svg>
+    )
+  }
+  
+  if (asset === "ADA") {
+    return (
+      <svg className={cn("h-8 w-8 shrink-0 rounded-full", className)} viewBox="0 0 32 32">
+        <circle cx="16" cy="16" r="16" fill="#0033AD" />
+        <circle cx="16" cy="8" r="1" fill="#FFF" />
+        <circle cx="16" cy="24" r="1" fill="#FFF" />
+        <circle cx="8" cy="16" r="1" fill="#FFF" />
+        <circle cx="24" cy="16" r="1" fill="#FFF" />
+        <circle cx="12" cy="12" r="1" fill="#FFF" />
+        <circle cx="20" cy="12" r="1" fill="#FFF" />
+        <circle cx="12" cy="20" r="1" fill="#FFF" />
+        <circle cx="20" cy="20" r="1" fill="#FFF" />
+        <circle cx="16" cy="11" r="1.5" fill="#FFF" />
+        <circle cx="16" cy="21" r="1.5" fill="#FFF" />
+        <circle cx="11" cy="16" r="1.5" fill="#FFF" />
+        <circle cx="21" cy="16" r="1.5" fill="#FFF" />
+        <circle cx="13" cy="13" r="1.5" fill="#FFF" />
+        <circle cx="19" cy="13" r="1.5" fill="#FFF" />
+        <circle cx="13" cy="19" r="1.5" fill="#FFF" />
+        <circle cx="19" cy="19" r="1.5" fill="#FFF" />
+        <circle cx="16" cy="16" r="2.5" fill="none" stroke="#FFF" strokeWidth="1" />
+      </svg>
+    )
+  }
+  
+  if (asset === "BNB") {
+    return (
+      <svg className={cn("h-8 w-8 shrink-0 rounded-full", className)} viewBox="0 0 32 32">
+        <circle cx="16" cy="16" r="16" fill="#F3BA2F" />
+        <path d="M16 7l4.5 4.5L16 16l-4.5-4.5L16 7zm0 18l-4.5-4.5 4.5-4.5 4.5 4.5-4.5 4.5zM7.5 16l4.5-4.5.8.8L9.1 16l3.7 3.7-.8.8-4.5-4.5zm17 0l-4.5 4.5-.8-.8 3.7-3.7-3.7-3.7.8-.8 4.5 4.5z" fill="#FFF" />
+      </svg>
+    )
+  }
+
+  return (
+    <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-primary/25 bg-primary/10 text-xs font-semibold text-primary", className)}>
+      {asset.slice(0, 3)}
+    </span>
+  )
+}
+
 function AssetMark({ item }: { item: SymbolSearchItem }) {
   return (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-primary/25 bg-primary/10 text-xs font-semibold text-primary">
-      {(item.iconKey ?? item.baseAsset).slice(0, 3).toUpperCase()}
-    </span>
+    <AssetLogo symbol={item.symbol} />
   )
 }
 

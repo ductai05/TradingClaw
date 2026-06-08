@@ -284,3 +284,48 @@ DTO safety requirements:
 - ML DTOs must not expose the external ML service base URL, service key, protected request header, provider credentials, raw upstream payloads, raw FinBERT text, Supabase tokens, service role keys, cookies, or exchange credentials.
 - Kronos responses must not be represented as trading advice and must not place, stage, or enable orders.
 - The gateway does not persist ML results in Phase F0. Any ML result persistence requires a separate reviewed migration and RLS design.
+
+## Phase F4 ML Persistence Schema Contracts
+
+Status: schema implemented in `src/db/006_ml_result_persistence.sql`. Backend
+history routes and DTOs are not implemented yet.
+
+ML persistence tables:
+
+- `ml_model_runs`: sanitized model execution metadata for Kronos, FinBERT, and
+  Isolation Forest. Stores model family, safe model name/version, status,
+  latency, request hash, input/output summaries, generated timestamp, and
+  retention metadata.
+- `ml_forecasts`: Kronos forecast records linked to `ml_model_runs`. Stores
+  symbol, timeframe, horizon, forecast point payload, optional confidence
+  payload, source candle window metadata, stale/retention timestamps, and
+  `advisory="not_trading_advice"`.
+- `ml_sentiment_results`: FinBERT sentiment records linked to `ml_model_runs`.
+  Stores source type, source reference, URL/text hashes, optional sanitized
+  title/snippet metadata, label, score, confidence, probabilities, and retention
+  metadata. It does not store raw text.
+- `ml_anomaly_events`: Isolation Forest anomaly records linked to
+  `ml_model_runs`. Stores symbol, timeframe, anomaly score, threshold,
+  `is_anomaly`, severity, source feature window metadata, and retention
+  metadata.
+
+Ownership and visibility:
+
+- `visibility="public_market"` requires `user_id is null` and is readable by
+  authenticated users when the record contains no user-specific sensitive data.
+- `visibility="user_private"` requires `user_id` and is owner-readable only.
+- Browser roles can select allowed rows but cannot directly insert, update, or
+  delete ML persistence rows.
+- Service-role backend writes are reserved for future repository and service
+  implementation.
+
+Schema safety requirements:
+
+- No ML service key, ML service URL, provider key, exchange credential, auth
+  token, Supabase token, service-role secret, request header, prompt text,
+  completion text, raw FinBERT body, or full upstream payload may be stored in
+  these tables.
+- ML output remains informational only and not trading advice.
+- Report mock removal remains blocked until future history routes expose real,
+  empty, unavailable, stale, and error states through authenticated backend
+  contracts.

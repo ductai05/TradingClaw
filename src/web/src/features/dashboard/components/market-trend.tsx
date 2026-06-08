@@ -25,9 +25,9 @@ export function MarketTrend({ className }: MarketTrendProps) {
       <CardHeader className="pb-2 flex flex-row items-center justify-between">
         <CardTitle className="flex items-center gap-2 text-sm font-medium">
           <Brain className="h-4 w-4 text-primary" />
-          Market Trend & ML Availability
+          Market Trend
         </CardTitle>
-        <Link 
+        <Link
           to="/market"
           className="text-xs text-muted-foreground hover:text-primary transition-colors flex items-center gap-1"
         >
@@ -41,9 +41,9 @@ export function MarketTrend({ className }: MarketTrendProps) {
             <tr className="border-b border-glass-border text-muted-foreground font-medium uppercase tracking-wider bg-muted/20 sticky top-0 backdrop-blur z-10">
               <th className="py-2.5 px-4">Asset</th>
               <th className="py-2.5 px-3">Price & Change</th>
-              <th className="py-2.5 px-3">Kronos</th>
-              <th className="py-2.5 px-3">ML Signal</th>
-              <th className="py-2.5 px-4 hidden md:table-cell">News</th>
+              <th className="py-2.5 px-3">Prediction</th>
+              <th className="py-2.5 px-3">Signal</th>
+              <th className="py-2.5 px-4 hidden md:table-cell">Latest News</th>
             </tr>
           </thead>
           <tbody>

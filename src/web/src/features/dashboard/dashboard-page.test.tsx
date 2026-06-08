@@ -212,11 +212,11 @@ describe("Dashboard page", () => {
       expect(screen.getAllByText("$125,000").length).toBeGreaterThan(0)
       expect(screen.getByText(/Portfolio Summary/)).toBeDefined()
       expect(screen.getByText("Portfolio Value")).toBeDefined()
-      expect(screen.getByText("Market Trend & ML Availability")).toBeDefined()
+      expect(screen.getByText("Market Trend")).toBeDefined()
       expect(screen.getByText("Recent Alerts")).toBeDefined()
       expect(screen.getByText("ML Gateway")).toBeDefined()
       expect(screen.getByText("AI output is informational only and not trading advice.")).toBeDefined()
-      expect(screen.getByText("Market Overview & Financial News")).toBeDefined()
+      expect(screen.getByText("Financial News")).toBeDefined()
       expect(screen.getByText("stop loss triggered at 68420")).toBeDefined()
     })
   })
@@ -308,7 +308,7 @@ describe("Dashboard page", () => {
     await waitFor(() => {
       expect(screen.getByText("Portfolio value unavailable")).toBeDefined()
       expect(screen.getByText("Recent Alerts")).toBeDefined()
-      expect(screen.getByText("Market Trend & ML Availability")).toBeDefined()
+      expect(screen.getByText("Market Trend")).toBeDefined()
     })
   })
 

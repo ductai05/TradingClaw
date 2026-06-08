@@ -13,7 +13,7 @@ export function MarketOverview({ className }: MarketOverviewProps) {
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-sm font-medium">
           <Newspaper className="h-4 w-4 text-primary" />
-          Market Overview & Financial News
+          Financial News
         </CardTitle>
       </CardHeader>
       <CardContent className="flex-1 p-4 flex items-center justify-center">

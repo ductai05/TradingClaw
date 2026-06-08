@@ -191,6 +191,33 @@ Phase E0 reads this existing owner-scoped table for dashboard portfolio summary 
 
 LLM token/cost tracking is future/planned context for later phases. Phase 3A does not call LLM providers and does not write LLM usage logs.
 
+### `ml_model_runs`
+
+Phase F4 adds sanitized ML execution metadata for future durable history. Rows
+separate public-market records from user-private records through `visibility`
+and `user_id` constraints. Browser roles may read only allowed rows through RLS
+and may not write records directly.
+
+### `ml_forecasts`
+
+Phase F4 adds Kronos forecast records linked to `ml_model_runs`. Forecast rows
+store symbol, timeframe, horizon, forecast payloads, source candle metadata,
+stale and retention timestamps, and `advisory="not_trading_advice"`. No route
+uses this table until a later backend history phase.
+
+### `ml_sentiment_results`
+
+Phase F4 adds FinBERT sentiment records linked to `ml_model_runs`. Rows store
+source references, hashes, optional sanitized title/snippet metadata, label,
+score, confidence, probabilities, and retention metadata. The schema does not
+store raw FinBERT text by default.
+
+### `ml_anomaly_events`
+
+Phase F4 adds Isolation Forest anomaly records linked to `ml_model_runs`. Rows
+store symbol, timeframe, anomaly score, threshold, anomaly flag, severity,
+source feature window metadata, and retention timestamps.
+
 ## Environment Variables
 
 > For the full consolidated reference, see [`deployment/environment-variables.md`](../deployment/environment-variables.md).

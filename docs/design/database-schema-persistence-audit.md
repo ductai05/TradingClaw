@@ -451,3 +451,104 @@ Remaining blockers before durable ML product features:
    ownership or public-market RLS decision.
 5. Security tests proving ML keys, provider keys, raw upstream payloads, and raw
    text do not appear in browser-visible storage or responses.
+
+## Phase F3 ML Persistence Design Update
+
+Date: 2026-06-08
+
+Phase F3 refines the ML persistence recommendation into a concrete design
+without creating a migration. The design is captured in
+`docs/design/phase-f3-ml-persistence-design.md`.
+
+Proposed future migration:
+
+- `src/db/006_ml_result_persistence.sql`
+
+Proposed future tables:
+
+- `ml_model_runs`
+- `ml_forecasts`
+- `ml_sentiment_results`
+- `ml_anomaly_events`
+
+RLS decision:
+
+- Public market intelligence and user-private ML history must be separated by a
+  `visibility` field and a `user_id` constraint.
+- Public market records may be authenticated-readable only when `user_id` is
+  null and the record is not derived from user-private input.
+- User-private records must require `user_id = auth.uid()` for reads.
+- Browser roles should receive no direct insert, update, or delete grants.
+- Service-role backend writes must still filter by the JWT-derived user id for
+  user-private records.
+
+FinBERT persistence decision:
+
+- Do not store raw FinBERT text in the initial ML persistence migration.
+- Store text hashes, source references, sanitized titles/snippets only when
+  allowed, sentiment labels, scores, probabilities, model metadata, and
+  generated timestamps.
+- Full article bodies, prompt/completion text, provider payloads, request
+  headers, and secrets remain disallowed.
+
+Updated blocker status:
+
+- Phase F3 resolves design ambiguity for ML history tables, source policy, RLS,
+  retention, and report mock-removal prerequisites.
+- Phase F3 does not resolve implementation blockers. Durable ML history still
+  requires a later migration, repositories, services, route contracts, tests,
+  docs, and demos.
+
+## Phase F4 ML Persistence Migration Update
+
+Date: 2026-06-08
+
+Phase F4 implements the ML persistence schema only in
+`src/db/006_ml_result_persistence.sql`. It does not add repositories, services,
+backend history routes, gateway persistence writes, frontend ML history UI,
+report mock removal, provider backend changes, Supabase Auth changes, or live
+trading behavior.
+
+Implemented tables:
+
+- `ml_model_runs`
+- `ml_forecasts`
+- `ml_sentiment_results`
+- `ml_anomaly_events`
+
+Schema readiness decisions:
+
+- The migration uses a shared `visibility` field with values `public_market`
+  and `user_private`.
+- A check constraint requires public-market rows to have `user_id is null` and
+  user-private rows to have `user_id is not null`.
+- RLS is enabled on every new ML table.
+- Authenticated users can select public-market rows only when `user_id is null`.
+- Authenticated users can select user-private rows only when
+  `user_id = auth.uid()`.
+- Browser roles do not receive direct insert, update, or delete privileges.
+- Service-role writes are granted for future backend repositories.
+- Retention and stale-state metadata is represented through `expires_at`,
+  `retention_policy`, and `retention_expires_at` fields.
+
+FinBERT storage decision:
+
+- The migration does not add a raw text column.
+- Sentiment rows store source type, source reference, optional source provider,
+  optional source publication timestamp, URL hash, text hash, sanitized
+  title/snippet fields, label, score, confidence, probabilities, and retention
+  metadata.
+- `raw_text_stored` exists only as a false default plus a check constraint that
+  keeps raw text storage disabled in the initial schema.
+
+Remaining blockers before durable ML product features:
+
+1. Backend repositories and service methods that enforce owner scoping.
+2. Authenticated history routes and pagination contracts.
+3. Route tests proving public-market and user-private reads cannot leak across
+   users.
+4. No-secret response tests for the new history routes.
+5. Optional persistence-write behavior for gateway calls, if explicitly
+   approved later.
+6. Report mock removal remains blocked until real persisted data, empty,
+   unavailable, stale, error, and explicit mock-mode states are verified.

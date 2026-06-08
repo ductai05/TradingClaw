@@ -6,7 +6,7 @@
 
 **Tests**: Required for every implementation phase. Frontend phases require Vitest/Testing Library plus lint, test, build, and browser QA. Backend phases require pytest unit tests, route/OpenAPI tests, docs, demos, and secret hygiene checks.
 
-**Implementation Gate**: Execute only the currently user-approved subset. Phase F2 ML gateway production-readiness QA and controlled report mock-removal planning is approved for documentation, validation, browser QA, static scans, and explicit mock-removal gating only. Backend route implementation, provider backend, Supabase Auth changes, database migrations, ML persistence, broad mock removal, and live trading work remain out of scope.
+**Implementation Gate**: Execute only the currently user-approved subset. Phase F4 ML result persistence migration implementation is approved for `src/db/006_ml_result_persistence.sql`, migration/static DB tests, schema documentation, audit updates, task updates, and validation only. Backend route implementation, gateway persistence writes, provider backend, Supabase Auth changes, frontend ML history UI, report mock removal, raw FinBERT text storage, and live trading work remain out of scope.
 
 ## Phase 1: Setup and Planning Baseline
 
@@ -224,6 +224,10 @@
 
 **Phase F2 approved subset**: T145 through T149 are approved for ML gateway production-readiness QA and controlled report mock removal planning only. T091 remains blocked until a later approval explicitly allows report mock removal implementation.
 
+**Phase F3 approved subset**: T150 through T154 are approved for ML result persistence and sanitized FinBERT source design only. No migration, backend route, frontend UI, report mock removal, provider backend, Supabase Auth, or live-trading work is approved.
+
+**Phase F4 approved subset**: T155 through T160 are approved for ML result persistence schema migration and migration tests only. No backend repositories, backend history routes, gateway persistence writes, frontend UI, report mock removal, provider backend, Supabase Auth, raw FinBERT text storage, or live-trading work is approved.
+
 ### Tests for User Story 6
 
 - [X] T080 [P] [US6] Add backend ML client tests in `src/apps/tests/test_ml_client.py`
@@ -250,6 +254,17 @@
 - [X] T147 [US6] Update database persistence audit with Phase F2 no-persistence decision and remaining ML blockers
 - [X] T148 [US6] Run frontend lint, tests, build, diff check, and static scans for Phase F2
 - [X] T149 [US6] Run browser QA for Dashboard, Market Signal tab, and Reports ML surfaces at 375px, 768px, 1024px, and 1440px
+- [X] T150 [US6] Create Phase F3 ML persistence and FinBERT source design in `docs/design/phase-f3-ml-persistence-design.md`
+- [X] T151 [US6] Update API gap audit with Phase F3 future ML history contract and report mock-removal blockers
+- [X] T152 [US6] Update database persistence audit with Phase F3 table, RLS, retention, and FinBERT storage decisions
+- [X] T153 [US6] Run docs-only validation, diff check, and static secret scans for changed Phase F3 docs
+- [X] T154 [US6] Confirm no migration, backend route, frontend UI, report mock fixture, Auth, provider, or live-trading file changes were made in Phase F3
+- [X] T155 [US6] Add ML persistence migration `src/db/006_ml_result_persistence.sql` with model run, forecast, sentiment, and anomaly tables
+- [X] T156 [US6] Add ML migration tests for table fields, indexes, constraints, RLS policies, retention metadata, and no raw FinBERT text storage
+- [X] T157 [US6] Extend backend secret hygiene coverage to include migration files
+- [X] T158 [US6] Update Phase F3 design, database persistence audit, API gap audit, backend endpoint table notes, and data-contract docs for Phase F4 schema-only readiness
+- [X] T159 [US6] Run DB migration tests, secret hygiene tests, ruff, diff check, and static safety scans for Phase F4
+- [X] T160 [US6] Confirm no backend route, frontend UI, report mock fixture, gateway persistence write, Auth, provider, raw FinBERT text storage, or live-trading file changes were made in Phase F4
 
 **Checkpoint**: Phase F can ship only after backend ML secret handling and frontend unavailable states pass.
 
@@ -346,8 +361,8 @@
 | FR-016 controlled market stream status | T059, T066, T068, T130 |
 | FR-017 credential validation states | T007, T012, T058, T065, T120-T123 |
 | FR-018 dashboard real/unavailable data | T069-T079, T133-T144 |
-| FR-019 ML integration via backend | T005, T080-T090, T092-T095, T145-T149 |
-| FR-020 careful mock-data removal | T011, T074, T091, T107, T145-T149 |
+| FR-019 ML integration via backend | T005, T080-T090, T092-T095, T145-T160 |
+| FR-020 careful mock-data removal | T011, T074, T091, T107, T145-T160 |
 | FR-021 API and DB audits before broad integration | T007-T012, T096-T101, T111-T132 |
 | FR-022 frontend root and shared API client | T009, T040, T062, T067, T089, T107 |
 | FR-023 backend root and database root | T080-T088, T092-T094, T105, T108, T120-T131, T133-T144 |
@@ -376,10 +391,10 @@
 
 ## Current Approved Slice
 
-Phase F2 ML gateway production-readiness QA and controlled report mock-removal planning is the current approved implementation slice:
+Phase F4 ML result persistence migration implementation is the current approved implementation slice:
 
-1. Complete T145, T146, T147, T148, and T149.
-2. Validate the Phase F1 frontend ML path through shared API client routes only.
-3. Document controlled report mock-removal gates while leaving T091 incomplete.
-4. Run frontend lint, tests, build, browser QA, diff check, and static safety scans.
-5. Stop for review before backend changes, provider backend, Supabase Auth changes, database migrations, ML result persistence, broad mock removal, or live trading.
+1. Complete T155, T156, T157, T158, T159, and T160.
+2. Add `src/db/006_ml_result_persistence.sql` with ML persistence tables, indexes, constraints, RLS policies, and retention metadata.
+3. Leave T091 incomplete.
+4. Run DB migration tests, secret hygiene tests, ruff, diff check, and static safety scans.
+5. Stop for review before backend repositories, backend history routes, gateway persistence writes, provider backend, Supabase Auth changes, frontend ML history UI, report mock removal, raw FinBERT text storage, or live trading.

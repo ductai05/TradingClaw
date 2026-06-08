@@ -61,8 +61,8 @@ def test_no_retired_provider_references_on_active_surfaces():
 
 def test_no_raw_secret_values_in_active_artifacts():
     offenders: list[str] = []
-    for path in _files("src/apps", "docs/backend", "bruno", ".env.example"):
-        if path.suffix.lower() not in {".py", ".md", ".bru", ".example"}:
+    for path in _files("src/apps", "docs/backend", "bruno", ".env.example", "src/db"):
+        if path.suffix.lower() not in {".py", ".md", ".bru", ".example", ".sql"}:
             continue
         text = path.read_text(encoding="utf-8", errors="ignore")
         if SECRET_PATTERN.search(text):

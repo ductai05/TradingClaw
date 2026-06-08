@@ -374,3 +374,67 @@ Controlled mock-removal gate:
   alone is not enough because Reports must not invent raw text or news input.
 - Persistent ML history requires a separate migration and RLS phase before
   historical report data can be treated as durable model output.
+
+## Phase F3 ML Persistence Design Update
+
+Date: 2026-06-08
+
+Phase F3 defines the durable ML history plan without implementing it. The
+design is captured in `docs/design/phase-f3-ml-persistence-design.md`.
+
+Readiness decisions:
+
+- Durable ML history should use dedicated tables for model runs, Kronos
+  forecasts, FinBERT sentiment results, and Isolation Forest anomaly events.
+- Existing public market-intelligence tables such as `signals`,
+  `signal_explanations`, `news_articles`, and `market_sentiment` should not be
+  used for user-private ML outputs because their current read model is broader
+  than user-owned history requires.
+- Frontend history consumption should use future authenticated main-backend
+  endpoints under `/api/v1/ml/*`, not direct database access and not the
+  external ML service.
+- FinBERT report sentiment remains unavailable until the backend implements an
+  approved sanitized text or news source policy.
+- Report mock removal remains blocked. `T091` must not proceed until durable ML
+  history endpoints exist, tests pass, and browser QA proves real, empty,
+  unavailable, stale, error, and explicit mock-mode states.
+
+Future-only backend contract plan:
+
+- `GET /api/v1/ml/history/runs`
+- `GET /api/v1/ml/kronos/forecasts`
+- `GET /api/v1/ml/finbert/sentiment`
+- `GET /api/v1/ml/isolation-forest/anomalies`
+
+These endpoints are not active in Phase F3.
+
+## Phase F4 ML Persistence Migration Update
+
+Date: 2026-06-08
+
+Phase F4 adds the ML result persistence schema in
+`src/db/006_ml_result_persistence.sql`. It is a database migration only. No
+frontend route, backend repository, backend history route, gateway persistence
+write, report mock removal, provider backend change, Supabase Auth change, or
+live-trading behavior is implemented by Phase F4.
+
+Frontend readiness decisions:
+
+- Durable ML history remains unavailable to the frontend until backend
+  repositories and authenticated history routes are implemented.
+- The current Phase F0 gateway routes remain transient response contracts.
+- Reports must keep explicit mock-mode fallbacks and real-mode unavailable,
+  empty, stale, and error states.
+- FinBERT report sentiment remains blocked until backend-approved source
+  ingestion and sanitized source references are wired through history routes.
+- Browser code still must not call external ML service URLs or handle ML
+  secrets.
+
+Future-only routes remain unchanged:
+
+- `GET /api/v1/ml/history/runs`
+- `GET /api/v1/ml/kronos/forecasts`
+- `GET /api/v1/ml/finbert/sentiment`
+- `GET /api/v1/ml/isolation-forest/anomalies`
+
+These endpoints are not active in Phase F4.

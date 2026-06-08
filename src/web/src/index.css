@@ -310,6 +310,26 @@
   .custom-scrollbar-visible-hover::-webkit-scrollbar-thumb:hover {
     background-color: rgba(156, 163, 175, 0.45);
   }
+
+  /* Custom scrollbar always visible */
+  .custom-scrollbar-fixed {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(156, 163, 175, 0.25) transparent;
+  }
+
+  .custom-scrollbar-fixed::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .custom-scrollbar-fixed::-webkit-scrollbar-thumb {
+    background-color: rgba(156, 163, 175, 0.25);
+    border-radius: 4px;
+  }
+
+  .custom-scrollbar-fixed::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(156, 163, 175, 0.45);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

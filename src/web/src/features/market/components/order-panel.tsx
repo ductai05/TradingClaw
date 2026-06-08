@@ -61,7 +61,7 @@ function credentialBlockReason(credential: CredentialRecord | undefined) {
 export function OrderPanel({ symbol }: OrderPanelProps) {
   const credentialsQuery = useCredentials()
   const validateMutation = useValidateCredential()
-  const [selectedExchange, setSelectedExchange] = useState("binance_testnet")
+  const selectedExchange = "binance_testnet"
 
   const credentials = useMemo(
     () => credentialsQuery.data?.filter((credential) => credential.exchangeName.includes("binance")) ?? [],
@@ -69,7 +69,6 @@ export function OrderPanel({ symbol }: OrderPanelProps) {
   )
   const selectedCredential =
     credentials.find((credential) => credential.exchangeName === selectedExchange) ?? credentials[0]
-  const selectedExchangeValue = selectedCredential?.exchangeName ?? selectedExchange
 
   const isConnected = selectedCredential?.status === "connected"
   const {
@@ -107,7 +106,7 @@ export function OrderPanel({ symbol }: OrderPanelProps) {
     }, 500)
 
     return () => clearTimeout(timer)
-  }, [selectedExchange, refetchBalances, validateMutation])
+  }, [selectedExchange])
 
   const orderHistory = useSandboxOrderHistory(symbol)
   const { mutate: placeOrder, isPending } = usePlaceSandboxOrder()
@@ -195,25 +194,6 @@ export function OrderPanel({ symbol }: OrderPanelProps) {
         </div>
 
         <div className="grid gap-3">
-          <label className="grid gap-1 text-xs text-muted-foreground">
-            Credential
-            <select
-              className="h-10 rounded-md border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-              value={selectedExchangeValue}
-              onChange={(event) => setSelectedExchange(event.target.value)}
-            >
-              {credentials.length ? (
-                credentials.map((credential) => (
-                  <option key={credential.id} value={credential.exchangeName}>
-                    {credential.providerLabel} - {credential.label}
-                  </option>
-                ))
-              ) : (
-                <option value="binance_testnet">No Binance Testnet credential</option>
-              )}
-            </select>
-          </label>
-
           <div className="grid grid-cols-2 gap-2 text-xs">
             <BalanceBox
               label="USDT balance"

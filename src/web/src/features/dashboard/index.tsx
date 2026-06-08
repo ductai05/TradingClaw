@@ -1,6 +1,5 @@
 import { PageHeader } from '@/components/shared/page-header'
 import { MarketOverview } from './components/market-overview'
-import { PortfolioSummaryBar } from './components/portfolio-summary-bar'
 import { PortfolioValueCard } from './components/portfolio-value-card'
 import { MarketTrend } from './components/market-trend'
 import { RecentAlertsTimeline } from './components/recent-alerts-timeline'
@@ -12,6 +11,7 @@ import {
   useDashboardPortfolio,
   useDashboardPortfolioHistory,
 } from "./hooks/use-dashboard-data"
+import { useSandboxBalances } from "../market/hooks/use-sandbox"
 import type { PortfolioValueSummary } from './types'
 
 function errorOrNull(query: { isError: boolean; error: Error | null }) {
@@ -34,6 +34,7 @@ export default function Dashboard() {
   const botStatus = useDashboardBotStatus()
   const alerts = useDashboardAlerts(5)
   const marketTrend = useDashboardMarketTrend("BTCUSDT", "1h", 48)
+  const sandboxBalances = useSandboxBalances()
 
   const summary = mapDashboardSummary(
     portfolio.data,
@@ -51,24 +52,24 @@ export default function Dashboard() {
   return (
     <div className="space-y-5 pb-2">
       <PageHeader title="Dashboard" subtitle="Portfolio, bot, alert, and market overview" />
-      <PortfolioSummaryBar
-        error={portfolioError}
-        loading={portfolio.isLoading}
-        onRetry={() => void portfolio.refetch()}
-        summary={summary.portfolio}
-        updatedAt={summary.updatedAt}
-      />
       <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-4">
         {/* Row 1 */}
         <div className="min-w-0 lg:col-span-1">
           <PortfolioValueCard
-            error={portfolioError}
-            loading={portfolio.isLoading || portfolioHistory.isLoading}
+            portfolioError={portfolioError}
+            portfolioHistoryError={errorOrNull(portfolioHistory)}
+            balancesError={errorOrNull(sandboxBalances)}
+            portfolioLoading={portfolio.isLoading}
+            portfolioHistoryLoading={portfolioHistory.isLoading}
+            balancesLoading={sandboxBalances.isLoading}
+            portfolioSummary={portfolio.data}
+            portfolioHistory={portfolioHistoryData}
+            balances={sandboxBalances.data}
             onRetry={() => {
               void portfolio.refetch()
               void portfolioHistory.refetch()
+              void sandboxBalances.refetch()
             }}
-            summary={portfolioHistoryData}
           />
         </div>
         <div className="min-w-0 lg:col-span-3">

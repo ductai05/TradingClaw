@@ -1,130 +1,143 @@
-import { useState } from "react"
-import { Database, ShieldCheck } from "lucide-react"
+import { useId, useState } from "react"
+import { Database } from "lucide-react"
 
 import { GlassSurface } from "@/components/shared/glass-surface"
-import { AddCredentialDialog, type AddCredentialValues } from "./add-credential-dialog"
-import {
-  CredentialManagement,
-} from "./credential-management"
-import type { CredentialRecord } from "../credentials-api"
-import { useCredentials, useDeleteCredential, useRotateCredential, useValidateCredential } from "../use-credentials"
-import type { CredentialRotationValues } from "./credential-confirm-dialog"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Badge } from "@/components/ui/badge"
+import { useCredentials, useRotateCredential } from "../use-credentials"
+import { notifyWarning, notifySuccess } from "@/components/shared/toast-events"
+import { cn } from "@/lib/utils"
+
+const statusClass: Record<string, string> = {
+  unknown: "border-muted-foreground/30 bg-muted/40 text-muted-foreground",
+  connected: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
+  invalid: "border-destructive/30 bg-destructive/10 text-destructive",
+  timeout: "border-amber-500/30 bg-amber-500/10 text-amber-300",
+  insufficient_permission: "border-amber-500/30 bg-amber-500/10 text-amber-300",
+  disabled: "border-muted-foreground/30 bg-muted/40 text-muted-foreground",
+  disconnected: "border-muted-foreground/30 bg-muted/40 text-muted-foreground",
+  error: "border-destructive/30 bg-destructive/10 text-destructive",
+  pending: "border-amber-500/30 bg-amber-500/10 text-amber-300",
+}
 
 export function CredentialsSettingsTab() {
-  const [addDialogOpen, setAddDialogOpen] = useState(false)
   const credentialsQuery = useCredentials()
   const rotateMutation = useRotateCredential()
-  const deleteMutation = useDeleteCredential()
-  const validateMutation = useValidateCredential()
-  const [isValidating, setIsValidating] = useState(false)
 
-  async function handleRefresh() {
-    setIsValidating(true)
+  const binanceCredential = credentialsQuery.data?.find(
+    (c) => c.exchangeName === "binance_testnet"
+  )
+
+  const apiKeyId = useId()
+  const secretKeyId = useId()
+  const keyLabelId = useId()
+
+  const [apiKey, setApiKey] = useState("")
+  const [secretKey, setSecretKey] = useState("")
+  const [keyLabel, setKeyLabel] = useState<string | null>(null)
+
+  const isSaving = rotateMutation.isPending
+
+  async function handleUpdateCredentials() {
+    if (!apiKey.trim() || !secretKey.trim()) {
+      notifyWarning("Validation failed", "API Key and Secret Key are required.")
+      return
+    }
+
+    const resolvedLabel = keyLabel !== null ? keyLabel : (binanceCredential?.label ?? "")
+
     try {
-      const currentCredentials = credentialsQuery.data ?? []
-      await Promise.all(
-        currentCredentials.map((c) => validateMutation.mutateAsync(c.exchangeName))
-      )
-    } catch (err) {
-      console.error("Failed to validate credentials on refresh:", err)
-    } finally {
+      await rotateMutation.mutateAsync({
+        apiKey: apiKey.trim(),
+        secretKey: secretKey.trim(),
+        exchangeName: "binance_testnet",
+        keyLabel: resolvedLabel.trim() || "Binance Testnet API credential",
+        operation: "rotate",
+      })
+      setApiKey("")
+      setSecretKey("")
+      notifySuccess("Credentials updated", "Your Binance Testnet credentials have been successfully updated.")
       await credentialsQuery.refetch()
-      setIsValidating(false)
+    } catch (err) {
+      console.error("Failed to update credentials:", err)
     }
   }
 
-  async function addCredential(values: AddCredentialValues) {
-    await rotateMutation.mutateAsync({
-      apiKey: values.apiKey,
-      exchangeName: values.exchangeName,
-      keyLabel: values.keyLabel,
-      operation: "add",
-      secretKey: values.secretKey,
-    })
-  }
-
-  async function rotateCredential(
-    credential: CredentialRecord,
-    values: CredentialRotationValues,
-  ) {
-    await rotateMutation.mutateAsync({
-      apiKey: values.apiKey,
-      exchangeName: credential.exchangeName,
-      keyLabel: values.keyLabel,
-      operation: "rotate",
-      secretKey: values.secretKey,
-    })
-  }
-
-  async function deleteCredential(credential: CredentialRecord) {
-    await deleteMutation.mutateAsync(credential.exchangeName)
-  }
+  const status = binanceCredential?.status ?? "unknown"
+  const maskedVal = binanceCredential?.maskedValue ?? "Not configured"
 
   return (
-    <div className="grid gap-4">
-      <div className="grid gap-3 md:grid-cols-2">
-        <GlassSurface className="rounded-lg p-4" variant="subtle">
-          <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 text-primary">
-              <Database className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <h2 className="text-sm font-semibold">Credential storage</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Existing rows stay backed by the credential API and shared query cache.
-              </p>
-            </div>
+    <GlassSurface className="grid gap-5 rounded-lg p-4 sm:p-5">
+      <div className="flex min-w-0 items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-3">
+          <div className="active-pulse flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-primary/30 bg-primary/15 text-primary">
+            <Database className="h-5 w-5" aria-hidden="true" />
           </div>
-        </GlassSurface>
-        <GlassSurface className="rounded-lg p-4" variant="subtle">
-          <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-emerald-500/25 bg-emerald-500/10 text-emerald-300">
-              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <h2 className="text-sm font-semibold">Masked secrets only</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Raw API keys remain hidden. Add Credential opens a short-lived secure dialog.
-              </p>
-            </div>
+          <div className="min-w-0">
+            <h2 className="text-lg font-semibold tracking-tight">API credentials (Binance Testnet)</h2>
+            <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+              Update your Binance Testnet API and Secret keys to enable live account queries and orders.
+            </p>
           </div>
-        </GlassSurface>
+        </div>
+        <Badge
+          variant="outline"
+          className={cn("capitalize mt-1 shrink-0", statusClass[status])}
+        >
+          {status}
+        </Badge>
       </div>
 
-      <CredentialManagement
-        credentials={credentialsQuery.data ?? []}
-        deletingExchangeName={
-          deleteMutation.isPending ? deleteMutation.variables : undefined
-        }
-        error={credentialsQuery.isError ? credentialsQuery.error : null}
-        isLoading={credentialsQuery.isPending}
-        onAddCredential={() => setAddDialogOpen(true)}
-        onDelete={deleteCredential}
-        onRetry={handleRefresh}
-        onRotate={rotateCredential}
-        isValidating={isValidating || validateMutation.isPending}
-        operationError={
-          rotateMutation.isError && rotateMutation.variables?.operation !== "add"
-            ? rotateMutation.error
-            : deleteMutation.isError
-              ? deleteMutation.error
-              : null
-        }
-        rotatingExchangeName={
-          rotateMutation.isPending && rotateMutation.variables?.operation !== "add"
-            ? rotateMutation.variables?.exchangeName
-            : undefined
-        }
-      />
+      <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-2 text-sm">
+          <label className="font-medium" htmlFor={apiKeyId}>API Key</label>
+          <Input
+            id={apiKeyId}
+            className="bg-background/70"
+            type="password"
+            value={apiKey}
+            onChange={(event) => setApiKey(event.target.value)}
+            placeholder={maskedVal}
+          />
+        </div>
+        <div className="grid gap-2 text-sm">
+          <label className="font-medium" htmlFor={secretKeyId}>Secret Key</label>
+          <Input
+            id={secretKeyId}
+            className="bg-background/70"
+            type="password"
+            value={secretKey}
+            onChange={(event) => setSecretKey(event.target.value)}
+            placeholder="••••••••••••••••"
+          />
+        </div>
+        <div className="grid gap-2 text-sm">
+          <label className="font-medium" htmlFor={keyLabelId}>Key Label</label>
+          <Input
+            id={keyLabelId}
+            className="bg-background/70"
+            type="text"
+            value={keyLabel !== null ? keyLabel : (binanceCredential?.label ?? "")}
+            onChange={(event) => setKeyLabel(event.target.value)}
+            placeholder="Binance Testnet API credential"
+          />
+        </div>
+      </div>
 
-      <AddCredentialDialog
-        loading={rotateMutation.isPending && rotateMutation.variables?.operation === "add"}
-        open={addDialogOpen}
-        onOpenChange={(open) => {
-          if (!rotateMutation.isPending) setAddDialogOpen(open)
-        }}
-        onSubmit={addCredential}
-      />
-    </div>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs text-muted-foreground">
+          API keys are securely transmitted to the credential backend and only masked values are kept in storage.
+        </p>
+        <Button
+          type="button"
+          className="interactive-lift w-fit"
+          disabled={isSaving}
+          onClick={handleUpdateCredentials}
+        >
+          {isSaving ? "Updating..." : "Update credentials"}
+        </Button>
+      </div>
+    </GlassSurface>
   )
 }

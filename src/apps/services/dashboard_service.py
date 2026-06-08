@@ -38,7 +38,11 @@ _KNOWN_FIAT: frozenset[str] = frozenset({
     "RUB", "SEK", "SGD", "THB", "TRY", "TWD", "UAH", "VND", "ZAR",
 })
 
-_PRICE_FETCH_TIMEOUT_SECS = 5.0
+SUPPORTED_ASSETS: frozenset[str] = frozenset({
+    "BTC", "ETH", "SOL", "ADA", "BNB", "USDT"
+})
+
+_PRICE_FETCH_TIMEOUT_SECS = 15.0
 
 Clock = Callable[[], datetime]
 
@@ -152,6 +156,10 @@ class DashboardService:
                 if not valid_snapshots or (latest_dt and (now - latest_dt).total_seconds() > 300):
                     try:
                         balances_resp = await self._sandbox_service.get_balances(user_id)
+                        filtered_balances = [
+                            b for b in balances_resp.balances
+                            if b.asset.upper() in SUPPORTED_ASSETS
+                        ]
                         
                         async def fetch_price(b) -> Decimal:
                             total_amt = Decimal(b.total)
@@ -175,7 +183,7 @@ class DashboardService:
                                 logger.warning("Failed to fetch price for asset %s in dashboard portfolio calculation", asset)
                             return Decimal("0")
 
-                        prices = await asyncio.gather(*(fetch_price(b) for b in balances_resp.balances))
+                        prices = await asyncio.gather(*(fetch_price(b) for b in filtered_balances))
                         total_usd = sum(prices)
                         
                         new_snapshot = {
@@ -190,7 +198,7 @@ class DashboardService:
                                         "locked": b.locked,
                                         "total": b.total,
                                     }
-                                    for b in balances_resp.balances
+                                    for b in filtered_balances
                                 ]
                             },
                             "created_at": now.isoformat(),

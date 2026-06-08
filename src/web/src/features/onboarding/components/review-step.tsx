@@ -41,6 +41,16 @@ export function ReviewStep({ draft, errorMessage, isSubmitting, onRetry }: Revie
           <dt className="text-muted-foreground">Investment goal</dt>
           <dd className="font-medium">{draft.investmentGoal.trim()}</dd>
         </div>
+        <div className="grid gap-1 sm:grid-cols-[10rem_1fr]">
+          <dt className="text-muted-foreground">Binance Testnet Key</dt>
+          <dd className="font-medium font-mono">
+            {draft.apiKey
+              ? draft.apiKey.length > 8
+                ? `${draft.apiKey.slice(0, 4)}...${draft.apiKey.slice(-4)}`
+                : "****"
+              : "Not provided"}
+          </dd>
+        </div>
       </dl>
       {errorMessage ? (
         <div className="grid gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm">

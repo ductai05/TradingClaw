@@ -6,6 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useWatchlistStore } from "../../market/stores/watchlist-store"
 import { useTicker } from "../../market/hooks/use-candles"
 import { useDashboardMarketTrend } from "../hooks/use-dashboard-data"
+import { useSandboxBalances } from "../../market/hooks/use-sandbox"
+import type { SandboxBalance } from "../../market/types"
 import { cn } from "@/lib/utils"
 
 const ALL_SYSTEM_SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "ADAUSDT", "BNBUSDT"]
@@ -17,6 +19,7 @@ interface MarketTrendProps {
 export function MarketTrend({ className }: MarketTrendProps) {
   const navigate = useNavigate()
   const pinnedSymbols = useWatchlistStore((state) => state.symbols)
+  const { data: balances } = useSandboxBalances()
 
   // Enforce max 4 pinned, fill remainder randomly without duplicates
   const displaySymbols = useMemoSymbols(pinnedSymbols)
@@ -36,12 +39,13 @@ export function MarketTrend({ className }: MarketTrendProps) {
           <ArrowRight className="h-3 w-3" />
         </Link>
       </CardHeader>
-      <CardContent className="flex-1 p-0 overflow-auto max-h-[200px] custom-scrollbar-visible-hover">
+      <CardContent className="flex-1 p-0 overflow-auto max-h-[200px] custom-scrollbar-fixed">
         <table className="w-full text-left text-xs border-collapse">
           <thead>
             <tr className="border-b border-glass-border text-muted-foreground font-medium uppercase tracking-wider bg-card sticky top-0 z-10">
               <th className="py-2.5 px-4">Asset</th>
-              <th className="py-2.5 px-3">Price & Change</th>
+              <th className="py-2.5 px-3">Price</th>
+              <th className="py-2.5 px-3">Balance</th>
               <th className="py-2.5 px-3">Prediction</th>
               <th className="py-2.5 px-3">Signal</th>
               <th className="py-2.5 px-3">Chart</th>
@@ -56,6 +60,7 @@ export function MarketTrend({ className }: MarketTrendProps) {
                   key={symbol}
                   symbol={symbol}
                   isPinned={isPinned}
+                  balances={balances}
                   onClick={() => navigate(`/market/${symbol}`)}
                 />
               )
@@ -77,10 +82,11 @@ function useMemoSymbols(pinned: string[]) {
 interface MarketTrendRowProps {
   symbol: string
   isPinned: boolean
+  balances?: SandboxBalance[]
   onClick: () => void
 }
 
-function MarketTrendRow({ symbol, isPinned, onClick }: MarketTrendRowProps) {
+function MarketTrendRow({ symbol, isPinned, balances, onClick }: MarketTrendRowProps) {
   const { data: ticker } = useTicker(symbol)
   const { data: trendData } = useDashboardMarketTrend(symbol, "1h", 24)
 
@@ -93,6 +99,11 @@ function MarketTrendRow({ symbol, isPinned, onClick }: MarketTrendRowProps) {
     label: c.timestamp,
     value: c.close,
   }))
+
+  const baseAsset = symbol.replace(/USDT$/i, "")
+  const assetBalanceItem = balances?.find((b) => b.asset === baseAsset)
+  const balanceVal = assetBalanceItem ? Number(assetBalanceItem.free) + Number(assetBalanceItem.locked) : null
+  const formattedBalance = balanceVal !== null ? balanceVal.toLocaleString("en-US", { maximumFractionDigits: 6 }) : "-"
 
   return (
     <tr
@@ -116,6 +127,9 @@ function MarketTrendRow({ symbol, isPinned, onClick }: MarketTrendRowProps) {
           {changePct === null ? null : isUp ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
           {changePct === null ? "--" : `${isUp ? "+" : ""}${changePct.toFixed(2)}%`}
         </div>
+      </td>
+      <td className="py-3 px-3 font-semibold tabular-nums text-foreground">
+        {formattedBalance}
       </td>
       <td className="py-3 px-3 font-medium text-muted-foreground">
         Unavailable

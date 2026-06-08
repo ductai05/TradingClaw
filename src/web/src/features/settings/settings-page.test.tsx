@@ -95,7 +95,7 @@ describe("SettingsPage states", () => {
     renderSettings("/settings")
     const oldCredentialLabel = ["Exchange", "API", "Credentials"].join(" ")
 
-    expect(await screen.findByRole("button", { name: /api credentials/i })).toBeDefined()
+    expect(await screen.findByText("API credentials (Binance Testnet)")).toBeDefined()
     expect(screen.queryByText(oldCredentialLabel)).toBeNull()
   })
 
@@ -175,7 +175,7 @@ describe("SettingsPage states", () => {
 
     const navigation = await screen.findByRole("navigation", { name: /settings sections/i })
     expect(within(navigation).getByRole("button", { name: /^profile$/i })).toBeDefined()
-    expect(within(navigation).getByRole("button", { name: /api credentials/i })).toBeDefined()
+    expect(within(navigation).queryByRole("button", { name: /api credentials/i })).toBeNull()
     expect(within(navigation).getByRole("button", { name: /ai \/ llm/i })).toBeDefined()
     expect(within(navigation).getByRole("button", { name: /notifications/i })).toBeDefined()
     expect(within(navigation).getByRole("button", { name: /appearance/i })).toBeDefined()
@@ -183,7 +183,6 @@ describe("SettingsPage states", () => {
     expect(await screen.findByLabelText(/edit name/i)).toBeDefined()
     expect(screen.getByText("Risk level")).toBeDefined()
 
-    await user.click(within(navigation).getByRole("button", { name: /api credentials/i }))
     expect(await screen.findByText("Credential storage")).toBeDefined()
     expect(await screen.findByText("Binance testnet key")).toBeDefined()
     await user.click(screen.getByRole("button", { name: /add credential/i }))

@@ -39,6 +39,9 @@ async function completeRequiredSteps(user = userEvent.setup()) {
   await user.click(screen.getByRole("button", { name: /continue/i }))
   await user.type(screen.getByLabelText(/investment goal/i), "Build a balanced long-term portfolio")
   await user.click(screen.getByRole("button", { name: /continue/i }))
+  await user.type(screen.getByLabelText(/api key/i), "mock-api-key-value")
+  await user.type(screen.getByLabelText(/secret key/i), "mock-secret-key-value")
+  await user.click(screen.getByRole("button", { name: /continue/i }))
 }
 
 describe("OnboardingPage", () => {
@@ -56,7 +59,7 @@ describe("OnboardingPage", () => {
     const user = userEvent.setup()
     renderOnboarding()
 
-    expect(screen.getByText("Step 1 of 5")).toBeDefined()
+    expect(screen.getByText("Step 1 of 6")).toBeDefined()
     await user.click(screen.getByRole("button", { name: /continue/i }))
 
     expect(await screen.findByText("Enter your full name to continue.")).toBeDefined()
@@ -92,6 +95,16 @@ describe("OnboardingPage", () => {
           investment_goal: "Build a balanced long-term portfolio",
           onboarding_completed: true,
           user_state: "active",
+        }
+      }
+      if (config.method === "put" && String(config.url).includes("/credentials/binance_testnet")) {
+        return {
+          id: "cred-binance-testnet",
+          exchange_name: "binance_testnet",
+          key_label: "Binance Testnet API credential",
+          masked_value: "bnt_****_9K2A",
+          enabled: true,
+          connection_status: "connected",
         }
       }
       return {}
@@ -139,6 +152,16 @@ describe("OnboardingPage", () => {
           investment_goal: "Build a balanced long-term portfolio",
           onboarding_completed: true,
           user_state: "active",
+        }
+      }
+      if (config.method === "put" && String(config.url).includes("/credentials/binance_testnet")) {
+        return {
+          id: "cred-binance-testnet",
+          exchange_name: "binance_testnet",
+          key_label: "Binance Testnet API credential",
+          masked_value: "bnt_****_9K2A",
+          enabled: true,
+          connection_status: "connected",
         }
       }
       return {}

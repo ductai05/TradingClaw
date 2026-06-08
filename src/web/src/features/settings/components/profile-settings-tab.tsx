@@ -13,6 +13,7 @@ import { mapProfileErrorStatus } from "@/features/profile/profile-api"
 import { ProfileForm } from "@/features/profile/profile-form"
 import { useProfile, useUpdateProfile } from "@/features/profile/use-profile"
 import { useAuth } from "@/hooks/use-auth"
+import { CredentialsSettingsTab } from "./credentials-settings-tab"
 
 function copyForStatus(status: ReturnType<typeof mapProfileErrorStatus>) {
   if (status === "unauthorized") {
@@ -129,6 +130,8 @@ export function ProfileSettingsTab() {
         errorMessage={updateProfileMutation.isError ? updateProfileMutation.error.message : undefined}
         onSubmit={saveProfile}
       />
+
+      <CredentialsSettingsTab />
 
       <GlassSurface className="grid gap-5 rounded-lg p-4 sm:p-5">
         <div className="flex min-w-0 items-start gap-3">

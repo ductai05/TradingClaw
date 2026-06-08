@@ -50,6 +50,7 @@ const portfolioHistoryPointSchema = z.object({
 const credentialPortfolioSummarySchema = z.object({
   exchange: z.string(),
   state: availabilityStateSchema,
+  key_label: nullableStringSchema,
   base_currency: z.string().default("USD"),
   total_value: decimalValueSchema,
   absolute_change: decimalValueSchema,
@@ -264,6 +265,7 @@ function mapCredentialPortfolioSummary(parsedItem: z.infer<typeof credentialPort
     baseCurrency: parsedItem.base_currency,
     changePercent: numberOrNull(parsedItem.percent_change),
     exchange: parsedItem.exchange,
+    keyLabel: parsedItem.key_label ?? null,
     lastUpdatedAt: parsedItem.last_updated_at ?? null,
     message: parsedItem.message ?? null,
     state: parsedItem.state,

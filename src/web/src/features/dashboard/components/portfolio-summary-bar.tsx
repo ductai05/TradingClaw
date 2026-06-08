@@ -83,6 +83,23 @@ function Sparkline({ points, baseCurrency }: { points: { label: string; value: n
   )
 }
 
+/** Humanize an exchange_name slug, e.g. "binance_testnet" → "Binance Testnet" */
+function humanizeExchange(exchangeName: string): string {
+  return exchangeName
+    .split("_")
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ")
+}
+
+/** Format a credential as "[Exchange] Key Label" or fall back to humanized exchange name */
+function formatCredentialName(exchange: string, keyLabel?: string | null): string {
+  const humanized = humanizeExchange(exchange)
+  if (keyLabel) {
+    return `[${humanized}] ${keyLabel}`
+  }
+  return humanized
+}
+
 export function PortfolioSummaryBar({
   error,
   loading,
@@ -183,6 +200,7 @@ export function PortfolioSummaryBar({
     paddedItems.push({
       exchange: "-",
       state: "unavailable",
+      keyLabel: null,
       baseCurrency: "",
       totalValue: null,
       absoluteChange: null,
@@ -288,7 +306,7 @@ export function PortfolioSummaryBar({
                       {isDummy ? (
                         <span className="text-muted-foreground">-</span>
                       ) : (
-                        <span className="font-bold text-foreground block">{item.exchange}</span>
+                        <span className="font-bold text-foreground block">{formatCredentialName(item.exchange, item.keyLabel)}</span>
                       )}
                     </td>
                     <td className="py-2 px-3 text-center">
@@ -296,10 +314,15 @@ export function PortfolioSummaryBar({
                         <span className="text-muted-foreground">-</span>
                       ) : (
                         <Badge
-                          variant={state === "available" ? "outline" : "secondary"}
-                          className="capitalize text-[10px]"
+                          variant="outline"
+                          className={cn(
+                            "capitalize text-[10px]",
+                            state === "available"
+                              ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                              : ""
+                          )}
                         >
-                          {state}
+                          {state === "available" ? "connected" : state}
                         </Badge>
                       )}
                     </td>

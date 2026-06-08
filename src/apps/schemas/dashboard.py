@@ -40,6 +40,7 @@ class DashboardCredentialPortfolioSummary(BaseModel):
 
     exchange: str
     state: AvailabilityState
+    key_label: str | None = None
     base_currency: Literal["USD", "USDT"] = "USD"
     total_value: str | None = None
     absolute_change: str | None = None

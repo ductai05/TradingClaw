@@ -17,6 +17,7 @@ export interface PortfolioTrendPoint {
 export interface CredentialPortfolioSummary {
   exchange: string
   state: DashboardAvailabilityState
+  keyLabel?: string | null
   baseCurrency?: string
   totalValue: number | null
   absoluteChange?: number | null

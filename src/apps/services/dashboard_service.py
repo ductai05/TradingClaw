@@ -27,6 +27,19 @@ from src.apps.services.binance_sandbox_service import SandboxServiceError
 
 logger = logging.getLogger(__name__)
 
+# Fiat currencies from Binance testnet that have no USDT trading pair.
+# Skipping these avoids cascading "Failed to fetch price" warnings and
+# prevents the portfolio endpoint from timing out.
+_KNOWN_FIAT: frozenset[str] = frozenset({
+    "ARS", "AUD", "BDT", "BGN", "BRL", "CAD", "CHF", "CLP", "CNY",
+    "COP", "CZK", "DKK", "EGP", "EUR", "GBP", "HKD", "HRK", "HUF",
+    "IDR", "ILS", "INR", "ISK", "JPY", "KES", "KRW", "LKR", "MXN",
+    "MYR", "NGN", "NOK", "NZD", "PEN", "PHP", "PKR", "PLN", "RON",
+    "RUB", "SEK", "SGD", "THB", "TRY", "TWD", "UAH", "VND", "ZAR",
+})
+
+_PRICE_FETCH_TIMEOUT_SECS = 5.0
+
 Clock = Callable[[], datetime]
 
 
@@ -93,7 +106,7 @@ class DashboardService:
             try:
                 resp = (
                     self._portfolio_repository._client.table("exchange_credentials")
-                    .select("exchange_name,connection_status")
+                    .select("exchange_name,connection_status,key_label")
                     .eq("user_id", str(user_id))
                     .execute()
                 )
@@ -147,10 +160,17 @@ class DashboardService:
                             asset = b.asset
                             if asset in ("USDT", "USD"):
                                 return total_amt
+                            if asset in _KNOWN_FIAT:
+                                return Decimal("0")
                             try:
-                                ticker = await self._market_data_service.get_ticker("binance", f"{asset}USDT")
+                                ticker = await asyncio.wait_for(
+                                    self._market_data_service.get_ticker("binance", f"{asset}USDT"),
+                                    timeout=_PRICE_FETCH_TIMEOUT_SECS,
+                                )
                                 if ticker and ticker.price is not None:
                                     return total_amt * Decimal(str(ticker.price))
+                            except asyncio.TimeoutError:
+                                logger.warning("Timeout fetching price for asset %s (>%.1fs)", asset, _PRICE_FETCH_TIMEOUT_SECS)
                             except Exception:
                                 logger.warning("Failed to fetch price for asset %s in dashboard portfolio calculation", asset)
                             return Decimal("0")
@@ -192,6 +212,7 @@ class DashboardService:
                 items.append(
                     DashboardCredentialPortfolioSummary(
                         exchange=exchange_name,
+                        key_label=cred.get("key_label"),
                         state="unavailable",
                         unavailable_reason="portfolio_snapshot_writer_missing",
                         message="Portfolio value is unavailable because no current portfolio snapshot exists for this credential.",
@@ -235,6 +256,7 @@ class DashboardService:
             items.append(
                 DashboardCredentialPortfolioSummary(
                     exchange=exchange_name,
+                    key_label=cred.get("key_label"),
                     state="available",
                     total_value=_decimal_str(latest_value),
                     absolute_change=_decimal_str(absolute_change),

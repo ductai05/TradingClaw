@@ -68,20 +68,23 @@ function formatChange(value: number | null | undefined) {
   return `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`
 }
 
+type AssetLogoImageState = "png-uc" | "svg-uc" | "png-lc" | "svg-lc" | "fallback"
+
 export function AssetLogo({ symbol, className }: { symbol: string; className?: string }) {
   const asset = symbol.replace("USDT", "").toUpperCase()
-  const [imgState, setImgState] = useState<"png-uc" | "svg-uc" | "png-lc" | "svg-lc" | "fallback">("png-uc")
-
-  useEffect(() => {
-    setImgState("png-uc")
-  }, [asset])
+  const [imgStateByAsset, setImgStateByAsset] = useState<{
+    asset: string
+    imgState: AssetLogoImageState
+  }>({ asset, imgState: "png-uc" })
+  const imgState = imgStateByAsset.asset === asset ? imgStateByAsset.imgState : "png-uc"
 
   const handleError = () => {
-    setImgState((prev) => {
-      if (prev === "png-uc") return "svg-uc"
-      if (prev === "svg-uc") return "png-lc"
-      if (prev === "png-lc") return "svg-lc"
-      return "fallback"
+    setImgStateByAsset((prev) => {
+      const current = prev.asset === asset ? prev.imgState : "png-uc"
+      if (current === "png-uc") return { asset, imgState: "svg-uc" }
+      if (current === "svg-uc") return { asset, imgState: "png-lc" }
+      if (current === "png-lc") return { asset, imgState: "svg-lc" }
+      return { asset, imgState: "fallback" }
     })
   }
 

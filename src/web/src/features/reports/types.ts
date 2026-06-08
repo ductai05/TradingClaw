@@ -13,14 +13,17 @@ export interface SentimentPoint {
   score: number // -1 to 1
   label: "Bullish" | "Bearish" | "Neutral"
   fearGreedIndex: number // 0 to 100
+  isStale?: boolean
+  sourceLabel?: string | null
 }
 
 export interface AnomalyEvent {
   id: string
   time: number
-  price: number
+  price: number | null
   severity: "high" | "medium" | "low"
   description: string
+  isStale?: boolean
 }
 
 export interface SignalRecord {
@@ -50,6 +53,10 @@ export interface ReportPanelStatus {
   modelName?: string | null
   modelVersion?: string | null
   generatedAt?: string | null
+  expiresAt?: string | null
+  isMock?: boolean
+  isStale?: boolean
+  source?: string | null
   advisory?: "not_trading_advice" | null
 }
 

@@ -56,6 +56,56 @@ describe("AiSignalPanel ML integration", () => {
   it("renders Kronos and Isolation Forest success states without presenting advice", async () => {
     installApiMock((config) => {
       if (config.url?.includes("/ohlcv/")) return [candleDto, { ...candleDto, timestamp: "2026-06-03T01:00:00.000Z", close: "68600.00" }]
+      if (config.url === API_ENDPOINTS.mlKronosForecastHistory) {
+        return {
+          state: "available",
+          source: "ml_result_persistence",
+          count: 1,
+          limit: 1,
+          forecasts: [
+            {
+              id: "22222222-2222-4222-8222-222222222222",
+              model_run_id: "11111111-1111-4111-8111-111111111111",
+              visibility: "public_market",
+              symbol: "BTCUSDT",
+              timeframe: "1h",
+              horizon: 12,
+              forecast_points: [{ timestamp: "2026-06-03T02:00:00.000Z", close: "69100.00" }],
+              source_candle_window: { candle_count: 96 },
+              advisory: "not_trading_advice",
+              generated_at: "2026-06-03T01:02:00.000Z",
+              expires_at: "2026-06-03T02:02:00.000Z",
+              is_stale: true,
+              metadata: {},
+            },
+          ],
+        }
+      }
+      if (config.url === API_ENDPOINTS.mlIsolationForestAnomalyHistory) {
+        return {
+          state: "available",
+          source: "ml_result_persistence",
+          count: 1,
+          limit: 1,
+          anomalies: [
+            {
+              id: "44444444-4444-4444-8444-444444444444",
+              model_run_id: "11111111-1111-4111-8111-111111111111",
+              visibility: "public_market",
+              symbol: "BTCUSDT",
+              timeframe: "1h",
+              anomaly_score: "0.13",
+              threshold: "0.80",
+              is_anomaly: false,
+              severity: "low",
+              source_feature_window: { latest_close: "68600.00" },
+              generated_at: "2026-06-03T01:02:00.000Z",
+              is_stale: false,
+              metadata: {},
+            },
+          ],
+        }
+      }
       if (config.url === API_ENDPOINTS.mlKronosForecast) {
         return {
           state: "available",
@@ -87,9 +137,13 @@ describe("AiSignalPanel ML integration", () => {
 
     renderSignalPanel()
 
-    expect(await screen.findByText("Latest forecast close")).toBeDefined()
+    expect(await screen.findByText("Persisted Kronos history")).toBeDefined()
+    expect(screen.getByText("Persisted Isolation history")).toBeDefined()
+    expect(screen.getByText("$69,100")).toBeDefined()
+    expect(screen.getByText("Stale")).toBeDefined()
+    expect((await screen.findAllByText("Latest forecast close")).length).toBeGreaterThan(0)
     expect(screen.getByText("$69,000")).toBeDefined()
-    expect(screen.getByText("Not detected")).toBeDefined()
+    expect(screen.getAllByText("Not detected").length).toBeGreaterThan(0)
     expect(screen.getByText(/informational only and not trading advice/i)).toBeDefined()
     expect(screen.getByText(/does not place orders/i)).toBeDefined()
   })
@@ -97,6 +151,27 @@ describe("AiSignalPanel ML integration", () => {
   it("renders unavailable and model-error states from backend ML responses", async () => {
     installApiMock((config) => {
       if (config.url?.includes("/ohlcv/")) return [candleDto]
+      if (config.url === API_ENDPOINTS.mlKronosForecastHistory) {
+        return {
+          state: "empty",
+          source: "ml_result_persistence",
+          count: 0,
+          limit: 1,
+          forecasts: [],
+          message: "No persisted Kronos forecast history.",
+        }
+      }
+      if (config.url === API_ENDPOINTS.mlIsolationForestAnomalyHistory) {
+        return {
+          state: "unavailable",
+          source: "ml_result_persistence",
+          count: 0,
+          limit: 1,
+          unavailable_reason: "persistence_unavailable",
+          message: "ML persistence unavailable.",
+          anomalies: [],
+        }
+      }
       if (config.url === API_ENDPOINTS.mlKronosForecast) {
         return {
           state: "unavailable",
@@ -128,6 +203,8 @@ describe("AiSignalPanel ML integration", () => {
     await waitFor(() => {
       expect(screen.getByText("Kronos model failed safely.")).toBeDefined()
       expect(screen.getByText("Isolation Forest timed out.")).toBeDefined()
+      expect(screen.getByText("No persisted Kronos forecast history.")).toBeDefined()
+      expect(screen.getByText("ML persistence unavailable.")).toBeDefined()
       expect(screen.getByText("Model error")).toBeDefined()
       expect(screen.getByText("Timeout")).toBeDefined()
     })

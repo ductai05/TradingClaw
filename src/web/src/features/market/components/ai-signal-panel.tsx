@@ -33,13 +33,22 @@ function formatNumber(value: number | null | undefined, digits = 2) {
   return value.toFixed(digits)
 }
 
+function formatDate(value: string | null | undefined) {
+  if (!value) return "Unavailable"
+  const parsed = new Date(value)
+  if (Number.isNaN(parsed.getTime())) return "Unavailable"
+  return parsed.toLocaleString()
+}
+
 function SignalResultCard({
   children,
+  isStale,
   message,
   state,
   title,
 }: {
   children?: ReactNode
+  isStale?: boolean
   message?: string | null
   state: MlUiState
   title: string
@@ -51,9 +60,12 @@ function SignalResultCard({
           <p className="text-sm font-medium">{title}</p>
           <p className="mt-1 text-xs text-muted-foreground">{message}</p>
         </div>
-        <Badge variant="outline" className={cn("capitalize", stateClasses[state])}>
-          {mlStateLabel(state)}
-        </Badge>
+        <div className="flex flex-wrap justify-end gap-1.5">
+          <Badge variant="outline" className={cn("capitalize", stateClasses[state])}>
+            {mlStateLabel(state)}
+          </Badge>
+          {isStale ? <Badge variant="secondary">Stale</Badge> : null}
+        </div>
       </div>
       {children ? <div className="mt-3 grid gap-2 text-xs">{children}</div> : null}
     </div>
@@ -72,18 +84,46 @@ function SignalMetric({ label, value }: { label: string; value: string }) {
 export function AiSignalPanel({ symbol, timeframe }: { symbol: string; timeframe: Timeframe }) {
   const [activeTab, setActiveTab] = useState<"signal" | "order" | "tutor">("signal")
   const signal = useMlSignal(symbol, timeframe)
-  const isSignalLoading = signal.candles.isLoading || signal.forecast.isLoading || signal.anomaly.isLoading
+  const isSignalLoading =
+    signal.candles.isLoading ||
+    signal.forecast.isLoading ||
+    signal.anomaly.isLoading ||
+    signal.forecastHistory.isLoading ||
+    signal.anomalyHistory.isLoading
   const forecast = signal.forecast.data
   const anomaly = signal.anomaly.data
+  const forecastHistory = signal.forecastHistory.data
+  const anomalyHistory = signal.anomalyHistory.data
+  const latestForecastHistory = forecastHistory?.forecasts[0]
+  const latestAnomalyHistory = anomalyHistory?.anomalies[0]
   const latestForecast = forecast?.points.filter((point) => point.close !== null).at(-1)
+  const latestPersistedForecast = latestForecastHistory?.forecastPoints
+    .filter((point) => point.close !== null)
+    .at(-1)
 
   const forecastState: MlUiState = forecast?.uiState ?? (signal.forecast.isError ? "upstream_error" : "loading")
   const anomalyState: MlUiState = anomaly?.uiState ?? (signal.anomaly.isError ? "upstream_error" : "loading")
+  const forecastHistoryState: MlUiState =
+    forecastHistory?.uiState ?? (signal.forecastHistory.isError ? "upstream_error" : "loading")
+  const anomalyHistoryState: MlUiState =
+    anomalyHistory?.uiState ?? (signal.anomalyHistory.isError ? "upstream_error" : "loading")
+  const forecastHistoryMessage =
+    forecastHistory?.message ??
+    (latestForecastHistory
+      ? "Latest persisted Kronos forecast history for this market."
+      : "No persisted Kronos forecast history is available for this market.")
+  const anomalyHistoryMessage =
+    anomalyHistory?.message ??
+    (latestAnomalyHistory
+      ? "Latest persisted Isolation Forest anomaly history for this market."
+      : "No persisted Isolation Forest anomaly history is available for this market.")
 
   const handleSignalRefresh = () => {
     void signal.candles.refetch()
     void signal.forecast.refetch()
     void signal.anomaly.refetch()
+    void signal.forecastHistory.refetch()
+    void signal.anomalyHistory.refetch()
   }
 
   return (
@@ -154,28 +194,60 @@ export function AiSignalPanel({ symbol, timeframe }: { symbol: string; timeframe
                 <Skeleton className="h-24 w-full" />
                 <Skeleton className="h-24 w-full" />
               </div>
-            ) : signal.candles.isError ? (
-              <SignalResultCard
-                message="Market candles are required before the backend ML gateway can be called."
-                state="unavailable"
-                title="Market data unavailable"
-              />
-            ) : !signal.hasSafeMarketWindow ? (
-              <SignalResultCard
-                message="No safe candle window is available for Kronos or Isolation Forest requests."
-                state="unavailable"
-                title="ML input unavailable"
-              />
             ) : (
               <>
                 <SignalResultCard
+                  isStale={latestForecastHistory?.isStale}
+                  message={forecastHistoryMessage}
+                  state={forecastHistoryState}
+                  title="Persisted Kronos history"
+                >
+                  {forecastHistoryState === "success" && latestForecastHistory ? (
+                    <>
+                      <SignalMetric label="Latest forecast close" value={formatPrice(latestPersistedForecast?.close)} />
+                      <SignalMetric label="Generated" value={formatDate(latestForecastHistory.generatedAt)} />
+                      <SignalMetric label="Expires" value={formatDate(latestForecastHistory.expiresAt)} />
+                    </>
+                  ) : null}
+                </SignalResultCard>
+
+                <SignalResultCard
+                  isStale={latestAnomalyHistory?.isStale}
+                  message={anomalyHistoryMessage}
+                  state={anomalyHistoryState}
+                  title="Persisted Isolation history"
+                >
+                  {anomalyHistoryState === "success" && latestAnomalyHistory ? (
+                    <>
+                      <SignalMetric label="Anomaly" value={latestAnomalyHistory.isAnomaly ? "Detected" : "Not detected"} />
+                      <SignalMetric label="Score" value={formatNumber(latestAnomalyHistory.anomalyScore, 4)} />
+                      <SignalMetric label="Generated" value={formatDate(latestAnomalyHistory.generatedAt)} />
+                    </>
+                  ) : null}
+                </SignalResultCard>
+
+                {signal.candles.isError ? (
+                  <SignalResultCard
+                    message="Market candles are required before the backend ML gateway can be called."
+                    state="unavailable"
+                    title="Market data unavailable"
+                  />
+                ) : !signal.hasSafeMarketWindow ? (
+                  <SignalResultCard
+                    message="No safe candle window is available for Kronos or Isolation Forest requests."
+                    state="unavailable"
+                    title="ML input unavailable"
+                  />
+                ) : (
+                  <>
+                    <SignalResultCard
                   message={mlStateMessage(
                     forecastState,
                     forecast?.message,
                     "Kronos forecast is unavailable from the ML gateway.",
                   )}
                   state={forecastState}
-                  title="Kronos forecast"
+                  title="Live Kronos gateway check"
                 >
                   {forecast?.uiState === "success" ? (
                     <>
@@ -193,7 +265,7 @@ export function AiSignalPanel({ symbol, timeframe }: { symbol: string; timeframe
                     "Isolation Forest anomaly result is unavailable from the ML gateway.",
                   )}
                   state={anomalyState}
-                  title="Isolation Forest anomaly"
+                  title="Live Isolation gateway check"
                 >
                   {anomaly?.uiState === "success" ? (
                     <>
@@ -203,6 +275,8 @@ export function AiSignalPanel({ symbol, timeframe }: { symbol: string; timeframe
                     </>
                   ) : null}
                 </SignalResultCard>
+                  </>
+                )}
               </>
             )}
 

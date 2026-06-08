@@ -23,17 +23,6 @@ vi.mock("@/hooks/use-theme", () => ({
   useTheme: () => ({ theme: "light" }),
 }))
 
-const candleDto = {
-  symbol: "BTCUSDT",
-  provider: "binance",
-  timestamp: "2026-06-03T00:00:00.000Z",
-  open: "68000.00",
-  high: "69000.00",
-  low: "67000.00",
-  close: "68500.00",
-  volume: "120.5",
-}
-
 const alertDto = {
   alert_id: "alert-1",
   simulation_id: "sim-1",
@@ -100,45 +89,71 @@ describe("Reports page", () => {
     renderReports()
 
     expect(await screen.findByText("Machine Learning Reports")).toBeDefined()
-    expect(screen.getByText(/Demo fallback/i)).toBeDefined()
+    expect(screen.getAllByText(/Demo fallback/i).length).toBeGreaterThan(0)
     expect(screen.getByText("Market Sentiment (FinBERT)")).toBeDefined()
     expect((await screen.findAllByText(/BTCUSDT/)).length).toBeGreaterThan(0)
   })
 
   it("renders real mapped report data and a real-mode sentiment empty state", async () => {
     installApiMock((config) => {
-      if (config.url?.includes("/ohlcv/")) return [candleDto]
-      if (config.url === API_ENDPOINTS.mlKronosForecast) {
+      if (config.url === API_ENDPOINTS.mlKronosForecastHistory) {
         return {
           state: "available",
-          symbol: "BTCUSDT",
-          interval: "1h",
-          horizon: 12,
-          points: [
+          source: "ml_result_persistence",
+          count: 1,
+          limit: 1,
+          forecasts: [
             {
-              timestamp: "2026-06-03T01:00:00.000Z",
-              close: "69000.00",
-              high: "69200.00",
-              low: "68600.00",
+              id: "22222222-2222-4222-8222-222222222222",
+              model_run_id: "11111111-1111-4111-8111-111111111111",
+              visibility: "public_market",
+              symbol: "BTCUSDT",
+              timeframe: "1h",
+              horizon: 12,
+              forecast_points: [{ timestamp: "2026-06-03T01:00:00.000Z", close: "69000.00" }],
+              source_candle_window: { candle_count: 96 },
+              advisory: "not_trading_advice",
+              generated_at: "2026-06-03T00:02:00.000Z",
+              expires_at: "2026-06-03T01:02:00.000Z",
+              is_stale: true,
+              metadata: { model_name: "kronos" },
             },
           ],
-          confidence: "0.72",
-          model_name: "kronos",
-          generated_at: "2026-06-03T00:02:00.000Z",
-          advisory: "not_trading_advice",
         }
       }
-      if (config.url === API_ENDPOINTS.mlIsolationForestAnomaly) {
+      if (config.url === API_ENDPOINTS.mlIsolationForestAnomalyHistory) {
         return {
           state: "available",
-          symbol: "BTCUSDT",
-          interval: "1h",
-          is_anomaly: true,
-          anomaly_score: "0.91",
-          threshold: "0.80",
-          severity: "high",
-          model_name: "isolation-forest",
-          generated_at: "2026-06-03T00:02:00.000Z",
+          source: "ml_result_persistence",
+          count: 1,
+          limit: 10,
+          anomalies: [
+            {
+              id: "44444444-4444-4444-8444-444444444444",
+              model_run_id: "11111111-1111-4111-8111-111111111111",
+              visibility: "public_market",
+              symbol: "BTCUSDT",
+              timeframe: "1h",
+              anomaly_score: "0.91",
+              threshold: "0.80",
+              is_anomaly: true,
+              severity: "high",
+              source_feature_window: {},
+              generated_at: "2026-06-03T00:02:00.000Z",
+              is_stale: false,
+              metadata: { model_name: "isolation-forest" },
+            },
+          ],
+        }
+      }
+      if (config.url === API_ENDPOINTS.mlFinbertSentimentHistory) {
+        return {
+          state: "empty",
+          source: "ml_result_persistence",
+          count: 0,
+          limit: 14,
+          sentiment: [],
+          message: "No persisted sentiment.",
         }
       }
       if (config.url === "/bots/simulations") return [simulationDto]
@@ -147,9 +162,10 @@ describe("Reports page", () => {
 
     renderReports()
 
-    expect(await screen.findByText(/Isolation Forest anomaly score/i)).toBeDefined()
+    expect(await screen.findByText(/Isolation Forest anomaly/i)).toBeDefined()
     expect(screen.getByText(/Simulation triggered/i)).toBeDefined()
     expect(screen.getByText(/FinBERT sentiment unavailable/i)).toBeDefined()
+    expect(screen.getByText("Stale")).toBeDefined()
     expect(screen.getAllByText(/informational only and not trading advice/i).length).toBeGreaterThan(0)
     expect(screen.getByText("Simulation Signal History")).toBeDefined()
   })
@@ -170,12 +186,24 @@ describe("Reports page", () => {
 
   it("renders API error states without substituting fallback data in real mode", async () => {
     installApiMock((config) => {
-      if (config.url?.includes("/ohlcv/")) {
+      if (
+        config.url === API_ENDPOINTS.mlKronosForecastHistory ||
+        config.url === API_ENDPOINTS.mlIsolationForestAnomalyHistory
+      ) {
         throw new NormalizedApiError({
           code: "network_error",
           message: "Backend unreachable.",
           retryable: true,
         })
+      }
+      if (config.url === API_ENDPOINTS.mlFinbertSentimentHistory) {
+        return {
+          state: "empty",
+          source: "ml_result_persistence",
+          count: 0,
+          limit: 14,
+          sentiment: [],
+        }
       }
       if (config.url === "/bots/simulations") return []
       return []

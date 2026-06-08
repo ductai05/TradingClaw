@@ -199,9 +199,16 @@ export function PortfolioSummaryBar({
             <Wallet className="h-4 w-4 text-primary" />
             Portfolio Summary
           </span>
-          <span className="text-[10px] text-muted-foreground lowercase normal-case tracking-normal">
-            {formatUpdatedAt(updatedAt)}
-          </span>
+          <div className="flex items-center gap-2">
+            {summary?.state && (
+              <Badge variant={summary.state === "stale" ? "secondary" : "outline"} className="capitalize text-[10px]">
+                {summary.state}
+              </Badge>
+            )}
+            <span className="text-[10px] text-muted-foreground lowercase normal-case tracking-normal">
+              {formatUpdatedAt(updatedAt)}
+            </span>
+          </div>
         </CardTitle>
       </CardHeader>
       <CardContent className="p-0 grid grid-cols-1 lg:grid-cols-[calc(25%_+_0.25rem)_1fr] items-stretch">
@@ -224,7 +231,7 @@ export function PortfolioSummaryBar({
             </Tooltip>
           </TooltipProvider>
 
-          {overallChangePercent !== null && (
+          {overallChangePercent !== null ? (
             <div className="flex items-center gap-1.5 mt-2">
               <span
                 className={cn(
@@ -243,6 +250,12 @@ export function PortfolioSummaryBar({
                 {overallChangePercent.toFixed(2)}%
               </span>
               <span className="text-[10px] text-muted-foreground">Overall 24h PnL</span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5 mt-2">
+              <span className="inline-flex items-center gap-0.5 text-xs font-semibold px-2 py-0.5 rounded border text-muted-foreground bg-muted/10 border-border/20">
+                Change unavailable
+              </span>
             </div>
           )}
         </div>

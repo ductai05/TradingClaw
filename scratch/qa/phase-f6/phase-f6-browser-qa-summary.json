@@ -1,0 +1,116 @@
+{
+  "reports": [
+    {
+      "viewport": 375,
+      "route": "/reports",
+      "screenshot": "d:\\Y3S2\\[SE4AI]_TradingClaw\\scratch\\qa\\phase-f6\\reports-375.png",
+      "loaded": true,
+      "forecastSection": true,
+      "sentimentSection": true,
+      "anomalySection": true,
+      "adviceCopy": true,
+      "emptyOrUnavailable": true,
+      "explicitMockLabel": false,
+      "overflow": false,
+      "activeTag": "BUTTON"
+    },
+    {
+      "viewport": 768,
+      "route": "/reports",
+      "screenshot": "d:\\Y3S2\\[SE4AI]_TradingClaw\\scratch\\qa\\phase-f6\\reports-768.png",
+      "loaded": true,
+      "forecastSection": true,
+      "sentimentSection": true,
+      "anomalySection": true,
+      "adviceCopy": true,
+      "emptyOrUnavailable": true,
+      "explicitMockLabel": false,
+      "overflow": false,
+      "activeTag": "A"
+    },
+    {
+      "viewport": 1024,
+      "route": "/reports",
+      "screenshot": "d:\\Y3S2\\[SE4AI]_TradingClaw\\scratch\\qa\\phase-f6\\reports-1024.png",
+      "loaded": true,
+      "forecastSection": true,
+      "sentimentSection": true,
+      "anomalySection": true,
+      "adviceCopy": true,
+      "emptyOrUnavailable": true,
+      "explicitMockLabel": false,
+      "overflow": false,
+      "activeTag": "A"
+    },
+    {
+      "viewport": 1440,
+      "route": "/reports",
+      "screenshot": "d:\\Y3S2\\[SE4AI]_TradingClaw\\scratch\\qa\\phase-f6\\reports-1440.png",
+      "loaded": true,
+      "forecastSection": true,
+      "sentimentSection": true,
+      "anomalySection": true,
+      "adviceCopy": true,
+      "emptyOrUnavailable": true,
+      "explicitMockLabel": false,
+      "overflow": false,
+      "activeTag": "A"
+    }
+  ],
+  "market": [
+    {
+      "viewport": 375,
+      "route": "/market/BTCUSDT",
+      "screenshot": "d:\\Y3S2\\[SE4AI]_TradingClaw\\scratch\\qa\\phase-f6\\market-BTCUSDT-375.png",
+      "loaded": true,
+      "persistedKronos": true,
+      "persistedAnomaly": true,
+      "liveGatewayPreserved": true,
+      "adviceCopy": true,
+      "emptyOrUnavailable": true,
+      "overflow": false,
+      "activeTag": "BUTTON"
+    },
+    {
+      "viewport": 768,
+      "route": "/market/BTCUSDT",
+      "screenshot": "d:\\Y3S2\\[SE4AI]_TradingClaw\\scratch\\qa\\phase-f6\\market-BTCUSDT-768.png",
+      "loaded": true,
+      "persistedKronos": true,
+      "persistedAnomaly": true,
+      "liveGatewayPreserved": true,
+      "adviceCopy": true,
+      "emptyOrUnavailable": true,
+      "overflow": false,
+      "activeTag": "A"
+    },
+    {
+      "viewport": 1024,
+      "route": "/market/BTCUSDT",
+      "screenshot": "d:\\Y3S2\\[SE4AI]_TradingClaw\\scratch\\qa\\phase-f6\\market-BTCUSDT-1024.png",
+      "loaded": true,
+      "persistedKronos": true,
+      "persistedAnomaly": true,
+      "liveGatewayPreserved": true,
+      "adviceCopy": true,
+      "emptyOrUnavailable": true,
+      "overflow": false,
+      "activeTag": "A"
+    },
+    {
+      "viewport": 1440,
+      "route": "/market/BTCUSDT",
+      "screenshot": "d:\\Y3S2\\[SE4AI]_TradingClaw\\scratch\\qa\\phase-f6\\market-BTCUSDT-1440.png",
+      "loaded": true,
+      "persistedKronos": true,
+      "persistedAnomaly": true,
+      "liveGatewayPreserved": true,
+      "adviceCopy": true,
+      "emptyOrUnavailable": true,
+      "overflow": false,
+      "activeTag": "A"
+    }
+  ],
+  "consoleErrors": [],
+  "networkErrors": []
+}

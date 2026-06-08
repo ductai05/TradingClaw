@@ -12,17 +12,6 @@ import {
   useReportSignals,
 } from "./use-report-data"
 
-const candleDto = {
-  symbol: "BTCUSDT",
-  provider: "binance",
-  timestamp: "2026-06-03T00:00:00.000Z",
-  open: "68000.00",
-  high: "69000.00",
-  low: "67000.00",
-  close: "68500.00",
-  volume: "120.5",
-}
-
 const alertDto = {
   alert_id: "alert-1",
   simulation_id: "sim-1",
@@ -123,38 +112,64 @@ describe("report data hooks", () => {
 
   it("loads real report data through backend hooks when mock mode is disabled", async () => {
     installApiMock((config) => {
-      if (config.url?.includes("/ohlcv/")) return [candleDto]
-      if (config.url === API_ENDPOINTS.mlKronosForecast) {
+      if (config.url === API_ENDPOINTS.mlKronosForecastHistory) {
         return {
           state: "available",
-          symbol: "BTCUSDT",
-          interval: "4h",
-          horizon: 12,
-          points: [
+          source: "ml_result_persistence",
+          count: 1,
+          limit: 1,
+          forecasts: [
             {
-              timestamp: "2026-06-03T04:00:00.000Z",
-              close: "69000.00",
-              high: "69200.00",
-              low: "68600.00",
+              id: "22222222-2222-4222-8222-222222222222",
+              model_run_id: "11111111-1111-4111-8111-111111111111",
+              visibility: "public_market",
+              symbol: "BTCUSDT",
+              timeframe: "4h",
+              horizon: 12,
+              forecast_points: [{ timestamp: "2026-06-03T04:00:00.000Z", close: "69000.00" }],
+              source_candle_window: { candle_count: 96 },
+              advisory: "not_trading_advice",
+              generated_at: "2026-06-03T00:02:00.000Z",
+              expires_at: "2026-06-03T04:02:00.000Z",
+              is_stale: false,
+              metadata: {},
             },
           ],
-          confidence: "0.72",
-          model_name: "kronos",
-          generated_at: "2026-06-03T00:02:00.000Z",
-          advisory: "not_trading_advice",
         }
       }
-      if (config.url === API_ENDPOINTS.mlIsolationForestAnomaly) {
+      if (config.url === API_ENDPOINTS.mlIsolationForestAnomalyHistory) {
         return {
           state: "available",
-          symbol: "BTCUSDT",
-          interval: "4h",
-          is_anomaly: true,
-          anomaly_score: "0.91",
-          threshold: "0.80",
-          severity: "high",
-          model_name: "isolation-forest",
-          generated_at: "2026-06-03T00:02:00.000Z",
+          source: "ml_result_persistence",
+          count: 1,
+          limit: 10,
+          anomalies: [
+            {
+              id: "44444444-4444-4444-8444-444444444444",
+              model_run_id: "11111111-1111-4111-8111-111111111111",
+              visibility: "public_market",
+              symbol: "BTCUSDT",
+              timeframe: "4h",
+              anomaly_score: "0.91",
+              threshold: "0.80",
+              is_anomaly: true,
+              severity: "high",
+              source_feature_window: { latest_close: "68500.00" },
+              generated_at: "2026-06-03T00:02:00.000Z",
+              is_stale: false,
+              metadata: {},
+            },
+          ],
+        }
+      }
+      if (config.url === API_ENDPOINTS.mlFinbertSentimentHistory) {
+        return {
+          state: "empty",
+          source: "ml_result_persistence",
+          count: 0,
+          limit: 14,
+          sentiment: [],
+          message: "No persisted sentiment.",
         }
       }
       if (config.url === "/bots/simulations") return [simulationDto]
@@ -164,7 +179,7 @@ describe("report data hooks", () => {
     renderProbe("this-month")
 
     await waitFor(() => expect(screen.getByTestId("forecast-state").textContent).toBe("ready"))
-    expect(screen.getByTestId("forecast-count").textContent).toBe("2")
+    expect(screen.getByTestId("forecast-count").textContent).toBe("1")
     expect(screen.getByTestId("anomaly-count").textContent).toBe("1")
     expect(screen.getByTestId("signal-count").textContent).toBe("1")
     expect(screen.getByTestId("sentiment-count").textContent).toBe("0")
@@ -173,7 +188,7 @@ describe("report data hooks", () => {
 
   it("surfaces real API failures instead of silently using mocks", async () => {
     installApiMock((config) => {
-      if (config.url?.includes("/ohlcv/")) {
+      if (config.url === API_ENDPOINTS.mlKronosForecastHistory) {
         throw new NormalizedApiError({
           code: "network_error",
           message: "Backend unreachable.",

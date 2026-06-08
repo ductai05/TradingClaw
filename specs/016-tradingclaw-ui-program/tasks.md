@@ -6,7 +6,7 @@
 
 **Tests**: Required for every implementation phase. Frontend phases require Vitest/Testing Library plus lint, test, build, and browser QA. Backend phases require pytest unit tests, route/OpenAPI tests, docs, demos, and secret hygiene checks.
 
-**Implementation Gate**: Execute only the currently user-approved subset. Phase F5 backend ML persistence repositories and history routes are approved for backend read repositories, services, DTOs, authenticated history routes, pagination/filtering, owner/public-market scoping, tests, docs, demos, task updates, and validation only. Gateway persistence writes, frontend ML history UI, report mock removal, provider backend, Supabase Auth changes, raw FinBERT text storage, news ingestion, and live trading work remain out of scope.
+**Implementation Gate**: Execute only the currently user-approved subset. Phase F6 frontend ML history integration is approved for shared frontend API wrappers, hooks, Reports persisted-history display, Market Signal persisted-history display, frontend tests, browser QA, task updates, and validation only. Gateway persistence writes, report mock removal, provider backend, Supabase Auth changes, raw FinBERT source storage, news ingestion, database migrations, backend route changes, and live trading remain out of scope.
 
 ## Phase 1: Setup and Planning Baseline
 
@@ -230,6 +230,8 @@
 
 **Phase F5 approved subset**: T161 through T167 are approved for backend ML persistence read repositories and authenticated history routes only. They do not approve gateway persistence writes, frontend ML history UI, report mock removal, provider backend, Supabase Auth changes, raw FinBERT text storage, news ingestion, or live trading.
 
+**Phase F6 approved subset**: T168 through T174 are approved for frontend ML history integration only. They do not approve gateway persistence writes, report mock removal, provider backend, Supabase Auth changes, raw FinBERT source storage, news ingestion, database migrations, backend route changes, or live trading.
+
 ### Tests for User Story 6
 
 - [X] T080 [P] [US6] Add backend ML client tests in `src/apps/tests/test_ml_client.py`
@@ -274,6 +276,13 @@
 - [X] T165 [US6] Update backend endpoint docs, data contracts, demo guide, API gap audit, database persistence audit, and Phase F3 design note for Phase F5 read-route readiness
 - [X] T166 [US6] Run backend ruff, focused ML history tests, ML route tests, secret hygiene tests, feasible backend tests, diff check, and static safety scans for Phase F5
 - [X] T167 [US6] Confirm no frontend UI, report mock fixture, gateway persistence write, provider backend, Supabase Auth, raw FinBERT text storage, news ingestion, or live-trading file changes were made in Phase F5
+- [X] T168 [US6] Add shared frontend ML history API wrappers, DTO mapping, query params, and React Query hooks for Phase F5 read routes in `src/web/src/features/ml`
+- [X] T169 [US6] Update Reports real mode to display persisted Kronos forecast, FinBERT sentiment, and Isolation Forest anomaly history while keeping mock fixtures explicit and gated
+- [X] T170 [US6] Update the Market Signal tab to show latest persisted Kronos and Isolation Forest history beside live gateway status with stale/unavailable states and not-trading-advice copy
+- [X] T171 [US6] Add frontend wrapper, Reports, and Market Signal tests for success, empty, stale, unavailable/error, no raw FinBERT text, and explicit mock mode
+- [X] T172 [US6] Run browser QA for `/reports` and `/market/BTCUSDT` at 375px, 768px, 1024px, and 1440px
+- [X] T173 [US6] Run frontend lint, tests, build, diff check, and static safety scans for Phase F6
+- [X] T174 [US6] Confirm no gateway persistence write, report mock removal, provider backend, Supabase Auth, raw FinBERT source storage, news ingestion, database migration, backend route, or live-trading change was made in Phase F6
 
 **Checkpoint**: Phase F can ship only after backend ML secret handling and frontend unavailable states pass.
 
@@ -370,13 +379,13 @@
 | FR-016 controlled market stream status | T059, T066, T068, T130 |
 | FR-017 credential validation states | T007, T012, T058, T065, T120-T123 |
 | FR-018 dashboard real/unavailable data | T069-T079, T133-T144 |
-| FR-019 ML integration via backend | T005, T080-T090, T092-T095, T145-T167 |
-| FR-020 careful mock-data removal | T011, T074, T091, T107, T145-T167 |
+| FR-019 ML integration via backend | T005, T080-T090, T092-T095, T145-T174 |
+| FR-020 careful mock-data removal | T011, T074, T091, T107, T145-T174 |
 | FR-021 API and DB audits before broad integration | T007-T012, T096-T101, T111-T132 |
-| FR-022 frontend root and shared API client | T009, T040, T062, T067, T089, T107 |
+| FR-022 frontend root and shared API client | T009, T040, T062, T067, T089, T107, T168 |
 | FR-023 backend root and database root | T080-T088, T092-T094, T105, T108, T120-T131, T133-T144 |
 | FR-024 per-phase implementation details | T001, T110 |
-| FR-025 browser QA viewports | T006, T028, T043, T054, T068, T079, T095, T109 |
+| FR-025 browser QA viewports | T006, T028, T043, T054, T068, T079, T095, T109, T172 |
 
 ## Dependencies and Execution Order
 
@@ -400,10 +409,10 @@
 
 ## Current Approved Slice
 
-Phase F5 backend ML persistence repositories and history routes are the current approved implementation slice:
+Phase F6 frontend ML history integration is the current approved implementation slice:
 
-1. Complete T161, T162, T163, T164, T165, T166, and T167.
-2. Add backend read repositories, services, DTOs, and authenticated ML history routes over the Phase F4 tables.
+1. Complete T168, T169, T170, T171, T172, T173, and T174.
+2. Add shared frontend API wrappers and hooks for F5 ML history routes, then surface persisted history in Reports and the Market Signal tab.
 3. Leave T091 incomplete.
-4. Run backend ruff, focused ML history tests, ML route tests, secret hygiene tests, feasible backend tests, diff check, and static safety scans.
-5. Stop for review before gateway persistence writes, provider backend, Supabase Auth changes, frontend ML history UI, report mock removal, raw FinBERT text storage, news ingestion, or live trading.
+4. Run frontend lint, tests, build, diff check, browser QA, and static safety scans.
+5. Stop for review before gateway persistence writes, report mock removal, provider backend, Supabase Auth changes, raw FinBERT source storage, news ingestion, database migrations, backend route changes, or live trading.

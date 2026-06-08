@@ -24,6 +24,7 @@ export function PriceForecastChart({
   data,
   error,
   isLoading,
+  isMock,
   onRetry,
   periodLabel,
   status,
@@ -86,7 +87,11 @@ export function PriceForecastChart({
             </CardTitle>
             {periodLabel && <p className="text-xs text-muted-foreground">{periodLabel}</p>}
           </div>
-          {status ? <Badge variant="outline">{mlStateLabel(status.state)}</Badge> : null}
+          <div className="flex flex-wrap justify-end gap-1.5">
+            {status ? <Badge variant="outline">{mlStateLabel(status.state)}</Badge> : null}
+            {status?.isStale ? <Badge variant="secondary">Stale</Badge> : null}
+            {isMock || status?.isMock ? <Badge variant="outline">Demo fallback</Badge> : null}
+          </div>
         </div>
       </CardHeader>
       <CardContent className="px-1 pb-1">
@@ -113,6 +118,13 @@ export function PriceForecastChart({
         ) : (
           <div className="space-y-2">
             <div ref={chartContainerRef} className="w-full h-[300px]" />
+            {status?.generatedAt || status?.expiresAt ? (
+              <p className="px-3 text-[11px] text-muted-foreground">
+                {status?.generatedAt ? `Generated ${new Date(status.generatedAt).toLocaleString()}` : null}
+                {status?.generatedAt && status?.expiresAt ? " | " : null}
+                {status?.expiresAt ? `Expires ${new Date(status.expiresAt).toLocaleString()}` : null}
+              </p>
+            ) : null}
             <p className="px-3 pb-2 text-[11px] text-muted-foreground">
               AI output is informational only and not trading advice.
             </p>

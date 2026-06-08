@@ -21,6 +21,7 @@ export function AnomalyDetectionPanel({
   data,
   error,
   isLoading,
+  isMock,
   onRetry,
   status,
 }: AnomalyDetectionPanelProps) {
@@ -32,7 +33,11 @@ export function AnomalyDetectionPanel({
             <AlertTriangle className="h-4 w-4 text-primary" />
             Anomaly Detection (Isolation Forest)
           </CardTitle>
-          {status ? <Badge variant="outline">{mlStateLabel(status.state)}</Badge> : null}
+          <div className="flex flex-wrap justify-end gap-1.5">
+            {status ? <Badge variant="outline">{mlStateLabel(status.state)}</Badge> : null}
+            {status?.isStale ? <Badge variant="secondary">Stale</Badge> : null}
+            {isMock || status?.isMock ? <Badge variant="outline">Demo fallback</Badge> : null}
+          </div>
         </div>
       </CardHeader>
       <CardContent>
@@ -71,7 +76,7 @@ export function AnomalyDetectionPanel({
                     })}
                   </div>
                   <div className="col-span-1 text-right font-medium">
-                    ${anomaly.price.toLocaleString()}
+                    {anomaly.price === null ? "Unavailable" : `$${anomaly.price.toLocaleString()}`}
                   </div>
                   <div className="col-span-2 pl-4 flex items-center gap-2">
                     <span className={cn(
@@ -87,6 +92,13 @@ export function AnomalyDetectionPanel({
               ))}
             </div>
           </div>
+          {status?.generatedAt || status?.expiresAt ? (
+            <p className="text-[11px] text-muted-foreground">
+              {status?.generatedAt ? `Generated ${new Date(status.generatedAt).toLocaleString()}` : null}
+              {status?.generatedAt && status?.expiresAt ? " | " : null}
+              {status?.expiresAt ? `Expires ${new Date(status.expiresAt).toLocaleString()}` : null}
+            </p>
+          ) : null}
           <p className="text-[11px] text-muted-foreground">
             AI output is informational only and not trading advice.
           </p>

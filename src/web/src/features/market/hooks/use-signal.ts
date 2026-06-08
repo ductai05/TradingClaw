@@ -6,6 +6,8 @@ import {
 } from "@/features/ml/ml-api"
 import {
   useIsolationForestAnomaly,
+  useMlIsolationForestAnomalyHistory,
+  useMlKronosForecastHistory,
   useKronosForecast,
 } from "@/features/ml/hooks/use-ml"
 import { useCandles } from "./use-candles"
@@ -49,6 +51,15 @@ export function useMlSignal(symbol: string, timeframe: Timeframe) {
         : null,
     [anomalyFeatures, symbol, timeframe],
   )
+  const historyParams = useMemo(
+    () => ({
+      includeExpired: true,
+      limit: 1,
+      symbol,
+      timeframe,
+    }),
+    [symbol, timeframe],
+  )
 
   const forecast = useKronosForecast(forecastRequest, {
     enabled: candles.isSuccess,
@@ -56,11 +67,19 @@ export function useMlSignal(symbol: string, timeframe: Timeframe) {
   const anomaly = useIsolationForestAnomaly(anomalyRequest, {
     enabled: candles.isSuccess,
   })
+  const forecastHistory = useMlKronosForecastHistory(historyParams, {
+    enabled: Boolean(symbol && timeframe),
+  })
+  const anomalyHistory = useMlIsolationForestAnomalyHistory(historyParams, {
+    enabled: Boolean(symbol && timeframe),
+  })
 
   return {
     anomaly,
+    anomalyHistory,
     candles,
     forecast,
+    forecastHistory,
     hasSafeMarketWindow: kronosCandles.length > 0 && Boolean(anomalyFeatures),
     symbol,
     timeframe,

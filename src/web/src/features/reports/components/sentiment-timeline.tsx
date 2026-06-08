@@ -21,11 +21,12 @@ export function SentimentTimeline({
   data,
   error,
   isLoading,
+  isMock,
   onRetry,
   status,
 }: SentimentTimelineProps) {
   const latest = data[data.length - 1]
-  
+
   return (
     <Card className="shadow-sm border-glass-border">
       <CardHeader className="pb-2">
@@ -34,7 +35,11 @@ export function SentimentTimeline({
             <Activity className="h-4 w-4 text-primary" />
             Market Sentiment (FinBERT)
           </CardTitle>
-          {status ? <Badge variant="outline">{mlStateLabel(status.state)}</Badge> : null}
+          <div className="flex flex-wrap justify-end gap-1.5">
+            {status ? <Badge variant="outline">{mlStateLabel(status.state)}</Badge> : null}
+            {status?.isStale ? <Badge variant="secondary">Stale</Badge> : null}
+            {isMock || status?.isMock ? <Badge variant="outline">Demo fallback</Badge> : null}
+          </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -76,6 +81,13 @@ export function SentimentTimeline({
             <p className="text-2xl font-bold text-primary">{latest.fearGreedIndex} / 100</p>
           </div>
         </div>
+        {status?.generatedAt || status?.expiresAt ? (
+          <p className="text-[11px] text-muted-foreground">
+            {status?.generatedAt ? `Generated ${new Date(status.generatedAt).toLocaleString()}` : null}
+            {status?.generatedAt && status?.expiresAt ? " | " : null}
+            {status?.expiresAt ? `Expires ${new Date(status.expiresAt).toLocaleString()}` : null}
+          </p>
+        ) : null}
 
         <div className="space-y-2">
           <p className="text-sm font-medium">14-Day Timeline</p>

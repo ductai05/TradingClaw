@@ -236,7 +236,6 @@ describe("Dashboard page", () => {
       expect(screen.getByText("Portfolio Value")).toBeDefined()
       expect(screen.getByText("Market Trend")).toBeDefined()
       expect(screen.getByText("Recent Alerts")).toBeDefined()
-      expect(screen.getByText("AI output is informational only and not trading advice.")).toBeDefined()
       expect(screen.getByText("Financial News")).toBeDefined()
       expect(screen.getByText("stop loss triggered at 68420")).toBeDefined()
     })

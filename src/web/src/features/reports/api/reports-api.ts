@@ -1,11 +1,17 @@
 import { z } from "zod"
 
 import {
-  buildIsolationFeaturesFromBars,
-  buildKronosCandlesFromBars,
-  getIsolationForestAnomaly,
-  getKronosForecast,
+  getMlFinBertSentimentHistory,
+  getMlIsolationForestAnomalyHistory,
+  getMlKronosForecastHistory,
   mlStateMessage,
+  mlUiStateFromHistory,
+  type MlAnomalyHistoryRecord,
+  type MlAnomalyHistoryResponse,
+  type MlForecastHistoryRecord,
+  type MlForecastHistoryResponse,
+  type MlSentimentHistoryRecord,
+  type MlSentimentHistoryResponse,
   type IsolationForestAnomaly,
   type KronosForecast,
 } from "@/features/ml/ml-api"
@@ -75,22 +81,14 @@ export function buildCandleQuery(value: ReportPeriodValue) {
   }
 }
 
-function unavailablePanelData<T>(message: string): ReportPanelData<T> {
-  return {
-    data: [],
-    status: {
-      state: "unavailable",
-      message,
-    },
-  }
-}
-
 export function mockPanelData<T>(data: T[], message = "Demo fallback data is enabled."): ReportPanelData<T> {
   return {
     data,
     status: {
       state: "success",
       message,
+      isMock: true,
+      source: "mock_fixture",
     },
   }
 }
@@ -102,6 +100,106 @@ function toNumber(value: string | number | null | undefined) {
 
 function words(value: string) {
   return value.replaceAll("_", " ")
+}
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value))
+}
+
+function timestampSeconds(value: string) {
+  const parsed = new Date(value).getTime()
+  return Number.isFinite(parsed) ? Math.floor(parsed / 1000) : 0
+}
+
+function metadataString(metadata: Record<string, unknown>, key: string) {
+  const value = metadata[key]
+  return typeof value === "string" && value.trim() ? value : null
+}
+
+function metadataNumber(metadata: Record<string, unknown>, keys: string[]) {
+  for (const key of keys) {
+    const value = metadata[key]
+    const parsed = Number(value)
+    if (Number.isFinite(parsed)) return parsed
+  }
+  return null
+}
+
+function statusFromHistory(
+  state: "available" | "empty" | "unavailable",
+  message: string | null | undefined,
+  emptyMessage: string,
+  unavailableMessage: string,
+): ReportPanelStatus {
+  const uiState = mlUiStateFromHistory(state)
+  return {
+    state: uiState,
+    message: message ?? (state === "empty" ? emptyMessage : mlStateMessage(uiState, null, unavailableMessage)),
+    source: "ml_result_persistence",
+  }
+}
+
+function statusFromForecastHistory(
+  state: "available" | "empty" | "unavailable",
+  message: string | null | undefined,
+  record?: MlForecastHistoryRecord,
+): ReportPanelStatus {
+  return {
+    ...statusFromHistory(
+      state,
+      message,
+      "No persisted Kronos forecast history is available for this symbol and period.",
+      "Kronos forecast history is unavailable from ML result persistence.",
+    ),
+    modelName: metadataString(record?.metadata ?? {}, "model_name") ?? "Kronos",
+    modelVersion: metadataString(record?.metadata ?? {}, "model_version"),
+    generatedAt: record?.generatedAt ?? null,
+    expiresAt: record?.expiresAt ?? null,
+    isStale: record?.isStale ?? false,
+    advisory: record?.advisory ?? "not_trading_advice",
+  }
+}
+
+function statusFromSentimentHistory(
+  state: "available" | "empty" | "unavailable",
+  message: string | null | undefined,
+  record?: MlSentimentHistoryRecord,
+): ReportPanelStatus {
+  return {
+    ...statusFromHistory(
+      state,
+      message,
+      "No persisted FinBERT sentiment history is available for this symbol.",
+      "FinBERT sentiment history is unavailable from ML result persistence.",
+    ),
+    modelName: metadataString(record?.metadata ?? {}, "model_name") ?? "FinBERT",
+    modelVersion: metadataString(record?.metadata ?? {}, "model_version"),
+    generatedAt: record?.generatedAt ?? null,
+    expiresAt: record?.expiresAt ?? null,
+    isStale: record?.isStale ?? false,
+    advisory: "not_trading_advice",
+  }
+}
+
+function statusFromAnomalyHistory(
+  state: "available" | "empty" | "unavailable",
+  message: string | null | undefined,
+  record?: MlAnomalyHistoryRecord,
+): ReportPanelStatus {
+  return {
+    ...statusFromHistory(
+      state,
+      message,
+      "No persisted Isolation Forest anomaly history is available for this symbol and period.",
+      "Isolation Forest anomaly history is unavailable from ML result persistence.",
+    ),
+    modelName: metadataString(record?.metadata ?? {}, "model_name") ?? "Isolation Forest",
+    modelVersion: metadataString(record?.metadata ?? {}, "model_version"),
+    generatedAt: record?.generatedAt ?? null,
+    expiresAt: record?.expiresAt ?? null,
+    isStale: record?.isStale ?? false,
+    advisory: "not_trading_advice",
+  }
 }
 
 function severityForAlert(alertType: string): AnomalyEvent["severity"] {
@@ -231,6 +329,105 @@ export function mapIsolationAnomalyToReportData(
   }
 }
 
+export function mapKronosHistoryToReportData(
+  response: MlForecastHistoryResponse,
+): ReportPanelData<PriceForecast> {
+  const record = response.forecasts[0]
+  const status = statusFromForecastHistory(response.state, response.message, record)
+  if (response.uiState !== "success" || !record) {
+    return { data: [], status }
+  }
+
+  const data = record.forecastPoints
+    .map((point) => {
+      if (point.close === null) return null
+      return {
+        time: timestampSeconds(point.timestamp),
+        price: 0,
+        predictedPrice: point.close,
+        upperBand: point.high ?? point.close,
+        lowerBand: point.low ?? point.close,
+      }
+    })
+    .filter((point): point is PriceForecast => Boolean(point))
+    .sort((a, b) => a.time - b.time)
+
+  return {
+    data,
+    status: {
+      ...status,
+      message: data.length
+        ? status.message
+        : "Persisted Kronos forecast history exists, but no displayable forecast points were returned.",
+    },
+  }
+}
+
+export function mapFinBertHistoryToReportData(
+  response: MlSentimentHistoryResponse,
+): ReportPanelData<SentimentPoint> {
+  const latest = response.sentiment[0]
+  const status = statusFromSentimentHistory(response.state, response.message, latest)
+  if (response.uiState !== "success" || response.sentiment.length === 0) {
+    return { data: [], status }
+  }
+
+  const data = response.sentiment
+    .map((item) => {
+      const confidence = item.confidence ?? item.score ?? 0
+      const signedScore =
+        item.label === "positive"
+          ? confidence
+          : item.label === "negative"
+            ? -confidence
+            : 0
+      const label: SentimentPoint["label"] =
+        item.label === "positive" ? "Bullish" : item.label === "negative" ? "Bearish" : "Neutral"
+      return {
+        time: timestampSeconds(item.generatedAt),
+        score: clamp(signedScore, -1, 1),
+        label,
+        fearGreedIndex: Math.round(clamp(50 + signedScore * 50, 0, 100)),
+        isStale: item.isStale,
+        sourceLabel: item.sanitizedTitle ?? item.sourceReference,
+      }
+    })
+    .sort((a, b) => a.time - b.time)
+
+  return { data, status }
+}
+
+export function mapIsolationHistoryToReportData(
+  response: MlAnomalyHistoryResponse,
+): ReportPanelData<AnomalyEvent> {
+  const latest = response.anomalies[0]
+  const status = statusFromAnomalyHistory(response.state, response.message, latest)
+  if (response.uiState !== "success" || response.anomalies.length === 0) {
+    return { data: [], status }
+  }
+
+  return {
+    data: response.anomalies.map((anomaly) => {
+      const displayPrice = metadataNumber(anomaly.sourceFeatureWindow, [
+        "latest_close",
+        "last_close",
+        "close",
+        "price",
+      ])
+      const scoreText = anomaly.anomalyScore === null ? "unavailable" : anomaly.anomalyScore.toFixed(4)
+      return {
+        id: anomaly.id,
+        time: timestampSeconds(anomaly.generatedAt),
+        price: displayPrice,
+        severity: anomaly.severity === "unknown" ? "low" : anomaly.severity,
+        description: `${anomaly.symbol} Isolation Forest ${anomaly.isAnomaly ? "anomaly" : "score"} ${scoreText}`,
+        isStale: anomaly.isStale,
+      }
+    }),
+    status,
+  }
+}
+
 export function mapAlertsToAnomalies(raw: unknown): AnomalyEvent[] {
   const parsed = AlertListSchema.parse(raw)
   return parsed.alerts.map((alert) => ({
@@ -268,30 +465,18 @@ export async function getReportCandles(symbol = REPORT_SYMBOL, period: ReportPer
   return mapCandlesToForecast(raw)
 }
 
-async function getReportCandleBars(symbol = REPORT_SYMBOL, period: ReportPeriodValue = "this-week") {
-  const raw = await api.get<unknown>(`/market-data/binance/ohlcv/${symbol}`, {
-    params: buildCandleQuery(period),
-  })
-  return mapCandlesToBars(raw)
-}
-
 export async function getReportKronosForecast(
   symbol = REPORT_SYMBOL,
   period: ReportPeriodValue = "this-week",
 ): Promise<ReportPanelData<PriceForecast>> {
   const selectedPeriod = getReportPeriod(period)
-  const candles = await getReportCandleBars(symbol, period)
-  const mlCandles = buildKronosCandlesFromBars(candles.slice(-96))
-  if (!mlCandles.length) {
-    return unavailablePanelData("Kronos requires a safe OHLCV candle window from the backend.")
-  }
-  const response = await getKronosForecast({
+  const response = await getMlKronosForecastHistory({
+    includeExpired: true,
+    limit: 1,
     symbol,
-    interval: selectedPeriod.interval,
-    horizon: 12,
-    candles: mlCandles,
+    timeframe: selectedPeriod.interval,
   })
-  return mapKronosForecastToReportData(candles, response)
+  return mapKronosHistoryToReportData(response)
 }
 
 export async function getReportIsolationAnomaly(
@@ -299,17 +484,13 @@ export async function getReportIsolationAnomaly(
   period: ReportPeriodValue = "this-week",
 ): Promise<ReportPanelData<AnomalyEvent>> {
   const selectedPeriod = getReportPeriod(period)
-  const candles = await getReportCandleBars(symbol, period)
-  const features = buildIsolationFeaturesFromBars(candles)
-  if (!features) {
-    return unavailablePanelData("Isolation Forest requires a safe market feature vector from backend candles.")
-  }
-  const response = await getIsolationForestAnomaly({
+  const response = await getMlIsolationForestAnomalyHistory({
+    includeExpired: true,
+    limit: 10,
     symbol,
-    interval: selectedPeriod.interval,
-    features,
+    timeframe: selectedPeriod.interval,
   })
-  return mapIsolationAnomalyToReportData(candles, response)
+  return mapIsolationHistoryToReportData(response)
 }
 
 export async function getReportAlerts(limit = 10) {
@@ -322,8 +503,11 @@ export async function getReportSignals() {
   return mapSimulationsToSignals(raw)
 }
 
-export async function getReportSentiment(): Promise<ReportPanelData<SentimentPoint>> {
-  return unavailablePanelData(
-    "FinBERT requires backend-approved text or news input. No sanitized news source is available in Phase F1.",
-  )
+export async function getReportSentiment(symbol = REPORT_SYMBOL): Promise<ReportPanelData<SentimentPoint>> {
+  const response = await getMlFinBertSentimentHistory({
+    includeExpired: true,
+    limit: 14,
+    symbol,
+  })
+  return mapFinBertHistoryToReportData(response)
 }

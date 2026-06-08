@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
@@ -49,6 +50,20 @@ def _decimal_str(value: Decimal | None) -> str | None:
     if value is None:
         return None
     return format(value, "f")
+
+
+def _parse_datetime(val: Any) -> datetime | None:
+    if not val:
+        return None
+    if isinstance(val, datetime):
+        return val
+    try:
+        s = str(val)
+        if s.endswith("Z"):
+            s = s[:-1] + "+00:00"
+        return datetime.fromisoformat(s)
+    except ValueError:
+        return None
 
 
 class DashboardService:
@@ -116,6 +131,62 @@ class DashboardService:
 
             exch_snapshots = snapshots_by_exch.get(exchange_name, [])
             valid_snapshots = [r for r in exch_snapshots if _decimal(r.get("total_value_usd")) is not None]
+
+            # Dynamically fetch balances and create a snapshot if the credential is connected but snapshots are missing/stale
+            if exchange_name == "binance_testnet" and self._sandbox_service is not None and cred.get("connection_status") == "connected":
+                latest_dt = _parse_datetime(valid_snapshots[0].get("created_at")) if valid_snapshots else None
+                now = self._clock()
+                if not valid_snapshots or (latest_dt and (now - latest_dt).total_seconds() > 300):
+                    try:
+                        balances_resp = await self._sandbox_service.get_balances(user_id)
+                        
+                        async def fetch_price(b) -> Decimal:
+                            total_amt = Decimal(b.total)
+                            if total_amt <= 0:
+                                return Decimal("0")
+                            asset = b.asset
+                            if asset in ("USDT", "USD"):
+                                return total_amt
+                            try:
+                                ticker = await self._market_data_service.get_ticker("binance", f"{asset}USDT")
+                                if ticker and ticker.price is not None:
+                                    return total_amt * Decimal(str(ticker.price))
+                            except Exception:
+                                logger.warning("Failed to fetch price for asset %s in dashboard portfolio calculation", asset)
+                            return Decimal("0")
+
+                        prices = await asyncio.gather(*(fetch_price(b) for b in balances_resp.balances))
+                        total_usd = sum(prices)
+                        
+                        new_snapshot = {
+                            "user_id": str(user_id),
+                            "exchange": exchange_name,
+                            "total_value_usd": str(total_usd),
+                            "payload": {
+                                "balances": [
+                                    {
+                                        "asset": b.asset,
+                                        "free": b.free,
+                                        "locked": b.locked,
+                                        "total": b.total,
+                                    }
+                                    for b in balances_resp.balances
+                                ]
+                            },
+                            "created_at": now.isoformat(),
+                        }
+                        if self._portfolio_repository is not None:
+                            self._portfolio_repository._client.table("portfolio_snapshots").insert(new_snapshot).execute()
+                        
+                        new_row = {
+                            "exchange": exchange_name,
+                            "total_value_usd": str(total_usd),
+                            "created_at": now.isoformat(),
+                            "payload": new_snapshot["payload"]
+                        }
+                        valid_snapshots.insert(0, new_row)
+                    except Exception:
+                        logger.exception("Failed to dynamically generate portfolio snapshot for %s", exchange_name)
 
             if not valid_snapshots:
                 items.append(

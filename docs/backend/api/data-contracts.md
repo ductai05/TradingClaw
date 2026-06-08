@@ -287,8 +287,10 @@ DTO safety requirements:
 
 ## Phase F4 ML Persistence Schema Contracts
 
-Status: schema implemented in `src/db/006_ml_result_persistence.sql`. Backend
-history routes and DTOs are not implemented yet.
+Status: schema implemented in `src/db/006_ml_result_persistence.sql`. Phase F5
+adds backend history DTOs and read routes over these tables. Gateway
+persistence writes, frontend history UI, and report mock removal are not
+implemented yet.
 
 ML persistence tables:
 
@@ -329,3 +331,82 @@ Schema safety requirements:
 - Report mock removal remains blocked until future history routes expose real,
   empty, unavailable, stale, and error states through authenticated backend
   contracts.
+
+## Phase F5 ML History DTOs
+
+Status: implemented and covered by `src/apps/tests/test_ml_history_routes.py`
+and `src/apps/tests/services/test_ml_history_service.py`.
+
+ML history DTOs live in `src/apps/schemas/ml.py`. They expose persisted ML
+history only through authenticated main-backend routes and do not expose raw
+FinBERT text, request headers, upstream payloads, ML secrets, provider secrets,
+exchange credentials, Supabase tokens, service-role secrets, or user ids.
+
+Shared history response metadata:
+
+- `state`: `available`, `empty`, or `unavailable`.
+- `source`: always `ml_result_persistence`.
+- `count`: number of records returned in the current page.
+- `limit`: requested page size.
+- `next_cursor`: nullable opaque cursor.
+- `unavailable_reason`: `persistence_unavailable` when the repository cannot
+  read the persistence layer.
+- `message`: nullable sanitized status message.
+
+Model run history:
+
+- Route: `GET /api/v1/ml/history/runs`.
+- Response: `MLModelRunHistoryResponse`.
+- Record fields include id, visibility, model family, safe model name/version,
+  status, latency, request hash, sanitized input/output summaries, nullable
+  error code/message, generated timestamp, expiry/retention timestamps,
+  `is_stale`, and sanitized metadata.
+- The response omits `user_id`.
+
+Kronos forecast history:
+
+- Route: `GET /api/v1/ml/kronos/forecasts`.
+- Response: `MLForecastHistoryResponse`.
+- Record fields include id, model run id, visibility, symbol, timeframe,
+  horizon, forecast points, optional confidence bands, source candle-window
+  metadata, generated timestamp, expiry/retention timestamps, `is_stale`,
+  sanitized metadata, and `advisory="not_trading_advice"`.
+
+FinBERT sentiment history:
+
+- Route: `GET /api/v1/ml/finbert/sentiment`.
+- Response: `MLSentimentHistoryResponse`.
+- Record fields include id, model run id, visibility, optional symbol, source
+  type/reference/provider metadata, source URL hash, sanitized title/snippet,
+  text hash, label, score, confidence, probabilities, generated timestamp,
+  expiry/retention timestamps, `is_stale`, and sanitized metadata.
+- Raw text storage remains disabled. The response does not include
+  `raw_text_stored` or any raw source body.
+
+Isolation Forest anomaly history:
+
+- Route: `GET /api/v1/ml/isolation-forest/anomalies`.
+- Response: `MLAnomalyHistoryResponse`.
+- Record fields include id, model run id, visibility, symbol, timeframe,
+  anomaly score, threshold, anomaly flag, severity, source feature-window
+  metadata, generated timestamp, expiry/retention timestamps, `is_stale`, and
+  sanitized metadata.
+
+Filtering and state rules:
+
+- Routes support bounded `limit` plus opaque cursor pagination.
+- Model run filters: `model_family`, `status`, `visibility`.
+- Forecast filters: `symbol`, `timeframe`, `visibility`.
+- Sentiment filters: `symbol`, `source_type`, `visibility`.
+- Anomaly filters: `symbol`, `timeframe`, `severity`, `visibility`.
+- Expired records are hidden by default. `include_expired=true` includes them
+  and marks stale rows with `is_stale=true`.
+- `public_market` rows are visible to authenticated users only when
+  `user_id` is null. `user_private` rows are visible only to their owner.
+
+F5 non-goals:
+
+- Gateway calls remain transient by default and do not write history rows.
+- No frontend ML history UI or Reports mock removal is included.
+- No provider backend, Supabase Auth, news ingestion, raw text storage, or live
+  trading change is included.

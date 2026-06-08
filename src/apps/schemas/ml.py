@@ -5,7 +5,8 @@ from __future__ import annotations
 import math
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
-from typing import Literal
+from typing import Any, Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -24,6 +25,44 @@ MLErrorCode = Literal[
     "upstream_error",
     "ml_service_not_configured",
 ]
+MLHistoryState = Literal["available", "empty", "unavailable"]
+MLVisibility = Literal["public_market", "user_private"]
+MLHistoryModelFamily = Literal["kronos", "finbert", "isolation_forest"]
+MLHistoryStatus = Literal[
+    "success",
+    "unavailable",
+    "timeout",
+    "invalid_request",
+    "model_error",
+    "upstream_error",
+    "degraded",
+]
+MLHistoryTimeframe = Literal[
+    "1m",
+    "3m",
+    "5m",
+    "15m",
+    "30m",
+    "1h",
+    "2h",
+    "4h",
+    "6h",
+    "8h",
+    "12h",
+    "1d",
+    "3d",
+    "1w",
+    "1M",
+]
+MLSentimentSourceType = Literal[
+    "news_article",
+    "market_update",
+    "operator_seed",
+    "user_private_note",
+    "external_reference",
+]
+MLSentimentLabel = Literal["positive", "negative", "neutral", "unknown"]
+MLAnomalySeverity = Literal["low", "medium", "high", "unknown"]
 
 
 def _utc_now() -> datetime:
@@ -232,3 +271,131 @@ class IsolationForestAnomalyResponse(BaseModel):
         if self.state != "available" and self.severity is None:
             self.severity = None
         return self
+
+
+class MLHistoryBaseResponse(BaseModel):
+    """Shared persisted ML history list metadata."""
+
+    state: MLHistoryState
+    source: Literal["ml_result_persistence"] = "ml_result_persistence"
+    count: int = 0
+    limit: int
+    next_cursor: str | None = None
+    unavailable_reason: Literal["persistence_unavailable"] | None = None
+    message: str | None = None
+
+
+class MLModelRunHistoryRecord(BaseModel):
+    """Frontend-safe persisted ML model run metadata."""
+
+    id: UUID
+    visibility: MLVisibility
+    model_family: MLHistoryModelFamily
+    model_name: str | None = None
+    model_version: str | None = None
+    status: MLHistoryStatus
+    latency_ms: int | None = None
+    request_hash: str
+    input_summary: dict[str, Any] = Field(default_factory=dict)
+    output_summary: dict[str, Any] = Field(default_factory=dict)
+    error_code: str | None = None
+    error_message: str | None = None
+    generated_at: datetime
+    expires_at: datetime | None = None
+    retention_policy: str | None = None
+    retention_expires_at: datetime | None = None
+    is_stale: bool = False
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class MLModelRunHistoryResponse(MLHistoryBaseResponse):
+    """Persisted ML model run history response."""
+
+    runs: list[MLModelRunHistoryRecord] = Field(default_factory=list)
+
+
+class MLForecastHistoryRecord(BaseModel):
+    """Frontend-safe persisted Kronos forecast history record."""
+
+    id: UUID
+    model_run_id: UUID
+    visibility: MLVisibility
+    symbol: str
+    timeframe: MLHistoryTimeframe
+    horizon: int
+    forecast_points: list[Any] = Field(default_factory=list)
+    confidence_bands: Any | None = None
+    source_candle_window: dict[str, Any] = Field(default_factory=dict)
+    advisory: Literal["not_trading_advice"] = "not_trading_advice"
+    generated_at: datetime
+    expires_at: datetime
+    retention_policy: str | None = None
+    retention_expires_at: datetime | None = None
+    is_stale: bool = False
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class MLForecastHistoryResponse(MLHistoryBaseResponse):
+    """Persisted Kronos forecast history response."""
+
+    forecasts: list[MLForecastHistoryRecord] = Field(default_factory=list)
+
+
+class MLSentimentHistoryRecord(BaseModel):
+    """Frontend-safe persisted FinBERT sentiment history record."""
+
+    id: UUID
+    model_run_id: UUID
+    visibility: MLVisibility
+    symbol: str | None = None
+    source_type: MLSentimentSourceType
+    source_reference: str
+    source_provider: str | None = None
+    source_published_at: datetime | None = None
+    source_url_hash: str | None = None
+    sanitized_title: str | None = None
+    sanitized_snippet: str | None = None
+    text_hash: str
+    label: MLSentimentLabel
+    score: str | None = None
+    confidence: str | None = None
+    probabilities: dict[str, str] = Field(default_factory=dict)
+    generated_at: datetime
+    expires_at: datetime | None = None
+    retention_policy: str | None = None
+    retention_expires_at: datetime | None = None
+    is_stale: bool = False
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class MLSentimentHistoryResponse(MLHistoryBaseResponse):
+    """Persisted FinBERT sentiment history response without raw text."""
+
+    sentiment: list[MLSentimentHistoryRecord] = Field(default_factory=list)
+
+
+class MLAnomalyHistoryRecord(BaseModel):
+    """Frontend-safe persisted Isolation Forest anomaly history record."""
+
+    id: UUID
+    model_run_id: UUID
+    visibility: MLVisibility
+    symbol: str
+    timeframe: MLHistoryTimeframe
+    anomaly_score: str | None = None
+    threshold: str | None = None
+    is_anomaly: bool
+    severity: MLAnomalySeverity
+    source_feature_window: dict[str, Any] = Field(default_factory=dict)
+    generated_at: datetime
+    expires_at: datetime | None = None
+    retention_policy: str | None = None
+    retention_expires_at: datetime | None = None
+    is_stale: bool = False
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class MLAnomalyHistoryResponse(MLHistoryBaseResponse):
+    """Persisted Isolation Forest anomaly history response."""
+
+    anomalies: list[MLAnomalyHistoryRecord] = Field(default_factory=list)

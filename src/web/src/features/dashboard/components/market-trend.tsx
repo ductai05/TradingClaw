@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useWatchlistStore } from "../../market/stores/watchlist-store"
 import { useTicker } from "../../market/hooks/use-candles"
+import { useDashboardMarketTrend } from "../hooks/use-dashboard-data"
 import { cn } from "@/lib/utils"
 
 const ALL_SYSTEM_SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "ADAUSDT", "BNBUSDT"]
@@ -38,11 +39,12 @@ export function MarketTrend({ className }: MarketTrendProps) {
       <CardContent className="flex-1 p-0 overflow-auto max-h-[200px] custom-scrollbar-visible-hover">
         <table className="w-full text-left text-xs border-collapse">
           <thead>
-            <tr className="border-b border-glass-border text-muted-foreground font-medium uppercase tracking-wider bg-muted/20 sticky top-0 backdrop-blur z-10">
+            <tr className="border-b border-glass-border text-muted-foreground font-medium uppercase tracking-wider bg-card sticky top-0 z-10">
               <th className="py-2.5 px-4">Asset</th>
               <th className="py-2.5 px-3">Price & Change</th>
               <th className="py-2.5 px-3">Prediction</th>
               <th className="py-2.5 px-3">Signal</th>
+              <th className="py-2.5 px-3">Chart</th>
               <th className="py-2.5 px-4 hidden md:table-cell">Latest News</th>
             </tr>
           </thead>
@@ -80,10 +82,17 @@ interface MarketTrendRowProps {
 
 function MarketTrendRow({ symbol, isPinned, onClick }: MarketTrendRowProps) {
   const { data: ticker } = useTicker(symbol)
+  const { data: trendData } = useDashboardMarketTrend(symbol, "1h", 24)
 
   const price = ticker?.price ?? null
   const changePct = ticker?.changePct ?? null
   const isUp = (changePct ?? 0) >= 0
+
+  const candles = trendData?.candles ?? []
+  const points = candles.map((c) => ({
+    label: c.timestamp,
+    value: c.close,
+  }))
 
   return (
     <tr
@@ -116,6 +125,9 @@ function MarketTrendRow({ symbol, isPinned, onClick }: MarketTrendRowProps) {
           Unavailable
         </Badge>
       </td>
+      <td className="py-3 px-3">
+        <Sparkline points={points} />
+      </td>
       <td className="py-3 px-4 text-muted-foreground max-w-[200px] truncate hidden md:table-cell" title="News is unavailable.">
         <span className="flex items-center gap-1">
           <Newspaper className="h-3.5 w-3.5 text-muted-foreground/50 shrink-0" />
@@ -123,5 +135,40 @@ function MarketTrendRow({ symbol, isPinned, onClick }: MarketTrendRowProps) {
         </span>
       </td>
     </tr>
+  )
+}
+
+function Sparkline({ points }: { points: { label: string; value: number }[] }) {
+  if (!points || points.length < 2) {
+    return <span className="text-muted-foreground text-[10px]">-</span>
+  }
+  const values = points.map((p) => p.value)
+  const min = Math.min(...values)
+  const max = Math.max(...values)
+  const range = max - min || 1
+
+  const width = 80
+  const height = 24
+
+  const svgPoints = points
+    .map((p, idx) => {
+      const x = (idx / (points.length - 1)) * width
+      const y = height - ((p.value - min) / range) * (height - 4) - 2
+      return `${x},${y}`
+    })
+    .join(" ")
+
+  const isPositive = (points.at(-1)?.value ?? 0) >= (points.at(0)?.value ?? 0)
+  const strokeColor = isPositive ? "stroke-emerald-500" : "stroke-rose-500"
+
+  return (
+    <svg className="h-6 w-20 overflow-visible" viewBox={`0 0 ${width} ${height}`}>
+      <polyline
+        fill="none"
+        strokeWidth="1.5"
+        className={strokeColor}
+        points={svgPoints}
+      />
+    </svg>
   )
 }

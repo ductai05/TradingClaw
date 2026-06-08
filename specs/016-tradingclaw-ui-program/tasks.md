@@ -6,7 +6,7 @@
 
 **Tests**: Required for every implementation phase. Frontend phases require Vitest/Testing Library plus lint, test, build, and browser QA. Backend phases require pytest unit tests, route/OpenAPI tests, docs, demos, and secret hygiene checks.
 
-**Implementation Gate**: Execute only the currently user-approved subset. Phase F4 ML result persistence migration implementation is approved for `src/db/006_ml_result_persistence.sql`, migration/static DB tests, schema documentation, audit updates, task updates, and validation only. Backend route implementation, gateway persistence writes, provider backend, Supabase Auth changes, frontend ML history UI, report mock removal, raw FinBERT text storage, and live trading work remain out of scope.
+**Implementation Gate**: Execute only the currently user-approved subset. Phase F5 backend ML persistence repositories and history routes are approved for backend read repositories, services, DTOs, authenticated history routes, pagination/filtering, owner/public-market scoping, tests, docs, demos, task updates, and validation only. Gateway persistence writes, frontend ML history UI, report mock removal, provider backend, Supabase Auth changes, raw FinBERT text storage, news ingestion, and live trading work remain out of scope.
 
 ## Phase 1: Setup and Planning Baseline
 
@@ -228,6 +228,8 @@
 
 **Phase F4 approved subset**: T155 through T160 are approved for ML result persistence schema migration and migration tests only. No backend repositories, backend history routes, gateway persistence writes, frontend UI, report mock removal, provider backend, Supabase Auth, raw FinBERT text storage, or live-trading work is approved.
 
+**Phase F5 approved subset**: T161 through T167 are approved for backend ML persistence read repositories and authenticated history routes only. They do not approve gateway persistence writes, frontend ML history UI, report mock removal, provider backend, Supabase Auth changes, raw FinBERT text storage, news ingestion, or live trading.
+
 ### Tests for User Story 6
 
 - [X] T080 [P] [US6] Add backend ML client tests in `src/apps/tests/test_ml_client.py`
@@ -265,6 +267,13 @@
 - [X] T158 [US6] Update Phase F3 design, database persistence audit, API gap audit, backend endpoint table notes, and data-contract docs for Phase F4 schema-only readiness
 - [X] T159 [US6] Run DB migration tests, secret hygiene tests, ruff, diff check, and static safety scans for Phase F4
 - [X] T160 [US6] Confirm no backend route, frontend UI, report mock fixture, gateway persistence write, Auth, provider, raw FinBERT text storage, or live-trading file changes were made in Phase F4
+- [X] T161 [US6] Add ML history schemas for model runs, Kronos forecasts, FinBERT sentiment, Isolation Forest anomalies, pagination, stale state, and unavailable state in `src/apps/schemas/ml.py`
+- [X] T162 [US6] Add read-only ML history repository and service with public-market and owner-private scoping in `src/apps/repositories/ml_history_repository.py` and `src/apps/services/ml_history_service.py`
+- [X] T163 [US6] Add authenticated ML history routes in `src/apps/api/routes/ml.py`
+- [X] T164 [US6] Add ML history repository, service, route, OpenAPI, no-secret, owner-scope, pagination, stale, empty, unavailable, and invalid-filter tests under `src/apps/tests`
+- [X] T165 [US6] Update backend endpoint docs, data contracts, demo guide, API gap audit, database persistence audit, and Phase F3 design note for Phase F5 read-route readiness
+- [X] T166 [US6] Run backend ruff, focused ML history tests, ML route tests, secret hygiene tests, feasible backend tests, diff check, and static safety scans for Phase F5
+- [X] T167 [US6] Confirm no frontend UI, report mock fixture, gateway persistence write, provider backend, Supabase Auth, raw FinBERT text storage, news ingestion, or live-trading file changes were made in Phase F5
 
 **Checkpoint**: Phase F can ship only after backend ML secret handling and frontend unavailable states pass.
 
@@ -361,8 +370,8 @@
 | FR-016 controlled market stream status | T059, T066, T068, T130 |
 | FR-017 credential validation states | T007, T012, T058, T065, T120-T123 |
 | FR-018 dashboard real/unavailable data | T069-T079, T133-T144 |
-| FR-019 ML integration via backend | T005, T080-T090, T092-T095, T145-T160 |
-| FR-020 careful mock-data removal | T011, T074, T091, T107, T145-T160 |
+| FR-019 ML integration via backend | T005, T080-T090, T092-T095, T145-T167 |
+| FR-020 careful mock-data removal | T011, T074, T091, T107, T145-T167 |
 | FR-021 API and DB audits before broad integration | T007-T012, T096-T101, T111-T132 |
 | FR-022 frontend root and shared API client | T009, T040, T062, T067, T089, T107 |
 | FR-023 backend root and database root | T080-T088, T092-T094, T105, T108, T120-T131, T133-T144 |
@@ -391,10 +400,10 @@
 
 ## Current Approved Slice
 
-Phase F4 ML result persistence migration implementation is the current approved implementation slice:
+Phase F5 backend ML persistence repositories and history routes are the current approved implementation slice:
 
-1. Complete T155, T156, T157, T158, T159, and T160.
-2. Add `src/db/006_ml_result_persistence.sql` with ML persistence tables, indexes, constraints, RLS policies, and retention metadata.
+1. Complete T161, T162, T163, T164, T165, T166, and T167.
+2. Add backend read repositories, services, DTOs, and authenticated ML history routes over the Phase F4 tables.
 3. Leave T091 incomplete.
-4. Run DB migration tests, secret hygiene tests, ruff, diff check, and static safety scans.
-5. Stop for review before backend repositories, backend history routes, gateway persistence writes, provider backend, Supabase Auth changes, frontend ML history UI, report mock removal, raw FinBERT text storage, or live trading.
+4. Run backend ruff, focused ML history tests, ML route tests, secret hygiene tests, feasible backend tests, diff check, and static safety scans.
+5. Stop for review before gateway persistence writes, provider backend, Supabase Auth changes, frontend ML history UI, report mock removal, raw FinBERT text storage, news ingestion, or live trading.

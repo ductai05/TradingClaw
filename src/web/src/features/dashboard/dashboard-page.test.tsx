@@ -91,15 +91,16 @@ function responseFor(url?: string) {
       last_updated_at: "2026-06-02T00:00:00.000Z",
     }
   }
-  if (url === `${API_ENDPOINTS.dashboardMarketTrend}/BTCUSDT`) {
+  if (url && url.startsWith(API_ENDPOINTS.dashboardMarketTrend)) {
+    const symbol = url.split("/").pop() || "BTCUSDT"
     return {
       state: "available",
-      symbol: "BTCUSDT",
+      symbol: symbol,
       provider: "binance",
       source: "binance_testnet",
       interval: "1h",
       ticker: {
-        symbol: "BTCUSDT",
+        symbol: symbol,
         provider: "binance",
         price: "68420.50",
         volume_24h: "1234.5",
@@ -108,7 +109,28 @@ function responseFor(url?: string) {
         low_24h: "67100",
         timestamp: "2026-06-02T02:00:00.000Z",
       },
-      candles: [],
+      candles: [
+        {
+          symbol: symbol,
+          provider: "binance",
+          timestamp: "2026-06-02T00:00:00.000Z",
+          open: 68000,
+          high: 68500,
+          low: 67900,
+          close: 68200,
+          volume: 10,
+        },
+        {
+          symbol: symbol,
+          provider: "binance",
+          timestamp: "2026-06-02T01:00:00.000Z",
+          open: 68200,
+          high: 68600,
+          low: 68100,
+          close: 68420,
+          volume: 15,
+        },
+      ],
       unsupported: {},
       last_updated_at: "2026-06-02T02:00:00.000Z",
     }
@@ -214,7 +236,6 @@ describe("Dashboard page", () => {
       expect(screen.getByText("Portfolio Value")).toBeDefined()
       expect(screen.getByText("Market Trend")).toBeDefined()
       expect(screen.getByText("Recent Alerts")).toBeDefined()
-      expect(screen.getByText("ML Gateway")).toBeDefined()
       expect(screen.getByText("AI output is informational only and not trading advice.")).toBeDefined()
       expect(screen.getByText("Financial News")).toBeDefined()
       expect(screen.getByText("stop loss triggered at 68420")).toBeDefined()

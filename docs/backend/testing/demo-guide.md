@@ -524,16 +524,63 @@ curl -s -X POST http://localhost:8000/api/v1/ml/isolation-forest/anomaly \
 Expected: returns sanitized anomaly flag, anomaly score, threshold, and
 severity when available, or an explicit unavailable state.
 
+## Demo 12 - Phase F5 ML History Read Routes
+
+Phase F5 ML history endpoints are authenticated main-backend read contracts
+over the Phase F4 persistence tables. They do not write gateway responses,
+implement frontend history UI, remove report mocks, store raw FinBERT text, or
+enable live trading.
+
+Prerequisites:
+
+```bash
+export JWT="<access_token>"
+```
+
+Model run history:
+
+```bash
+curl -s "http://localhost:8000/api/v1/ml/history/runs?limit=10" \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+```
+
+Kronos forecast history:
+
+```bash
+curl -s "http://localhost:8000/api/v1/ml/kronos/forecasts?symbol=BTCUSDT&timeframe=1h" \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+```
+
+FinBERT sentiment history:
+
+```bash
+curl -s "http://localhost:8000/api/v1/ml/finbert/sentiment?symbol=BTCUSDT" \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+```
+
+Isolation Forest anomaly history:
+
+```bash
+curl -s "http://localhost:8000/api/v1/ml/isolation-forest/anomalies?symbol=BTCUSDT&timeframe=1h" \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+```
+
+Expected: responses return `available`, `empty`, or `unavailable` history
+states. Public-market rows and current-user private rows are visible. Another
+user's private ML history is not returned. Forecast rows include
+`advisory="not_trading_advice"`, and FinBERT sentiment rows return hashes and
+sanitized source metadata instead of raw text.
+
 ## Future Demos
 
-### Demo 12 - Signal Generation Demo - Future
+### Demo 13 - Signal Generation Demo - Future
 
-### Demo 13 - Smart Order Persistence Demo - Future
+### Demo 14 - Smart Order Persistence Demo - Future
 
-### Demo 14 - Live Order Execution Demo - Future
+### Demo 15 - Live Order Execution Demo - Future
 
 > Verify `LIVE_TRADING_ENABLED=false` before any future live-order demo.
 
-### Demo 15 - LLM Fallback Demo - Future
+### Demo 16 - LLM Fallback Demo - Future
 
-### Demo 16 - Cost Governance Demo - Future
+### Demo 17 - Cost Governance Demo - Future

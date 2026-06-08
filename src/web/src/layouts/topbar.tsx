@@ -58,12 +58,12 @@ export function Topbar() {
       const now = new Date()
       const days = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"]
       const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
-      
+
       const dayName = days[now.getUTCDay()]
       const monthName = months[now.getUTCMonth()]
       const date = String(now.getUTCDate()).padStart(2, "0")
       const year = now.getUTCFullYear()
-      
+
       let hours = now.getUTCHours()
       const minutes = String(now.getUTCMinutes()).padStart(2, "0")
       const seconds = String(now.getUTCSeconds()).padStart(2, "0")
@@ -71,9 +71,9 @@ export function Topbar() {
       hours = hours % 12
       hours = hours ? hours : 12
       const hoursStr = String(hours).padStart(2, "0")
-      
-      const timezoneString = "GMT"
-      
+
+      const timezoneString = "UTC+0"
+
       setLocalTime(`${dayName}, ${monthName} ${date}, ${year}, ${hoursStr}:${minutes}:${seconds} ${ampm} ${timezoneString}`)
     }
     updateTime()
@@ -96,7 +96,7 @@ export function Topbar() {
 
       {/* Center Clock */}
       <div className="hidden flex-1 items-center justify-center md:flex">
-        <div 
+        <div
           className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg border border-cyan-500/20 bg-cyan-950/20 shadow-sm shadow-cyan-950/30 backdrop-blur-sm transition-all duration-300 hover:border-cyan-500/40 hover:bg-cyan-950/30 group"
           role="timer"
           aria-live="polite"

@@ -70,7 +70,48 @@ function formatChange(value: number | null | undefined) {
 
 export function AssetLogo({ symbol, className }: { symbol: string; className?: string }) {
   const asset = symbol.replace("USDT", "").toUpperCase()
-  
+  const [imgState, setImgState] = useState<"png-uc" | "svg-uc" | "png-lc" | "svg-lc" | "fallback">("png-uc")
+
+  useEffect(() => {
+    setImgState("png-uc")
+  }, [asset])
+
+  const handleError = () => {
+    setImgState((prev) => {
+      if (prev === "png-uc") return "svg-uc"
+      if (prev === "svg-uc") return "png-lc"
+      if (prev === "png-lc") return "svg-lc"
+      return "fallback"
+    })
+  }
+
+  if (imgState !== "fallback") {
+    let src = ""
+    switch (imgState) {
+      case "png-uc":
+        src = `/icons/${asset}.png`
+        break
+      case "svg-uc":
+        src = `/icons/${asset}.svg`
+        break
+      case "png-lc":
+        src = `/icons/${asset.toLowerCase()}.png`
+        break
+      case "svg-lc":
+        src = `/icons/${asset.toLowerCase()}.svg`
+        break
+    }
+
+    return (
+      <img
+        src={src}
+        alt={asset}
+        className={cn("h-8 w-8 shrink-0 rounded-full object-cover", className)}
+        onError={handleError}
+      />
+    )
+  }
+
   if (asset === "BTC") {
     return (
       <svg className={cn("h-8 w-8 shrink-0 rounded-full", className)} viewBox="0 0 32 32">

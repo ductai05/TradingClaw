@@ -57,7 +57,7 @@ function Sparkline({ points, baseCurrency }: { points: { label: string; value: n
   const strokeColor = isPositive ? "stroke-emerald-500" : "stroke-rose-500"
 
   return (
-    <svg className="h-8 w-28 overflow-visible" viewBox={`0 0 ${width} ${height}`}>
+    <svg className="h-8 w-full max-w-[100px] md:max-w-[120px] overflow-visible" viewBox={`0 0 ${width} ${height}`}>
       <polyline
         fill="none"
         strokeWidth="1.5"
@@ -153,17 +153,17 @@ export function PortfolioSummaryBar({
     )
   }
 
-  // Calculate totals and overall percentage change
-  const availableItems = items.filter(
-    (item) => item.state === "available" && item.totalValue !== null
+  // Calculate totals and overall percentage change using any item that has a total value
+  const itemsWithValues = items.filter(
+    (item) => item.totalValue !== null
   )
-  const totalValue = availableItems.reduce((sum, item) => sum + (item.totalValue ?? 0), 0)
+  const totalValue = itemsWithValues.reduce((sum, item) => sum + (item.totalValue ?? 0), 0)
 
   let overallChangePercent: number | null = null
-  if (availableItems.length > 0) {
+  if (itemsWithValues.length > 0) {
     let prevTotalValue = 0
     let hasValidPrev = false
-    for (const item of availableItems) {
+    for (const item of itemsWithValues) {
       const val = item.totalValue ?? 0
       const pct = item.changePercent ?? 0
       const prev = pct === -100 ? 0 : val / (1 + pct / 100)
@@ -177,9 +177,23 @@ export function PortfolioSummaryBar({
     }
   }
 
+  // Pad the items list so that we always display at least 3 rows
+  const paddedItems = [...items]
+  while (paddedItems.length < 3) {
+    paddedItems.push({
+      exchange: "-",
+      state: "unavailable",
+      baseCurrency: "",
+      totalValue: null,
+      absoluteChange: null,
+      changePercent: null,
+      trend: [],
+    })
+  }
+
   return (
-    <Card className="glass-surface-strong shadow-md overflow-hidden border-glass-border">
-      <CardHeader className="pb-3 border-b border-glass-border/30">
+    <Card className="glass-surface-strong shadow-md overflow-hidden border-glass-border py-0 gap-0">
+      <CardHeader className="pt-4 pb-3 border-b border-glass-border/30">
         <CardTitle className="flex items-center justify-between text-sm font-semibold text-slate-300 uppercase tracking-wider">
           <span className="flex items-center gap-2">
             <Wallet className="h-4 w-4 text-primary" />
@@ -190,10 +204,10 @@ export function PortfolioSummaryBar({
           </span>
         </CardTitle>
       </CardHeader>
-      <CardContent className="p-4 md:p-6 flex flex-col md:flex-row gap-6 items-stretch">
+      <CardContent className="p-0 grid grid-cols-1 lg:grid-cols-[calc(25%_+_0.25rem)_1fr] items-stretch">
         {/* Left Side: Overall Total & Trend */}
-        <div className="w-full md:w-[220px] lg:w-[260px] shrink-0 flex flex-col justify-center border-b md:border-b-0 md:border-r border-glass-border/40 pb-4 md:pb-0 pr-0 md:pr-6">
-          <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Total Value</span>
+        <div className="border-b lg:border-b-0 lg:border-r border-glass-border/40 p-6 flex flex-col justify-center">
+          <span className="text-xs uppercase font-bold tracking-wider text-muted-foreground">Total Value</span>
           
           <TooltipProvider>
             <Tooltip>
@@ -233,49 +247,58 @@ export function PortfolioSummaryBar({
           )}
         </div>
 
-        {/* Right Side: Scrollable Table List */}
-        <div className="flex-1 min-w-0 overflow-y-auto max-h-[160px] pr-1 custom-scrollbar-visible-hover">
+        {/* Right Side: Scrollable Table List, fixed height to show exactly 3 rows of 48px each + 32px header = 176px */}
+        <div className="min-w-0 overflow-y-auto h-[176px] custom-scrollbar-visible-hover">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-glass-border/30 text-muted-foreground/85 font-semibold uppercase tracking-wider sticky top-0 bg-background/90 backdrop-blur z-10">
-                <th className="py-2 px-3 font-semibold text-[10px]">Credential</th>
-                <th className="py-2 px-3 font-semibold text-[10px] text-center">State</th>
-                <th className="py-2 px-3 font-semibold text-[10px]">Balance / Trend</th>
-                <th className="py-2 px-3 font-semibold text-[10px]">24h Change</th>
-                <th className="py-2 px-3 font-semibold text-[10px]">Chart</th>
+              <tr className="border-b border-glass-border text-muted-foreground font-medium uppercase tracking-wider bg-card sticky top-0 z-10">
+                <th className="py-2.5 px-3 w-[25%]">Credential</th>
+                <th className="py-2.5 px-3 text-center w-[12%]">State</th>
+                <th className="py-2.5 px-3 w-[18%]">Balance</th>
+                <th className="py-2.5 px-3 w-[20%]">24h Change</th>
+                <th className="py-2.5 px-3 w-[25%]">Chart</th>
               </tr>
             </thead>
             <tbody>
-              {items.map((item) => {
+              {paddedItems.map((item, index) => {
+                const isDummy = !item.exchange || item.exchange === "-"
                 const isPositive = (item.changePercent ?? 0) >= 0
                 const state = item.state
                 const absoluteChange = item.absoluteChange ?? null
 
                 return (
                   <tr
-                    key={item.exchange}
-                    className="border-b border-glass-border/15 hover:bg-muted/30 transition-colors"
+                    key={isDummy ? `dummy-${index}` : item.exchange}
+                    className="border-b border-glass-border/15 hover:bg-muted/30 transition-colors h-[48px]"
                   >
-                    <td className="py-2.5 px-3">
-                      <span className="font-bold text-foreground block">{item.exchange}</span>
-                      <span className="text-[10px] text-muted-foreground">
-                        {item.baseCurrency || "USD"}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-3 text-center">
-                      <Badge
-                        variant={state === "available" ? "outline" : "secondary"}
-                        className="capitalize text-[10px]"
-                      >
-                        {state}
-                      </Badge>
-                    </td>
-                    <td className="py-2.5 px-3">
-                      {state === "unavailable" ? (
+                    <td className="py-2 px-3">
+                      {isDummy ? (
                         <span className="text-muted-foreground">-</span>
                       ) : (
+                        <span className="font-bold text-foreground block">{item.exchange}</span>
+                      )}
+                    </td>
+                    <td className="py-2 px-3 text-center">
+                      {isDummy ? (
+                        <span className="text-muted-foreground">-</span>
+                      ) : (
+                        <Badge
+                          variant={state === "available" ? "outline" : "secondary"}
+                          className="capitalize text-[10px]"
+                        >
+                          {state}
+                        </Badge>
+                      )}
+                    </td>
+                    <td className="py-2 px-3">
+                      {isDummy ? (
+                        <span className="text-muted-foreground">-</span>
+                      ) : item.totalValue !== null ? (
                         <>
-                          <span className="font-semibold tabular-nums text-foreground block">
+                          <span className={cn(
+                            "font-semibold tabular-nums block",
+                            state === "unavailable" ? "text-muted-foreground/70" : "text-foreground"
+                          )}>
                             {formatCurrency(item.totalValue, item.baseCurrency)}
                           </span>
                           {item.changePercent !== null ? (
@@ -290,14 +313,16 @@ export function PortfolioSummaryBar({
                             </span>
                           ) : (
                             <span className="text-[10px] text-muted-foreground block">
-                              Change unavailable
+                              -
                             </span>
                           )}
                         </>
+                      ) : (
+                        <span className="text-muted-foreground">-</span>
                       )}
                     </td>
-                    <td className="py-2.5 px-3">
-                      {state === "unavailable" ? (
+                    <td className="py-2 px-3">
+                      {isDummy ? (
                         <span className="text-muted-foreground">-</span>
                       ) : absoluteChange !== null ? (
                         <span
@@ -313,11 +338,13 @@ export function PortfolioSummaryBar({
                         <span className="text-muted-foreground">-</span>
                       )}
                     </td>
-                    <td className="py-2.5 px-3">
-                      {state === "unavailable" || !item.trend || item.trend.length < 2 ? (
-                        <span className="text-muted-foreground text-[10px] italic">Unavailable</span>
-                      ) : (
+                    <td className="py-2 px-3">
+                      {isDummy ? (
+                        <span className="text-muted-foreground">-</span>
+                      ) : item.trend && item.trend.length >= 2 ? (
                         <Sparkline points={item.trend} baseCurrency={item.baseCurrency} />
+                      ) : (
+                        <span className="text-muted-foreground">-</span>
                       )}
                     </td>
                   </tr>

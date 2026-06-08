@@ -438,3 +438,47 @@ Future-only routes remain unchanged:
 - `GET /api/v1/ml/isolation-forest/anomalies`
 
 These endpoints are not active in Phase F4.
+
+## Phase F5 ML History Read Route Update
+
+Date: 2026-06-08
+
+Phase F5 implements authenticated backend read contracts for the Phase F4 ML
+persistence tables. The active routes are:
+
+- `GET /api/v1/ml/history/runs`
+- `GET /api/v1/ml/kronos/forecasts`
+- `GET /api/v1/ml/finbert/sentiment`
+- `GET /api/v1/ml/isolation-forest/anomalies`
+
+Frontend readiness decisions:
+
+- The frontend can now plan a Phase F6 ML history integration against typed
+  main-backend routes instead of direct Supabase reads or external ML service
+  calls.
+- History responses distinguish `available`, `empty`, and `unavailable`, and
+  include stale metadata for expired rows when `include_expired=true`.
+- History routes enforce public-market versus user-private scope from the
+  Supabase JWT and do not expose `user_id` in responses.
+- FinBERT history exposes hashes, source references, sanitized title/snippet
+  metadata, labels, scores, and probabilities only. It does not return raw
+  text.
+
+Remaining blockers:
+
+- Phase F5 keeps Phase F0 gateway calls transient by default. No gateway route
+  writes ML result history yet.
+- Report mock removal remains blocked until frontend history surfaces consume
+  these routes, browser QA proves real/empty/unavailable/stale/error states,
+  and a later approval explicitly permits removing report mock fixtures.
+- FinBERT report sentiment still requires an approved sanitized source or news
+  ingestion path before Reports can replace its unavailable state with real
+  persisted sentiment.
+- No frontend code, provider backend, Supabase Auth change, broad mock removal,
+  or live trading behavior is included in Phase F5.
+
+Recommended exact next phase: Phase F6 only, frontend ML history integration
+using the Phase F5 history routes through the shared frontend API client. Do
+not implement gateway persistence writes, report mock removal, provider
+backend, Supabase Auth changes, raw FinBERT source storage, or live trading in
+Phase F6.

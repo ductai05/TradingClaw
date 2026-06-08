@@ -552,3 +552,46 @@ Remaining blockers before durable ML product features:
    approved later.
 6. Report mock removal remains blocked until real persisted data, empty,
    unavailable, stale, error, and explicit mock-mode states are verified.
+
+## Phase F5 ML History Repository and Route Update
+
+Date: 2026-06-08
+
+Phase F5 adds backend read repositories, service mapping, DTOs, and
+authenticated history routes over the Phase F4 ML persistence tables. It does
+not add new migrations, gateway persistence writes, frontend ML history UI,
+report mock removal, provider backend changes, Supabase Auth changes, raw
+FinBERT text storage, or live trading behavior.
+
+Implemented backend read surface:
+
+- `MLHistoryRepository` reads `ml_model_runs`, `ml_forecasts`,
+  `ml_sentiment_results`, and `ml_anomaly_events`.
+- `MLHistoryService` maps rows to frontend-safe DTOs and strips suspicious
+  metadata keys such as headers, tokens, raw text, prompts, completions, and
+  upstream payloads.
+- The ML router exposes `GET /api/v1/ml/history/runs`,
+  `GET /api/v1/ml/kronos/forecasts`, `GET /api/v1/ml/finbert/sentiment`, and
+  `GET /api/v1/ml/isolation-forest/anomalies`.
+
+Persistence readiness status:
+
+- Schema: implemented in Phase F4.
+- Read routes: implemented in Phase F5.
+- Write repositories and gateway persistence: still not implemented.
+- Retention cleanup job: still not implemented. Expired rows are hidden by
+  default at read time and can be included with stale metadata using
+  `include_expired=true`.
+- Frontend history consumption: still not implemented.
+- Report mock removal: still blocked.
+
+Security and RLS alignment:
+
+- The database RLS policies remain the first direct Data API guard.
+- Backend history routes use the verified JWT user id and do not accept client
+  supplied `user_id` filters.
+- Public-market rows are returned only when `visibility="public_market"` and
+  `user_id` is null.
+- User-private rows are returned only when `visibility="user_private"` and
+  `user_id` matches the current authenticated user.
+- Responses omit `user_id` and raw FinBERT text.

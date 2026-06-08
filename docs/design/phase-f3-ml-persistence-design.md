@@ -646,3 +646,32 @@ Scope for F5 should be limited to:
 - Do not add frontend ML history UI.
 - Do not remove report mocks.
 - Do not enable live trading.
+
+## Phase F5 Implementation Note
+
+Date: 2026-06-08
+
+Phase F5 implements the read portion of this design:
+
+- `MLHistoryRepository` reads `ml_model_runs`, `ml_forecasts`,
+  `ml_sentiment_results`, and `ml_anomaly_events`.
+- `MLHistoryService` maps persisted rows to frontend-safe DTOs and strips
+  suspicious metadata keys before serialization.
+- `GET /api/v1/ml/history/runs`, `GET /api/v1/ml/kronos/forecasts`,
+  `GET /api/v1/ml/finbert/sentiment`, and
+  `GET /api/v1/ml/isolation-forest/anomalies` are active authenticated
+  history routes.
+
+Still not implemented in Phase F5:
+
+- Gateway persistence writes.
+- Frontend ML history UI.
+- Report mock removal.
+- News ingestion or sanitized FinBERT source ingestion.
+- Raw FinBERT text storage.
+- Provider backend, Supabase Auth, or live-trading changes.
+
+Recommended next phase: Phase F6 only, frontend ML history integration using
+the Phase F5 history routes through the shared frontend API client. Do not
+remove report mocks or add gateway persistence writes in F6 unless a later
+approval explicitly changes that scope.

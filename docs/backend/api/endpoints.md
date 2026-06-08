@@ -62,6 +62,10 @@ Phase 3A `/bots`, `/monitor/status`, `/monitor/alerts`, and `/tutor/explain` end
 | `POST /api/v1/ml/kronos/forecast` | Supabase JWT | Run a backend-mediated Kronos forecast with validated candle input. | Phase F0 |
 | `POST /api/v1/ml/finbert/sentiment` | Supabase JWT | Run backend-mediated FinBERT sentiment scoring without echoing raw text. | Phase F0 |
 | `POST /api/v1/ml/isolation-forest/anomaly` | Supabase JWT | Run backend-mediated Isolation Forest anomaly detection with validated features. | Phase F0 |
+| `GET /api/v1/ml/history/runs` | Supabase JWT | List persisted ML model run metadata visible to the current user. | Phase F5 |
+| `GET /api/v1/ml/kronos/forecasts` | Supabase JWT | List persisted Kronos forecast records with stale metadata and no advice. | Phase F5 |
+| `GET /api/v1/ml/finbert/sentiment` | Supabase JWT | List persisted FinBERT sentiment records without raw text. | Phase F5 |
+| `GET /api/v1/ml/isolation-forest/anomalies` | Supabase JWT | List persisted Isolation Forest anomaly records. | Phase F5 |
 | `POST /api/v1/agent-results` | `X-Agent-Api-Key` | Legacy/planned agent result ingestion; not used by Phase 3A Monitor/Tutor. | ✅ Phase 1 |
 | `GET /api/v1/agent-results/me` | Supabase JWT | Frontend retrieval of user-specific AI results. | ✅ Phase 1 |
 | `POST /api/v1/agent-outputs/{insight\|monitor\|tutor\|backtest\|riskguard}` | Supabase JWT | Create typed agent output for the current user. | 🔜 Phase 2 |
@@ -151,6 +155,43 @@ Safety rules:
 - Kronos forecasts are not trading advice and do not enable order execution.
 - Phase F0 does not change sandbox orders, bot execution, exchange credentials, Supabase Auth, provider configuration, frontend mocks, or live trading.
 
+## Phase F5 ML History Read Contracts
+
+Status: implemented as authenticated read routes over the Phase F4 ML
+persistence tables. Phase F5 does not add gateway persistence writes, frontend
+ML history UI, report mock removal, provider backend changes, Supabase Auth
+changes, raw FinBERT text storage, or live trading.
+
+| Endpoint | Auth | Data source | Contract behavior |
+| --- | --- | --- | --- |
+| `GET /api/v1/ml/history/runs` | Supabase JWT | `ml_model_runs` through `MLHistoryRepository` | Supports `limit`, `cursor`, `model_family`, `status`, `visibility`, and `include_expired`. Returns `public_market` rows and the current user's `user_private` rows only. |
+| `GET /api/v1/ml/kronos/forecasts` | Supabase JWT | `ml_forecasts` | Supports `symbol`, `timeframe`, `visibility`, `limit`, `cursor`, and `include_expired`. Returns forecast payloads, stale metadata, and `advisory="not_trading_advice"`. |
+| `GET /api/v1/ml/finbert/sentiment` | Supabase JWT | `ml_sentiment_results` | Supports `symbol`, `source_type`, `visibility`, `limit`, `cursor`, and `include_expired`. Returns source references, hashes, sanitized metadata, labels, scores, and probabilities. It does not return raw text. |
+| `GET /api/v1/ml/isolation-forest/anomalies` | Supabase JWT | `ml_anomaly_events` | Supports `symbol`, `timeframe`, `severity`, `visibility`, `limit`, `cursor`, and `include_expired`. Returns anomaly score, threshold, flag, severity, stale metadata, and source feature-window metadata. |
+
+History route state rules:
+
+- `state="available"` means at least one visible row matched the filters.
+- `state="empty"` means persistence is reachable but no visible row matched.
+- `state="unavailable"` with `unavailable_reason="persistence_unavailable"`
+  means the repository could not read the persistence layer.
+- Expired records are hidden by default. `include_expired=true` returns them
+  with `is_stale=true` when their `expires_at` is in the past.
+
+History route safety rules:
+
+- Routes derive ownership from the Supabase JWT. They never accept `user_id`
+  filters from clients.
+- Public-market rows are returned only when `visibility="public_market"` and
+  `user_id` is null. User-private rows are returned only for the current user.
+- Responses omit `user_id`, raw FinBERT text, raw provider payloads, prompt or
+  completion text, request headers, exchange credentials, ML secrets, Supabase
+  tokens, and service-role secrets.
+- The service recursively drops suspicious metadata keys before returning
+  summaries or metadata to frontend clients.
+- Phase F5 keeps the Phase F0 gateway transient by default. Gateway calls still
+  do not write these tables.
+
 ## Database Tables
 
 > For complete table documentation with design rationale, see [`architecture/database-design.md`](../architecture/database-design.md).
@@ -193,7 +234,8 @@ LLM token/cost tracking is future/planned context for later phases. Phase 3A doe
 
 ### `ml_model_runs`
 
-Phase F4 adds sanitized ML execution metadata for future durable history. Rows
+Phase F4 adds sanitized ML execution metadata for durable history. Phase F5
+adds authenticated read routes over these rows. Rows
 separate public-market records from user-private records through `visibility`
 and `user_id` constraints. Browser roles may read only allowed rows through RLS
 and may not write records directly.
@@ -202,21 +244,23 @@ and may not write records directly.
 
 Phase F4 adds Kronos forecast records linked to `ml_model_runs`. Forecast rows
 store symbol, timeframe, horizon, forecast payloads, source candle metadata,
-stale and retention timestamps, and `advisory="not_trading_advice"`. No route
-uses this table until a later backend history phase.
+stale and retention timestamps, and `advisory="not_trading_advice"`. Phase F5
+exposes read-only history through `/api/v1/ml/kronos/forecasts`.
 
 ### `ml_sentiment_results`
 
 Phase F4 adds FinBERT sentiment records linked to `ml_model_runs`. Rows store
 source references, hashes, optional sanitized title/snippet metadata, label,
 score, confidence, probabilities, and retention metadata. The schema does not
-store raw FinBERT text by default.
+store raw FinBERT text by default. Phase F5 exposes read-only history through
+`/api/v1/ml/finbert/sentiment`.
 
 ### `ml_anomaly_events`
 
 Phase F4 adds Isolation Forest anomaly records linked to `ml_model_runs`. Rows
 store symbol, timeframe, anomaly score, threshold, anomaly flag, severity,
-source feature window metadata, and retention timestamps.
+source feature window metadata, and retention timestamps. Phase F5 exposes
+read-only history through `/api/v1/ml/isolation-forest/anomalies`.
 
 ## Environment Variables
 

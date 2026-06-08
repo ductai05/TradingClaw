@@ -420,3 +420,34 @@ Updated Phase F blocker status:
 Recommended exact next phase: Phase F1 frontend ML integration against the
 Phase F0 backend routes only. Do not add database schema changes unless a
 separate migration phase is approved.
+
+## Phase F2 ML Gateway Production-Readiness Update
+
+Date: 2026-06-08
+
+Phase F2 validates transient frontend consumption of the Phase F0 ML gateway
+and documents the mock-removal gate. It does not add or approve database
+objects.
+
+Persistence decision:
+
+- ML gateway status, Kronos forecast responses, FinBERT sentiment responses,
+  and Isolation Forest anomaly responses remain transient API results.
+- No `ml_model_runs`, forecast records, sentiment records, anomaly records,
+  alert links, retention policy, or RLS policy is added in Phase F2.
+- Reports may use real-time backend-mediated Kronos and Isolation Forest
+  responses, but it must not represent them as durable historical ML records.
+- FinBERT report sentiment remains unavailable until a sanitized backend text
+  or news source and persistence policy are approved.
+
+Remaining blockers before durable ML product features:
+
+1. Model run table and retention policy.
+2. Forecast record schema with horizon, source candle window, expiry, model
+   version, and ownership or public-market RLS decision.
+3. FinBERT source policy for news/text ingestion, raw text handling, and
+   sentiment persistence.
+4. Isolation Forest anomaly event schema, severity policy, alert linkage, and
+   ownership or public-market RLS decision.
+5. Security tests proving ML keys, provider keys, raw upstream payloads, and raw
+   text do not appear in browser-visible storage or responses.

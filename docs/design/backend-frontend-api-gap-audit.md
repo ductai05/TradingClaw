@@ -341,3 +341,36 @@ Recommended exact next phase: Phase F1 frontend ML integration using the
 Phase F0 main-backend routes only. Do not implement database ML persistence,
 provider backend, Supabase Auth changes, direct frontend ML service calls,
 broad mock removal, or live trading in Phase F1.
+
+## Phase F2 ML Gateway Production-Readiness Update
+
+Date: 2026-06-08
+
+Phase F2 is a validation and planning close-out for the Phase F0 and Phase F1
+ML work. It does not approve new backend routes, database migrations, provider
+backend, Supabase Auth changes, ML result persistence, broad mock removal, or
+live trading.
+
+Readiness decisions:
+
+- Frontend ML calls remain restricted to the main backend `/api/v1/ml/*`
+  routes through the shared API client.
+- Dashboard can show only the backend-mediated ML gateway status.
+- Market Signal tab can show Kronos and Isolation Forest responses only when
+  the backend returns typed success states.
+- Reports can show backend-mediated Kronos and Isolation Forest results in real
+  mode. It must show explicit unavailable/error states otherwise.
+- Reports FinBERT sentiment remains unavailable in real mode because no
+  backend-approved sanitized text or news source exists for that surface.
+- Report mock fixtures remain allowed only for explicit mock mode. They must
+  not be used as silent fallback in normal runtime.
+
+Controlled mock-removal gate:
+
+- `T091` remains incomplete. Removing `reports-mock-data.ts` or broad report
+  mock paths requires a later explicit approval after real-mode success,
+  unavailable, and error states pass browser QA.
+- FinBERT mock removal requires an approved backend news/text source. A route
+  alone is not enough because Reports must not invent raw text or news input.
+- Persistent ML history requires a separate migration and RLS phase before
+  historical report data can be treated as durable model output.

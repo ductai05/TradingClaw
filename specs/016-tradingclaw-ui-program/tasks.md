@@ -6,7 +6,7 @@
 
 **Tests**: Required for every implementation phase. Frontend phases require Vitest/Testing Library plus lint, test, build, and browser QA. Backend phases require pytest unit tests, route/OpenAPI tests, docs, demos, and secret hygiene checks.
 
-**Implementation Gate**: Execute only the currently user-approved subset. Phase F1 frontend ML integration is approved for frontend ML gateway wrappers, Dashboard ML status, Market Signal tab states, Reports ML mappings, tests, and browser QA only. Backend route implementation, provider backend, Supabase Auth changes, database migrations, ML persistence, broad mock removal, and live trading work remain out of scope.
+**Implementation Gate**: Execute only the currently user-approved subset. Phase F2 ML gateway production-readiness QA and controlled report mock-removal planning is approved for documentation, validation, browser QA, static scans, and explicit mock-removal gating only. Backend route implementation, provider backend, Supabase Auth changes, database migrations, ML persistence, broad mock removal, and live trading work remain out of scope.
 
 ## Phase 1: Setup and Planning Baseline
 
@@ -222,6 +222,8 @@
 
 **Phase F1 approved subset**: T082, T083, T089, T090, and T095 are approved for frontend ML gateway integration and browser QA only. T091 remains constrained to report mock removal only after the real ML data path is verified and broad mock removal is explicitly approved.
 
+**Phase F2 approved subset**: T145 through T149 are approved for ML gateway production-readiness QA and controlled report mock removal planning only. T091 remains blocked until a later approval explicitly allows report mock removal implementation.
+
 ### Tests for User Story 6
 
 - [X] T080 [P] [US6] Add backend ML client tests in `src/apps/tests/test_ml_client.py`
@@ -243,6 +245,11 @@
 - [X] T093 [US6] Update backend endpoint docs in `docs/backend/api/endpoints.md`
 - [X] T094 [US6] Update demo guide in `docs/backend/testing/demo-guide.md`
 - [X] T095 [US6] Run browser QA for `/reports`, `/market`, and `/` at 375px, 768px, 1024px, and 1440px
+- [X] T145 [US6] Create Phase F2 ML gateway production-readiness QA report in `docs/design/phase-f2-ml-gateway-production-readiness.md`
+- [X] T146 [US6] Update API gap audit with Phase F2 frontend ML verification and report mock-removal gates
+- [X] T147 [US6] Update database persistence audit with Phase F2 no-persistence decision and remaining ML blockers
+- [X] T148 [US6] Run frontend lint, tests, build, diff check, and static scans for Phase F2
+- [X] T149 [US6] Run browser QA for Dashboard, Market Signal tab, and Reports ML surfaces at 375px, 768px, 1024px, and 1440px
 
 **Checkpoint**: Phase F can ship only after backend ML secret handling and frontend unavailable states pass.
 
@@ -339,8 +346,8 @@
 | FR-016 controlled market stream status | T059, T066, T068, T130 |
 | FR-017 credential validation states | T007, T012, T058, T065, T120-T123 |
 | FR-018 dashboard real/unavailable data | T069-T079, T133-T144 |
-| FR-019 ML integration via backend | T005, T080-T090, T092-T095 |
-| FR-020 careful mock-data removal | T011, T074, T091, T107 |
+| FR-019 ML integration via backend | T005, T080-T090, T092-T095, T145-T149 |
+| FR-020 careful mock-data removal | T011, T074, T091, T107, T145-T149 |
 | FR-021 API and DB audits before broad integration | T007-T012, T096-T101, T111-T132 |
 | FR-022 frontend root and shared API client | T009, T040, T062, T067, T089, T107 |
 | FR-023 backend root and database root | T080-T088, T092-T094, T105, T108, T120-T131, T133-T144 |
@@ -369,8 +376,10 @@
 
 ## Current Approved Slice
 
-Phase F1 frontend ML integration is the current approved implementation slice:
+Phase F2 ML gateway production-readiness QA and controlled report mock-removal planning is the current approved implementation slice:
 
-1. Complete T082, T083, T089, T090, and T095.
-2. Run frontend lint, tests, build, browser QA, diff check, and static safety scans.
-3. Stop for review before backend changes, provider backend, Supabase Auth changes, database migrations, ML result persistence, broad mock removal, or live trading.
+1. Complete T145, T146, T147, T148, and T149.
+2. Validate the Phase F1 frontend ML path through shared API client routes only.
+3. Document controlled report mock-removal gates while leaving T091 incomplete.
+4. Run frontend lint, tests, build, browser QA, diff check, and static safety scans.
+5. Stop for review before backend changes, provider backend, Supabase Auth changes, database migrations, ML result persistence, broad mock removal, or live trading.

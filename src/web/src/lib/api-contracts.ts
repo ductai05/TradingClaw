@@ -15,6 +15,10 @@ export const API_ENDPOINTS = {
   dashboardAlerts: "/dashboard/alerts",
   dashboardRecentActivity: "/dashboard/recent-activity",
   dashboardStatus: "/dashboard/status",
+  mlStatus: "/ml/status",
+  mlKronosForecast: "/ml/kronos/forecast",
+  mlFinbertSentiment: "/ml/finbert/sentiment",
+  mlIsolationForestAnomaly: "/ml/isolation-forest/anomaly",
 } as const
 
 export type ExchangeConnectionStatus =

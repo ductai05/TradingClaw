@@ -6,7 +6,7 @@
 
 **Tests**: Required for every implementation phase. Frontend phases require Vitest/Testing Library plus lint, test, build, and browser QA. Backend phases require pytest unit tests, route/OpenAPI tests, docs, demos, and secret hygiene checks.
 
-**Implementation Gate**: Execute only the currently user-approved subset. Phase F0 Backend-mediated ML Gateway is approved for backend tasks T080, T081, T084, T085, T086, T087, T088, T092, T093, and T094 only. Frontend ML UI integration, Dashboard ML widgets, Market ML signal UI, Reports redesign, provider backend, Supabase Auth changes, database migrations, broad mock removal, and live trading work remain out of scope.
+**Implementation Gate**: Execute only the currently user-approved subset. Phase F1 frontend ML integration is approved for frontend ML gateway wrappers, Dashboard ML status, Market Signal tab states, Reports ML mappings, tests, and browser QA only. Backend route implementation, provider backend, Supabase Auth changes, database migrations, ML persistence, broad mock removal, and live trading work remain out of scope.
 
 ## Phase 1: Setup and Planning Baseline
 
@@ -220,14 +220,14 @@
 
 **Independent Test**: Validate backend fake ML client, route/OpenAPI contracts, frontend report states, and secret hygiene scans.
 
-**Phase F0 approved subset**: T080, T081, T084, T085, T086, T087, T088, T092, T093, and T094 are approved for backend-mediated ML gateway work only. T082, T083, T089, T090, T091, and T095 remain Phase F1 frontend/report and browser-QA work.
+**Phase F1 approved subset**: T082, T083, T089, T090, and T095 are approved for frontend ML gateway integration and browser QA only. T091 remains constrained to report mock removal only after the real ML data path is verified and broad mock removal is explicitly approved.
 
 ### Tests for User Story 6
 
 - [X] T080 [P] [US6] Add backend ML client tests in `src/apps/tests/test_ml_client.py`
 - [X] T081 [P] [US6] Add backend ML route/OpenAPI tests in `src/apps/tests/test_ml_routes.py`
-- [ ] T082 [P] [US6] Add frontend report ML data tests in `src/web/src/features/reports/api/reports-api.test.ts`
-- [ ] T083 [P] [US6] Add frontend report unavailable-state tests in `src/web/src/features/reports/reports-page.test.tsx`
+- [X] T082 [P] [US6] Add frontend report ML data tests in `src/web/src/features/reports/api/reports-api.test.ts`
+- [X] T083 [P] [US6] Add frontend report unavailable-state tests in `src/web/src/features/reports/reports-page.test.tsx`
 - [X] T084 [P] [US6] Add ML secret hygiene checks in `src/apps/tests/security/test_secret_hygiene.py`
 
 ### Implementation for User Story 6
@@ -236,13 +236,13 @@
 - [X] T086 [US6] Define ML request and response schemas in `src/apps/schemas/ml.py`
 - [X] T087 [US6] Add backend ML routes in `src/apps/api/routes/ml.py`
 - [X] T088 [US6] Register ML routes in `src/apps/main.py`
-- [ ] T089 [US6] Add frontend ML report mappings in `src/web/src/features/reports/api/reports-api.ts`
-- [ ] T090 [US6] Update report hooks in `src/web/src/features/reports/api/use-report-data.ts`
+- [X] T089 [US6] Add frontend ML report mappings in `src/web/src/features/reports/api/reports-api.ts`
+- [X] T090 [US6] Update report hooks in `src/web/src/features/reports/api/use-report-data.ts`
 - [ ] T091 [US6] Remove report mock data in `src/web/src/features/reports/reports-mock-data.ts` only after real ML data path is verified
 - [X] T092 [US6] Update ML deployment docs without exposing secrets in `docs/backend/deployment/ml-service-deployment.md`
 - [X] T093 [US6] Update backend endpoint docs in `docs/backend/api/endpoints.md`
 - [X] T094 [US6] Update demo guide in `docs/backend/testing/demo-guide.md`
-- [ ] T095 [US6] Run browser QA for `/reports`, `/market`, and `/` at 375px, 768px, 1024px, and 1440px
+- [X] T095 [US6] Run browser QA for `/reports`, `/market`, and `/` at 375px, 768px, 1024px, and 1440px
 
 **Checkpoint**: Phase F can ship only after backend ML secret handling and frontend unavailable states pass.
 
@@ -369,8 +369,8 @@
 
 ## Current Approved Slice
 
-Phase F0 Backend-mediated ML Gateway is the current approved implementation slice:
+Phase F1 frontend ML integration is the current approved implementation slice:
 
-1. Complete T080, T081, T084, T085, T086, T087, T088, T092, T093, and T094.
-2. Run backend lint, ML client and route tests, feasible backend tests, secret hygiene tests, diff check, and static safety scans.
-3. Stop for review before Phase F1 frontend ML integration, Dashboard ML widgets, Market ML signal UI, Reports redesign, provider backend, Supabase Auth changes, database migrations, broad mock removal, or live trading.
+1. Complete T082, T083, T089, T090, and T095.
+2. Run frontend lint, tests, build, browser QA, diff check, and static safety scans.
+3. Stop for review before backend changes, provider backend, Supabase Auth changes, database migrations, ML result persistence, broad mock removal, or live trading.

@@ -4,6 +4,7 @@ import { PortfolioSummaryBar } from './components/portfolio-summary-bar'
 import { PortfolioValueCard } from './components/portfolio-value-card'
 import { MarketTrend } from './components/market-trend'
 import { RecentAlertsTimeline } from './components/recent-alerts-timeline'
+import { MlGatewayStatusCard } from '@/features/ml/components/ml-gateway-status-card'
 import { mapDashboardSummary } from './dashboard-summary'
 import {
   useDashboardAlerts,
@@ -84,7 +85,10 @@ export default function Dashboard() {
             onRetry={() => void alerts.refetch()}
           />
         </div>
-        <div className="min-w-0 lg:col-span-2">
+        <div className="min-w-0 lg:col-span-1">
+          <MlGatewayStatusCard />
+        </div>
+        <div className="min-w-0 lg:col-span-1">
           <MarketOverview />
         </div>
       </div>

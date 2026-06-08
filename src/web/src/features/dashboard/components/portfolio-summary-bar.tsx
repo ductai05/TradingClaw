@@ -197,10 +197,12 @@ export function PortfolioSummaryBar({
           
           <TooltipProvider>
             <Tooltip>
-              <TooltipTrigger asChild>
-                <div className="text-3xl font-extrabold tracking-tight text-foreground cursor-help tabular-nums mt-0.5">
-                  {formatCurrency(totalValue, "USD")}
-                </div>
+              <TooltipTrigger
+                aria-label="Combined value of all active credentials"
+                className="mt-0.5 cursor-help text-left text-3xl font-extrabold tracking-tight text-foreground tabular-nums"
+                type="button"
+              >
+                {formatCurrency(totalValue, "USD")}
               </TooltipTrigger>
               <TooltipContent className="bg-popover text-popover-foreground border border-border">
                 Combined value of all active credentials

@@ -1,10 +1,12 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { EmptyState } from "@/components/shared/empty-state"
 import { ErrorState } from "@/components/shared/error-state"
 import { Activity } from "lucide-react"
 import { cn } from "@/lib/utils"
-import type { SentimentPoint } from "../types"
+import { mlStateLabel } from "@/features/ml/ml-api"
+import type { ReportPanelStatus, SentimentPoint } from "../types"
 
 interface SentimentTimelineProps {
   data: SentimentPoint[]
@@ -12,6 +14,7 @@ interface SentimentTimelineProps {
   isLoading?: boolean
   isMock?: boolean
   onRetry?: () => void
+  status?: ReportPanelStatus
 }
 
 export function SentimentTimeline({
@@ -19,16 +22,20 @@ export function SentimentTimeline({
   error,
   isLoading,
   onRetry,
+  status,
 }: SentimentTimelineProps) {
   const latest = data[data.length - 1]
   
   return (
     <Card className="shadow-sm border-glass-border">
       <CardHeader className="pb-2">
-        <CardTitle className="flex items-center gap-2 text-sm font-medium">
-          <Activity className="h-4 w-4 text-primary" />
-          Market Sentiment (FinBERT)
-        </CardTitle>
+        <div className="flex items-start justify-between gap-3">
+          <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Activity className="h-4 w-4 text-primary" />
+            Market Sentiment (FinBERT)
+          </CardTitle>
+          {status ? <Badge variant="outline">{mlStateLabel(status.state)}</Badge> : null}
+        </div>
       </CardHeader>
       <CardContent className="space-y-6">
         {isLoading ? (
@@ -39,11 +46,19 @@ export function SentimentTimeline({
         ) : error ? (
           <ErrorState error={error} title="Sentiment data unavailable" onRetry={onRetry} />
         ) : !latest ? (
-          <EmptyState
-            icon={Activity}
-            title="No sentiment API is available yet"
-            description="Sentiment will stay empty in real data mode until a backend source exists."
-          />
+          <div className="space-y-2">
+            <EmptyState
+              icon={Activity}
+              title={status && status.state !== "success" ? "FinBERT sentiment unavailable" : "No sentiment result available"}
+              description={
+                status?.message ??
+                "Sentiment will stay empty until a backend-approved text or news source exists."
+              }
+            />
+            <p className="text-[11px] text-muted-foreground">
+              AI output is informational only and not trading advice.
+            </p>
+          </div>
         ) : (
         <>
         <div className="flex items-center justify-between">
@@ -82,6 +97,9 @@ export function SentimentTimeline({
             ))}
           </div>
         </div>
+        <p className="text-[11px] text-muted-foreground">
+          AI output is informational only and not trading advice.
+        </p>
         </>
         )}
       </CardContent>

@@ -593,7 +593,7 @@ export function MarketWorkspace({ symbol }: MarketWorkspaceProps) {
                   Backend D0.1 contracts only. Orders remain sandbox/Testnet.
                 </div>
               </div>
-              <AiSignalPanel symbol={symbol} />
+              <AiSignalPanel symbol={symbol} timeframe={timeframe} />
             </div>
           </aside>
         </div>

@@ -1,16 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { apiClient } from "@/lib/api-client"
+import { API_ENDPOINTS } from "@/lib/api-contracts"
 import { installApiMock, restoreApiMock } from "@/test/api-test-utils"
 import {
   buildCandleQuery,
   getReportAlerts,
   getReportCandles,
+  getReportIsolationAnomaly,
+  getReportKronosForecast,
   getReportSentiment,
   getReportSignals,
   isReportsMockDataEnabled,
   mapAlertsToAnomalies,
   mapCandlesToForecast,
+  mapIsolationAnomalyToReportData,
+  mapKronosForecastToReportData,
   mapSimulationsToSignals,
   REPORT_PERIODS,
 } from "./reports-api"
@@ -57,6 +62,37 @@ const simulationDto = {
   user_id: "user-1",
 }
 
+const kronosResponse = {
+  state: "available",
+  symbol: "BTCUSDT",
+  interval: "1h",
+  horizon: 12,
+  points: [
+    {
+      timestamp: "2026-06-03T01:00:00.000Z",
+      close: "69000.00",
+      high: "69200.00",
+      low: "68600.00",
+    },
+  ],
+  confidence: "0.72",
+  model_name: "kronos",
+  generated_at: "2026-06-03T00:02:00.000Z",
+  advisory: "not_trading_advice",
+}
+
+const anomalyResponse = {
+  state: "available",
+  symbol: "BTCUSDT",
+  interval: "1h",
+  is_anomaly: true,
+  anomaly_score: "0.91",
+  threshold: "0.80",
+  severity: "high",
+  model_name: "isolation-forest",
+  generated_at: "2026-06-03T00:02:00.000Z",
+}
+
 describe("reports-api", () => {
   beforeEach(() => {
     restoreApiMock()
@@ -101,6 +137,82 @@ describe("reports-api", () => {
     expect(forecast[1].time).toBeGreaterThan(forecast[0].time)
   })
 
+  it("maps ML gateway Kronos responses into forecast chart values", () => {
+    const candles = [
+      { time: 1780444800, open: 68000, high: 69000, low: 67000, close: 68500, volume: 120 },
+    ]
+    const forecast = mapKronosForecastToReportData(candles, {
+      advisory: "not_trading_advice",
+      confidence: 0.72,
+      generatedAt: "2026-06-03T00:02:00.000Z",
+      horizon: 12,
+      interval: "1h",
+      message: null,
+      modelName: "kronos",
+      modelVersion: null,
+      points: [{ timestamp: "2026-06-03T01:00:00.000Z", close: 69000, high: 69200, low: 68600, open: null, volume: null }],
+      state: "available",
+      symbol: "BTCUSDT",
+      uiState: "success",
+      unavailableReason: null,
+    })
+
+    expect(forecast.status).toMatchObject({ state: "success", advisory: "not_trading_advice" })
+    expect(forecast.data).toHaveLength(2)
+    expect(forecast.data[1]).toMatchObject({ price: 0, predictedPrice: 69000 })
+  })
+
+  it("keeps unavailable ML responses explicit instead of producing fake chart data", () => {
+    const forecast = mapKronosForecastToReportData([], {
+      advisory: "not_trading_advice",
+      confidence: null,
+      generatedAt: "2026-06-03T00:02:00.000Z",
+      horizon: 12,
+      interval: "1h",
+      message: "Kronos unavailable.",
+      modelName: null,
+      modelVersion: null,
+      points: [],
+      state: "unavailable",
+      symbol: "BTCUSDT",
+      uiState: "unavailable",
+      unavailableReason: "ml_service_not_configured",
+    })
+
+    expect(forecast.data).toEqual([])
+    expect(forecast.status).toMatchObject({
+      state: "unavailable",
+      message: "Kronos unavailable.",
+    })
+  })
+
+  it("maps Isolation Forest anomalies from ML gateway responses", () => {
+    const anomaly = mapIsolationAnomalyToReportData(
+      [{ time: 1780444800, open: 68000, high: 69000, low: 67000, close: 68500, volume: 120 }],
+      {
+        anomalyScore: 0.91,
+        generatedAt: "2026-06-03T00:02:00.000Z",
+        interval: "1h",
+        isAnomaly: true,
+        message: null,
+        modelName: "isolation-forest",
+        modelVersion: null,
+        severity: "high",
+        state: "available",
+        symbol: "BTCUSDT",
+        threshold: 0.8,
+        uiState: "success",
+        unavailableReason: null,
+      },
+    )
+
+    expect(anomaly.data).toHaveLength(1)
+    expect(anomaly.data[0]).toMatchObject({
+      price: 68500,
+      severity: "high",
+    })
+  })
+
   it("maps monitor alerts into report anomalies", () => {
     const anomalies = mapAlertsToAnomalies({ alerts: [alertDto], total: 1, limit: 10 })
 
@@ -135,20 +247,51 @@ describe("reports-api", () => {
       seenRequests.push({ method: config.method, params: config.params, url: config.url })
       if (config.url?.includes("/ohlcv/")) return [candleDto]
       if (config.url === "/monitor/alerts") return { alerts: [alertDto], total: 1, limit: 10 }
+      if (config.url === API_ENDPOINTS.mlKronosForecast) return kronosResponse
+      if (config.url === API_ENDPOINTS.mlIsolationForestAnomaly) return anomalyResponse
       if (config.url === "/bots/simulations") return [simulationDto]
       return []
     })
 
     await expect(getReportCandles("BTCUSDT", "this-week")).resolves.toHaveLength(1)
+    await expect(getReportKronosForecast("BTCUSDT", "this-week")).resolves.toMatchObject({
+      status: { state: "success", advisory: "not_trading_advice" },
+    })
+    await expect(getReportIsolationAnomaly("BTCUSDT", "this-week")).resolves.toMatchObject({
+      status: { state: "success" },
+    })
     await expect(getReportAlerts()).resolves.toHaveLength(1)
     await expect(getReportSignals()).resolves.toHaveLength(1)
-    await expect(getReportSentiment()).resolves.toEqual([])
+    await expect(getReportSentiment()).resolves.toMatchObject({
+      data: [],
+      status: { state: "unavailable" },
+    })
 
     expect(seenRequests).toEqual([
       {
         method: "get",
         params: { interval: "1h", limit: 168 },
         url: "/market-data/binance/ohlcv/BTCUSDT",
+      },
+      {
+        method: "get",
+        params: { interval: "1h", limit: 168 },
+        url: "/market-data/binance/ohlcv/BTCUSDT",
+      },
+      {
+        method: "post",
+        params: undefined,
+        url: API_ENDPOINTS.mlKronosForecast,
+      },
+      {
+        method: "get",
+        params: { interval: "1h", limit: 168 },
+        url: "/market-data/binance/ohlcv/BTCUSDT",
+      },
+      {
+        method: "post",
+        params: undefined,
+        url: API_ENDPOINTS.mlIsolationForestAnomaly,
       },
       { method: "get", params: { limit: 10 }, url: "/monitor/alerts" },
       { method: "get", params: undefined, url: "/bots/simulations" },

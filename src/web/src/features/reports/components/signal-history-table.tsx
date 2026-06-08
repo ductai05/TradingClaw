@@ -28,7 +28,7 @@ export function SignalHistoryTable({
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-sm font-medium">
           <BrainCircuit className="h-4 w-4 text-primary" />
-          AI Signal History & XAI
+          Simulation Signal History
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -97,7 +97,7 @@ export function SignalHistoryTable({
                     <div className="flex gap-2 items-start">
                       <BrainCircuit className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                       <div>
-                        <p className="font-medium text-xs text-muted-foreground mb-1">Model: {signal.model}</p>
+                        <p className="font-medium text-xs text-muted-foreground mb-1">Source: {signal.model}</p>
                         <p className="text-muted-foreground leading-relaxed">
                           {signal.explanation}
                         </p>

@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { NormalizedApiError } from "@/lib/api-errors"
+import { API_ENDPOINTS } from "@/lib/api-contracts"
 import { installApiMock, restoreApiMock } from "@/test/api-test-utils"
 import Reports from "."
 
@@ -107,16 +108,50 @@ describe("Reports page", () => {
   it("renders real mapped report data and a real-mode sentiment empty state", async () => {
     installApiMock((config) => {
       if (config.url?.includes("/ohlcv/")) return [candleDto]
-      if (config.url === "/monitor/alerts") return { alerts: [alertDto], total: 1, limit: 10 }
+      if (config.url === API_ENDPOINTS.mlKronosForecast) {
+        return {
+          state: "available",
+          symbol: "BTCUSDT",
+          interval: "1h",
+          horizon: 12,
+          points: [
+            {
+              timestamp: "2026-06-03T01:00:00.000Z",
+              close: "69000.00",
+              high: "69200.00",
+              low: "68600.00",
+            },
+          ],
+          confidence: "0.72",
+          model_name: "kronos",
+          generated_at: "2026-06-03T00:02:00.000Z",
+          advisory: "not_trading_advice",
+        }
+      }
+      if (config.url === API_ENDPOINTS.mlIsolationForestAnomaly) {
+        return {
+          state: "available",
+          symbol: "BTCUSDT",
+          interval: "1h",
+          is_anomaly: true,
+          anomaly_score: "0.91",
+          threshold: "0.80",
+          severity: "high",
+          model_name: "isolation-forest",
+          generated_at: "2026-06-03T00:02:00.000Z",
+        }
+      }
       if (config.url === "/bots/simulations") return [simulationDto]
       return []
     })
 
     renderReports()
 
-    expect(await screen.findByText(/BTCUSDT trailing stop triggered/i)).toBeDefined()
+    expect(await screen.findByText(/Isolation Forest anomaly score/i)).toBeDefined()
     expect(screen.getByText(/Simulation triggered/i)).toBeDefined()
-    expect(screen.getByText(/No sentiment API is available/i)).toBeDefined()
+    expect(screen.getByText(/FinBERT sentiment unavailable/i)).toBeDefined()
+    expect(screen.getAllByText(/informational only and not trading advice/i).length).toBeGreaterThan(0)
+    expect(screen.getByText("Simulation Signal History")).toBeDefined()
   })
 
   it("lets users open and change the period selector", async () => {
@@ -142,7 +177,6 @@ describe("Reports page", () => {
           retryable: true,
         })
       }
-      if (config.url === "/monitor/alerts") return { alerts: [], total: 0, limit: 10 }
       if (config.url === "/bots/simulations") return []
       return []
     })
@@ -151,7 +185,7 @@ describe("Reports page", () => {
 
     expect(await screen.findByText("Forecast data unavailable")).toBeDefined()
     expect(screen.queryByText(/Demo fallback/i)).toBeNull()
-    expect(screen.getByText("No monitor alerts yet")).toBeDefined()
+    expect(screen.getByText("Anomaly data unavailable")).toBeDefined()
     expect(screen.getByText("No bot simulations yet")).toBeDefined()
   })
 })

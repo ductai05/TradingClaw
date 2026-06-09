@@ -35,10 +35,11 @@ function formatCurrency(value: number | null, decimals = 0) {
   }).format(value)
 }
 
-function isCredentialNotFoundError(err: any): boolean {
+function isCredentialNotFoundError(err: unknown): boolean {
   if (!err) return false
-  if ("status" in err && err.status === 404) return true
-  const msg = String(err.message || "").toLowerCase()
+  const errorObj = err as Record<string, unknown>
+  if ("status" in errorObj && errorObj.status === 404) return true
+  const msg = String(errorObj.message || "").toLowerCase()
   return msg.includes("not found") || msg.includes("credential") || msg.includes("not configured")
 }
 

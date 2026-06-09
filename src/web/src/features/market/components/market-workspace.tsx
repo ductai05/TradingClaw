@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { Activity, AlertTriangle, ChevronDown, Circle, Database, Search, Star } from "lucide-react"
+import { Activity, AlertTriangle, ChevronDown, Circle, Search, Star } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"

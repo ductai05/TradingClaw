@@ -125,7 +125,7 @@ function MarketTrendRow({ symbol, isPinned, balances, onClick }: MarketTrendRowP
 
   // 1. Prediction calculations (Kronos latest forecast close)
   const latestPersistedForecast = forecastHistory?.forecasts[0]?.forecastPoints?.filter(
-    (p: any) => p.close !== null
+    (p: { close: number | string | null }) => p.close !== null
   ).at(-1)
   const forecastClose = latestPersistedForecast ? Number(latestPersistedForecast.close) : null
 

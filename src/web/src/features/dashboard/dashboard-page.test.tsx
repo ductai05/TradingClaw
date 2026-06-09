@@ -417,9 +417,10 @@ describe("Dashboard page", () => {
       }
       if (String(config.url).includes("/sandbox/balances")) {
         throw new NormalizedApiError({
-          code: "credential_required",
+          code: "not_found",
           message: "Exchange credential not found.",
           status: 404,
+          retryable: false,
         })
       }
       return responseFor(config.url)

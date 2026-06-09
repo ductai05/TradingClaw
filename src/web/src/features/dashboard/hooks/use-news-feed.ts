@@ -23,5 +23,10 @@ export function useNewsFeed(): NewsArticle[] {
     retry: false,
   })
 
-  return data?.articles ?? []
+  return (
+    data?.articles.map((art) => ({
+      ...art,
+      confidence: art.confidence ?? null,
+    })) ?? []
+  )
 }

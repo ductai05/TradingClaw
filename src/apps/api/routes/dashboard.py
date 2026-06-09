@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Annotated
 from uuid import UUID
 
@@ -24,6 +25,8 @@ from src.apps.schemas.dashboard import (
     DashboardRecentActivityResponse,
 )
 from src.apps.services.dashboard_service import DashboardService
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 

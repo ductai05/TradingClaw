@@ -1,7 +1,6 @@
 import { ImagePlus, Upload } from "lucide-react"
 import type { ChangeEvent, DragEvent } from "react"
 
-import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { validateAvatarFile } from "../onboarding-schema"
 

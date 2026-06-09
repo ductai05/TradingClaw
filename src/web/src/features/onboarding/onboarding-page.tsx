@@ -37,7 +37,6 @@ export default function OnboardingPage() {
     goNext,
     setCurrentStep,
     setErrors,
-    skipAvatar,
     updateDraft,
   } = useOnboarding()
 

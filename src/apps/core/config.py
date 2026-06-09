@@ -59,11 +59,30 @@ class Settings(BaseSettings):
     LLM_USAGE_LOGGING_ENABLED: bool = True
     LLM_DEFAULT_INPUT_COST_PER_1M: str = "0"
     LLM_DEFAULT_OUTPUT_COST_PER_1M: str = "0"
+    GROQ_API_KEY: str = ""
+    OPENROUTER_API_KEY: str = ""
+    GEMINI_API_KEY: str = ""
+    GEMINI_API_KEYS: str = ""
+    GEMINI_LLM_MODEL: str = "gemma-4-31b-it"
+
+    # Composite Signal LLM Config
+    COMPOSITE_LLM_BASE_URL: str = ""
+    COMPOSITE_LLM_API_KEY: str = ""
+    COMPOSITE_LLM_MODEL: str = "google/gemini-2.5-flash"
 
     # ML gateway, server-side only. Leave unset to return unavailable states.
     ML_SERVICE_BASE_URL: str = ""
     ML_SERVICE_API_KEY: str = ""
     ML_SERVICE_TIMEOUT_SECONDS: float = 10.0
+
+    # ── News Sources (optional — RSS feeds work without keys) ────────
+    GNEWS_API_KEY: str = ""
+    CRYPTOPANIC_API_KEY: str = ""
+    ALPHA_VANTAGE_API_KEY: str = ""
+
+    # ── News Polling ─────────────────────────────────────────────────
+    NEWS_POLLING_INTERVAL_SECONDS: int = 300  # 5 minutes
+    NEWS_MAX_ARTICLES: int = 1000
 
     # ── Helpers ──────────────────────────────────────────────────────
     @property

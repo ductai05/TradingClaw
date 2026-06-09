@@ -182,11 +182,10 @@ describe("SettingsPage states", () => {
     expect(await screen.findByLabelText(/edit name/i)).toBeDefined()
     expect(screen.getByText("Risk level")).toBeDefined()
 
-    expect(await screen.findByText("Credential storage")).toBeDefined()
-    expect(await screen.findByText("Binance testnet key")).toBeDefined()
-    await user.click(screen.getByRole("button", { name: /add credential/i }))
-    expect(await screen.findByRole("dialog", { name: /add credential/i })).toBeDefined()
-    await user.click(screen.getByRole("button", { name: /cancel/i }))
+    expect(await screen.findByText("API credentials")).toBeDefined()
+    expect(await screen.findByDisplayValue("Binance testnet key")).toBeDefined()
+    expect(screen.getByLabelText("API Key")).toBeDefined()
+    expect(screen.getByLabelText("Secret Key")).toBeDefined()
 
     await user.click(within(navigation).getByRole("button", { name: /ai \/ llm/i }))
     expect(await screen.findByRole("heading", { name: /ai \/ llm settings/i })).toBeDefined()

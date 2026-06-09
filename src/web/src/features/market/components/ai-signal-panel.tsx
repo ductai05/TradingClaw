@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react"
-import { AlertTriangle, ArrowLeftRight, Brain, GraduationCap, RefreshCw } from "lucide-react"
+import { ArrowLeftRight, Brain, GraduationCap, RefreshCw } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -33,12 +33,7 @@ function formatNumber(value: number | null | undefined, digits = 2) {
   return value.toFixed(digits)
 }
 
-function formatDate(value: string | null | undefined) {
-  if (!value) return "Unavailable"
-  const parsed = new Date(value)
-  if (Number.isNaN(parsed.getTime())) return "Unavailable"
-  return parsed.toLocaleString()
-}
+
 
 function SignalResultCard({
   children,
@@ -92,31 +87,10 @@ export function AiSignalPanel({ symbol, timeframe }: { symbol: string; timeframe
     signal.anomalyHistory.isLoading
   const forecast = signal.forecast.data
   const anomaly = signal.anomaly.data
-  const forecastHistory = signal.forecastHistory.data
-  const anomalyHistory = signal.anomalyHistory.data
-  const latestForecastHistory = forecastHistory?.forecasts[0]
-  const latestAnomalyHistory = anomalyHistory?.anomalies[0]
   const latestForecast = forecast?.points.filter((point) => point.close !== null).at(-1)
-  const latestPersistedForecast = latestForecastHistory?.forecastPoints
-    .filter((point) => point.close !== null)
-    .at(-1)
 
   const forecastState: MlUiState = forecast?.uiState ?? (signal.forecast.isError ? "upstream_error" : "loading")
   const anomalyState: MlUiState = anomaly?.uiState ?? (signal.anomaly.isError ? "upstream_error" : "loading")
-  const forecastHistoryState: MlUiState =
-    forecastHistory?.uiState ?? (signal.forecastHistory.isError ? "upstream_error" : "loading")
-  const anomalyHistoryState: MlUiState =
-    anomalyHistory?.uiState ?? (signal.anomalyHistory.isError ? "upstream_error" : "loading")
-  const forecastHistoryMessage =
-    forecastHistory?.message ??
-    (latestForecastHistory
-      ? "Latest persisted Kronos forecast history for this market."
-      : "No persisted Kronos forecast history is available for this market.")
-  const anomalyHistoryMessage =
-    anomalyHistory?.message ??
-    (latestAnomalyHistory
-      ? "Latest persisted Isolation Forest anomaly history for this market."
-      : "No persisted Isolation Forest anomaly history is available for this market.")
 
   const handleSignalRefresh = () => {
     void signal.candles.refetch()

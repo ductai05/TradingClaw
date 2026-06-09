@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request
 
+from src.apps.core.config import get_settings
 from src.apps.dependencies.auth import get_current_user
 from src.apps.dependencies.supabase import get_supabase_client
 from src.apps.repositories.portfolio_repository import PortfolioRepository
+from src.apps.repositories.news_repository import NewsRepository
+from src.apps.services.news_service import NewsService
+from src.apps.schemas.news import DashboardNewsResponse
 from src.apps.schemas.dashboard import (
     DashboardAlertsResponse,
     DashboardBackendStatusResponse,
@@ -20,6 +25,8 @@ from src.apps.schemas.dashboard import (
     DashboardRecentActivityResponse,
 )
 from src.apps.services.dashboard_service import DashboardService
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 
@@ -148,3 +155,40 @@ async def get_status(
 ) -> DashboardBackendStatusResponse:
     """Return backend component status and explicit unsupported fields."""
     return service.get_backend_status()
+
+
+def _get_news_service(request: Request) -> NewsService:
+    service = getattr(request.app.state, "news_service", None)
+    if service is not None:
+        return service
+    client = get_supabase_client()
+    repository = NewsRepository(client)
+    ml_client = getattr(request.app.state, "ml_client", None)
+    settings = get_settings()
+    service = NewsService(repository, ml_client=ml_client, settings=settings)
+    request.app.state.news_service = service
+    return service
+
+
+@router.get(
+    "/news",
+    response_model=DashboardNewsResponse,
+    summary="Get dashboard financial news feed",
+)
+async def get_news(
+    limit: Annotated[int, Query(ge=1, le=50)] = 15,
+    _user_id: UUID = Depends(get_current_user),
+    news_service: NewsService = Depends(_get_news_service),
+) -> DashboardNewsResponse:
+    """Return latest financial news articles processed and scored on the backend."""
+    try:
+        articles = await news_service.get_latest_news(limit=limit)
+        state = "available" if articles else "empty"
+        return DashboardNewsResponse(state=state, articles=articles)
+    except Exception as exc:
+        logger.exception("Failed to load dashboard news: %s", exc)
+        return DashboardNewsResponse(
+            state="unavailable",
+            articles=[],
+            message=f"Failed to fetch news from backend: {str(exc)}"
+        )

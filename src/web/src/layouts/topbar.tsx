@@ -15,7 +15,7 @@ import { AVATAR_UPLOAD_CONTRACT, createProfileSummary } from "@/features/profile
 import { useProfile } from "@/features/profile/use-profile"
 import { useAuth } from "@/hooks/use-auth"
 import { useBackendStatus } from "@/hooks/use-backend-status"
-import { useMonitorStatus } from "@/features/dashboard/hooks/use-dashboard-data"
+import { useDashboardBotStatus } from "@/features/dashboard/hooks/use-dashboard-data"
 import type { BackendConnectionStatus } from "@/lib/backend-health"
 import { cn } from "@/lib/utils"
 import logoImg from "@/assets/logo.svg"
@@ -45,11 +45,11 @@ export function Topbar() {
       ? "Profile unavailable"
       : profileSummary.profileStateLabel
 
-  const monitorStatusQuery = useMonitorStatus()
-  const runningCount = monitorStatusQuery.data?.byStatus?.running ?? 0
-  const triggeredCount = monitorStatusQuery.data?.byStatus?.triggered ?? 0
-  const stoppedCount = monitorStatusQuery.data?.byStatus?.stopped ?? 0
-  const hasBotsData = !monitorStatusQuery.isLoading && !monitorStatusQuery.isError && monitorStatusQuery.data
+  const botStatusQuery = useDashboardBotStatus()
+  const runningCount = botStatusQuery.data?.byStatus?.running ?? botStatusQuery.data?.byStatus?.RUNNING ?? 0
+  const triggeredCount = botStatusQuery.data?.byStatus?.triggered ?? botStatusQuery.data?.byStatus?.TRIGGERED ?? 0
+  const stoppedCount = botStatusQuery.data?.byStatus?.stopped ?? botStatusQuery.data?.byStatus?.STOPPED ?? 0
+  const hasBotsData = !botStatusQuery.isLoading && !botStatusQuery.isError && botStatusQuery.data
 
   const [localTime, setLocalTime] = useState("")
 
@@ -58,25 +58,22 @@ export function Topbar() {
       const now = new Date()
       const days = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"]
       const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
-      
-      const dayName = days[now.getDay()]
-      const monthName = months[now.getMonth()]
-      const date = String(now.getDate()).padStart(2, "0")
-      const year = now.getFullYear()
-      
-      let hours = now.getHours()
-      const minutes = String(now.getMinutes()).padStart(2, "0")
-      const seconds = String(now.getSeconds()).padStart(2, "0")
+
+      const dayName = days[now.getUTCDay()]
+      const monthName = months[now.getUTCMonth()]
+      const date = String(now.getUTCDate()).padStart(2, "0")
+      const year = now.getUTCFullYear()
+
+      let hours = now.getUTCHours()
+      const minutes = String(now.getUTCMinutes()).padStart(2, "0")
+      const seconds = String(now.getUTCSeconds()).padStart(2, "0")
       const ampm = hours >= 12 ? "PM" : "AM"
       hours = hours % 12
       hours = hours ? hours : 12
       const hoursStr = String(hours).padStart(2, "0")
-      
-      const offset = -now.getTimezoneOffset()
-      const hoursOffset = Math.floor(Math.abs(offset) / 60)
-      const minsOffset = Math.abs(offset) % 60
-      const timezoneString = `GMT${offset >= 0 ? "+" : "-"}${hoursOffset}${minsOffset > 0 ? `:${String(minsOffset).padStart(2, "0")}` : ""}`
-      
+
+      const timezoneString = "UTC+0"
+
       setLocalTime(`${dayName}, ${monthName} ${date}, ${year}, ${hoursStr}:${minutes}:${seconds} ${ampm} ${timezoneString}`)
     }
     updateTime()
@@ -99,7 +96,7 @@ export function Topbar() {
 
       {/* Center Clock */}
       <div className="hidden flex-1 items-center justify-center md:flex">
-        <div 
+        <div
           className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg border border-cyan-500/20 bg-cyan-950/20 shadow-sm shadow-cyan-950/30 backdrop-blur-sm transition-all duration-300 hover:border-cyan-500/40 hover:bg-cyan-950/30 group"
           role="timer"
           aria-live="polite"

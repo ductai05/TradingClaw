@@ -24,7 +24,10 @@ describe("credentials-api", () => {
       exchange_name: "binance_testnet",
       key_label: "Binance testnet key",
       masked_value: "bnt_****_9K2A",
-      status: "connected",
+      connection_status: "connected",
+      enabled: true,
+      capabilities: { account_balance: true },
+      last_checked_at: "2026-06-02T00:10:00.000Z",
       permissions: ["read", "trade"],
       created_at: "2026-06-01T00:00:00.000Z",
       updated_at: "2026-06-02T00:00:00.000Z",
@@ -40,6 +43,9 @@ describe("credentials-api", () => {
       label: "Binance testnet key",
       maskedValue: "bnt_****_9K2A",
       status: "connected",
+      enabled: true,
+      capabilities: { account_balance: true },
+      lastCheckedAt: "2026-06-02T00:10:00.000Z",
       permissions: ["read", "trade"],
       createdAt: "2026-06-01T00:00:00.000Z",
       updatedAt: "2026-06-02T00:00:00.000Z",
@@ -51,9 +57,8 @@ describe("credentials-api", () => {
     expect(mapCredentialDto({ id: "1", provider: "binance", status: "ready" }).status).toBe(
       "connected",
     )
-    expect(mapCredentialDto({ id: "2", provider: "binance", status: "disabled" }).status).toBe(
-      "disconnected",
-    )
+    expect(mapCredentialDto({ id: "2", provider: "binance", status: "disabled" }).status).toBe("disabled")
+    expect(mapCredentialDto({ id: "6", provider: "binance", connection_status: "invalid" }).status).toBe("invalid")
     expect(mapCredentialDto({ id: "3", provider: "binance", status: "rotating" }).status).toBe(
       "pending",
     )
@@ -63,6 +68,7 @@ describe("credentials-api", () => {
     expect(mapCredentialDto({ id: "5", exchange_name: "binance" }).maskedValue).toBe(
       "**** **** ****",
     )
+    expect(mapCredentialDto({ id: "5", exchange_name: "binance" }).status).toBe("unknown")
   })
 
   it("uses shared API client endpoints and payloads for list, rotate, and delete", async () => {

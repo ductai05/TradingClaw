@@ -1,0 +1,28 @@
+meta {
+  name: Get Asset Summaries
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{base_url}}{{api_prefix}}/market-data/binance/asset-summaries?quote_asset=USDT&limit=20
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.assets: isDefined
+}
+
+docs {
+  # Get Asset Summaries
+
+  Returns asset selector summaries and trading rules for a provider.
+  No authentication required.
+
+  **Query parameters**:
+  - `symbols` — Optional comma-separated symbol filter (e.g. `BTCUSDT,ETHUSDT`)
+  - `quote_asset` — Optional quote asset filter (e.g. `USDT`)
+  - `limit` — Max results (1–200, default 50)
+}

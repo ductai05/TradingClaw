@@ -32,9 +32,9 @@ vi.mock("@/features/profile/use-profile", () => ({
 }))
 
 vi.mock("@/features/dashboard/hooks/use-dashboard-data", () => ({
-  useMonitorStatus: () => ({
-    data: { running: 2, triggered: 1, stopped: 3, total: 6 },
-    isPending: false,
+  useDashboardBotStatus: () => ({
+    data: { byStatus: { running: 2, triggered: 1, stopped: 3 }, totalSimulations: 6 },
+    isLoading: false,
     isError: false,
   }),
 }))

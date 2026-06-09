@@ -11,7 +11,7 @@ interface UseBackendStatusOptions {
 }
 
 export function useBackendStatus(options: UseBackendStatusOptions = {}): BackendHealthState {
-  const intervalMs = options.intervalMs ?? 30_000
+  const intervalMs = options.intervalMs ?? 10_000
   const [state, setState] = useState<BackendHealthState>(BACKEND_CHECKING_STATE)
 
   useEffect(() => {

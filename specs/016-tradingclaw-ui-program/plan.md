@@ -77,7 +77,7 @@ docs/design/
 |-- tradingclaw-ui-review.md
 |-- tradingclaw-ui-roadmap.md
 |-- backend-frontend-api-gap-audit.md      # Phase G implementation target
-`-- database-schema-audit.md              # Phase G implementation target
+`-- database-schema-persistence-audit.md  # Phase G implementation target
 
 specs/016-tradingclaw-ui-program/
 |-- spec.md

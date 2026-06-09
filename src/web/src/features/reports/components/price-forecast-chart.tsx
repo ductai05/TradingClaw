@@ -1,12 +1,14 @@
 import { useEffect, useRef } from "react"
 import { createChart, ColorType, type IChartApi, LineSeries, type Time } from "lightweight-charts"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { EmptyState } from "@/components/shared/empty-state"
 import { ErrorState } from "@/components/shared/error-state"
 import { TrendingUp } from "lucide-react"
 import { useTheme } from "@/hooks/use-theme"
-import type { PriceForecast } from "../types"
+import { mlStateLabel } from "@/features/ml/ml-api"
+import type { PriceForecast, ReportPanelStatus } from "../types"
 
 interface PriceForecastChartProps {
   data: PriceForecast[]
@@ -15,14 +17,17 @@ interface PriceForecastChartProps {
   isMock?: boolean
   onRetry?: () => void
   periodLabel?: string
+  status?: ReportPanelStatus
 }
 
 export function PriceForecastChart({
   data,
   error,
   isLoading,
+  isMock,
   onRetry,
   periodLabel,
+  status,
 }: PriceForecastChartProps) {
   const chartContainerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
@@ -74,11 +79,20 @@ export function PriceForecastChart({
   return (
     <Card className="shadow-sm border-glass-border">
       <CardHeader className="pb-2">
-        <CardTitle className="flex items-center gap-2 text-sm font-medium">
-          <TrendingUp className="h-4 w-4 text-primary" />
-          Price Forecast (Kronos)
-        </CardTitle>
-        {periodLabel && <p className="text-xs text-muted-foreground">{periodLabel}</p>}
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <CardTitle className="flex items-center gap-2 text-sm font-medium">
+              <TrendingUp className="h-4 w-4 text-primary" />
+              Price Forecast (Kronos)
+            </CardTitle>
+            {periodLabel && <p className="text-xs text-muted-foreground">{periodLabel}</p>}
+          </div>
+          <div className="flex flex-wrap justify-end gap-1.5">
+            {status ? <Badge variant="outline">{mlStateLabel(status.state)}</Badge> : null}
+            {status?.isStale ? <Badge variant="secondary">Stale</Badge> : null}
+            {isMock || status?.isMock ? <Badge variant="outline">Demo fallback</Badge> : null}
+          </div>
+        </div>
       </CardHeader>
       <CardContent className="px-1 pb-1">
         {isLoading ? (
@@ -88,13 +102,33 @@ export function PriceForecastChart({
             <ErrorState error={error} title="Forecast data unavailable" onRetry={onRetry} />
           </div>
         ) : data.length === 0 ? (
-          <EmptyState
-            icon={TrendingUp}
-            title="No forecast candles available"
-            description="No candle data was returned for the selected report period."
-          />
+          <div className="space-y-2 px-3 pb-3">
+            <EmptyState
+              icon={TrendingUp}
+              title={status && status.state !== "success" ? "Kronos forecast unavailable" : "No forecast points available"}
+              description={
+                status?.message ??
+                "No backend forecast points were returned for the selected report period."
+              }
+            />
+            <p className="text-[11px] text-muted-foreground">
+              AI output is informational only and not trading advice.
+            </p>
+          </div>
         ) : (
-          <div ref={chartContainerRef} className="w-full h-[300px]" />
+          <div className="space-y-2">
+            <div ref={chartContainerRef} className="w-full h-[300px]" />
+            {status?.generatedAt || status?.expiresAt ? (
+              <p className="px-3 text-[11px] text-muted-foreground">
+                {status?.generatedAt ? `Generated ${new Date(status.generatedAt).toLocaleString()}` : null}
+                {status?.generatedAt && status?.expiresAt ? " | " : null}
+                {status?.expiresAt ? `Expires ${new Date(status.expiresAt).toLocaleString()}` : null}
+              </p>
+            ) : null}
+            <p className="px-3 pb-2 text-[11px] text-muted-foreground">
+              AI output is informational only and not trading advice.
+            </p>
+          </div>
         )}
       </CardContent>
     </Card>

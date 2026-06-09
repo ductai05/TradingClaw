@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from datetime import datetime
 from typing import Annotated, Any
+from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import ValidationError
 from starlette.responses import JSONResponse
 
@@ -15,7 +16,9 @@ from src.apps.schemas.binance_sandbox import (
     BalanceResponse,
     CandleQuery,
     CandleResponse,
+    OrderHistoryResponse,
     SandboxOrder,
+    SandboxOrderDetail,
     SandboxOrderRequest,
     SUPPORTED_KLINE_INTERVALS,
 )
@@ -139,6 +142,67 @@ async def get_balances(
         return await service.get_balances(user_id)
     except SandboxServiceError as exc:
         return _service_error(exc)
+
+
+@router.get(
+    "/orders",
+    response_model=OrderHistoryResponse,
+    summary="List sandbox order history",
+    description=(
+        "Returns the authenticated user's persisted Binance Testnet sandbox "
+        "orders, newest first. Raw credentials and provider payloads are never "
+        "returned."
+    ),
+    responses={
+        401: {"model": ApiError, "description": "Missing or invalid JWT"},
+    },
+)
+async def list_orders(
+    symbol: Annotated[str | None, Query(description="Optional symbol filter")] = None,
+    order_status: Annotated[
+        str | None,
+        Query(alias="status", description="Optional order status filter"),
+    ] = None,
+    limit: Annotated[int, Query(ge=1, le=100, description="Page size")] = 50,
+    cursor: Annotated[str | None, Query(description="Opaque pagination cursor")] = None,
+    user_id=Depends(get_current_user),
+    service: BinanceSandboxService = Depends(_get_service),
+) -> OrderHistoryResponse:
+    """Return current-user sandbox order history."""
+    normalized_symbol = symbol.upper() if symbol else None
+    normalized_status = order_status.upper() if order_status else None
+    return await service.list_orders(
+        user_id,
+        symbol=normalized_symbol,
+        status=normalized_status,
+        limit=limit,
+        cursor=cursor,
+    )
+
+
+@router.get(
+    "/orders/{order_id}",
+    response_model=SandboxOrderDetail,
+    summary="Get sandbox order detail",
+    description=(
+        "Returns one owner-scoped sandbox order with fills and sanitized status "
+        "events. Cross-user access returns 404."
+    ),
+    responses={
+        401: {"model": ApiError, "description": "Missing or invalid JWT"},
+        404: {"model": ApiError, "description": "Order not found"},
+    },
+)
+async def get_order_detail(
+    order_id: UUID,
+    user_id=Depends(get_current_user),
+    service: BinanceSandboxService = Depends(_get_service),
+) -> SandboxOrderDetail:
+    """Return one current-user sandbox order."""
+    detail = await service.get_order_detail(user_id, order_id)
+    if detail is None:
+        raise HTTPException(status_code=404, detail="Order not found")
+    return detail
 
 
 @router.post(

@@ -5,6 +5,8 @@ export type BackendConnectionStatus = "checking" | "connected" | "slow" | "disco
 export interface BackendHealthResponse {
   environment?: string
   status?: string
+  ml_status?: string | null
+  ml_message?: string | null
 }
 
 export interface BackendHealthState {
@@ -12,6 +14,8 @@ export interface BackendHealthState {
   label: string
   latencyMs: number | null
   status: BackendConnectionStatus
+  ml_status?: string | null
+  ml_message?: string | null
 }
 
 interface BackendHealthOptions {
@@ -42,33 +46,59 @@ export function mapBackendHealthResult(
   slowAfterMs = 1500,
 ): BackendHealthState {
   const isHealthy = health?.status?.toLowerCase() === "healthy"
+  const ml_status = health?.ml_status ?? null
+  const ml_message = health?.ml_message ?? null
+
+  let description = ""
+  if (isHealthy) {
+    description = latencyMs === null
+      ? "Health endpoint responded successfully."
+      : `Health endpoint responded in ${latencyMs} ms.`
+    if (ml_status) {
+      const statusLower = ml_status.toLowerCase()
+      let statusLabel = "ML service is unavailable"
+      let detail = ""
+      if (statusLower === "available" || statusLower === "degraded") {
+        statusLabel = statusLower === "available" ? "ML service is available" : "ML service is available (degraded)"
+        detail = ml_message ? `: ${ml_message}` : ""
+      } else {
+        detail = ml_message ? ` - ${ml_message}` : ""
+      }
+      description += `\n${statusLabel}${detail}`
+    }
+  } else {
+    description = "Backend health check failed or returned an unhealthy status."
+  }
 
   if (isHealthy && latencyMs !== null && latencyMs > slowAfterMs) {
     return {
-      description: `Health endpoint responded slowly in ${latencyMs} ms.`,
+      description,
       label: "Backend slow",
       latencyMs,
       status: "slow",
+      ml_status,
+      ml_message,
     }
   }
 
   if (isHealthy) {
     return {
-      description:
-        latencyMs === null
-          ? "Health endpoint responded successfully."
-          : `Health endpoint responded in ${latencyMs} ms.`,
+      description,
       label: "Backend connected",
       latencyMs,
       status: "connected",
+      ml_status,
+      ml_message,
     }
   }
 
   return {
-    description: "Backend health check failed or returned an unhealthy status.",
+    description,
     label: "Backend disconnected",
     latencyMs,
     status: "disconnected",
+    ml_status,
+    ml_message,
   }
 }
 

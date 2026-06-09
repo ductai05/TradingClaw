@@ -3,7 +3,7 @@ import type { LucideIcon } from "lucide-react"
 
 import type { RiskLevel } from "@/lib/api-contracts"
 
-export type OnboardingStep = 0 | 1 | 2 | 3 | 4
+export type OnboardingStep = 0 | 1 | 2 | 3 | 4 | 5
 
 export interface OnboardingDraft {
   fullName: string
@@ -11,6 +11,9 @@ export interface OnboardingDraft {
   avatarFileName: string
   riskLevel: RiskLevel | null
   investmentGoal: string
+  apiKey: string
+  secretKey: string
+  keyLabel: string
 }
 
 export interface OnboardingErrors {
@@ -18,6 +21,9 @@ export interface OnboardingErrors {
   avatar?: string
   riskLevel?: string
   investmentGoal?: string
+  apiKey?: string
+  secretKey?: string
+  keyLabel?: string
 }
 
 export interface RiskOption {
@@ -32,6 +38,7 @@ export const ONBOARDING_STEPS = [
   "Avatar",
   "Risk",
   "Goal",
+  "Credential",
   "Review",
 ] as const
 
@@ -67,6 +74,9 @@ export function createInitialDraft(): OnboardingDraft {
     avatarFileName: "",
     riskLevel: null,
     investmentGoal: "",
+    apiKey: "",
+    secretKey: "",
+    keyLabel: "",
   }
 }
 
@@ -79,6 +89,18 @@ export function validateStep(step: OnboardingStep, draft: OnboardingDraft): Onbo
   }
   if (step === 3 && draft.investmentGoal.trim().length < 3) {
     return { investmentGoal: "Enter an investment goal to continue." }
+  }
+  if (step === 4) {
+    const errors: OnboardingErrors = {}
+    const hasApi = Boolean(draft.apiKey.trim())
+    const hasSecret = Boolean(draft.secretKey.trim())
+    if (hasApi && !hasSecret) {
+      errors.secretKey = "Enter your Binance Testnet Secret key to continue."
+    }
+    if (hasSecret && !hasApi) {
+      errors.apiKey = "Enter your Binance Testnet API key to continue."
+    }
+    return errors
   }
   return {}
 }

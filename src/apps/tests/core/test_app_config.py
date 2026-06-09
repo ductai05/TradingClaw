@@ -24,6 +24,12 @@ def test_live_trading_disabled_by_default():
     assert Settings.model_fields["LIVE_TRADING_ENABLED"].default is False
 
 
+def test_ml_gateway_config_is_server_side_and_disabled_by_default():
+    assert Settings.model_fields["ML_SERVICE_BASE_URL"].default == ""
+    assert Settings.model_fields["ML_SERVICE_API_KEY"].default == ""
+    assert Settings.model_fields["ML_SERVICE_TIMEOUT_SECONDS"].default == 10.0
+
+
 def test_openapi_includes_backend_rest_routes(test_app):
     paths = test_app.openapi()["paths"]
     expected = {

@@ -13,6 +13,7 @@ import { mapProfileErrorStatus } from "@/features/profile/profile-api"
 import { ProfileForm } from "@/features/profile/profile-form"
 import { useProfile, useUpdateProfile } from "@/features/profile/use-profile"
 import { useAuth } from "@/hooks/use-auth"
+import { CredentialsSettingsTab } from "./credentials-settings-tab"
 
 function copyForStatus(status: ReturnType<typeof mapProfileErrorStatus>) {
   if (status === "unauthorized") {
@@ -130,6 +131,8 @@ export function ProfileSettingsTab() {
         onSubmit={saveProfile}
       />
 
+      <CredentialsSettingsTab />
+
       <GlassSurface className="grid gap-5 rounded-lg p-4 sm:p-5">
         <div className="flex min-w-0 items-start gap-3">
           <div className="active-pulse flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-primary/30 bg-primary/15 text-primary">
@@ -154,14 +157,14 @@ export function ProfileSettingsTab() {
           </p>
         ) : null}
 
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-3 items-start">
           <div className="grid gap-2 text-sm">
             <label className="font-medium" htmlFor={currentPasswordId}>Current password</label>
             <Input
               id={currentPasswordId}
               aria-invalid={Boolean(passwordErrors.currentPassword)}
               aria-describedby={passwordErrors.currentPassword ? `${currentPasswordId}-error` : undefined}
-              autoComplete="current-password"
+              autoComplete="new-password"
               className="bg-background/70"
               type="password"
               value={passwordValues.currentPassword}

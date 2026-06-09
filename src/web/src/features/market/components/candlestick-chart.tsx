@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import {
   CandlestickSeries,
   ColorType,
@@ -10,6 +10,7 @@ import {
 } from 'lightweight-charts'
 import { ErrorState } from '@/components/shared/error-state'
 import { LoadingSpinner } from '@/components/shared/loading-spinner'
+import { Button } from '@/components/ui/button'
 import { useCandles } from '../hooks/use-candles'
 
 interface CandlestickChartProps {
@@ -17,6 +18,21 @@ interface CandlestickChartProps {
   symbol: string
   streamStatus?: string
   timeframe?: string
+}
+
+type PriceLineHandle = unknown
+
+type PriceLineCapableSeries = ISeriesApi<'Candlestick'> & {
+  coordinateToPrice?: (coordinate: number) => number | null
+  createPriceLine?: (options: {
+    axisLabelVisible?: boolean
+    color?: string
+    lineStyle?: number
+    lineWidth?: number
+    price: number
+    title?: string
+  }) => PriceLineHandle
+  removePriceLine?: (line: PriceLineHandle) => void
 }
 
 export function CandlestickChart({
@@ -30,6 +46,13 @@ export function CandlestickChart({
   const candleSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
   const volumeSeriesRef = useRef<ISeriesApi<'Histogram'> | null>(null)
   const isInitialLoadRef = useRef(true)
+  const priceLineRef = useRef<PriceLineHandle | null>(null)
+  const [hasHorizontalLine, setHasHorizontalLine] = useState(false)
+  const [contextMenu, setContextMenu] = useState<{
+    left: number
+    price: number | null
+    top: number
+  } | null>(null)
   const { data: candles, error, isError, isLoading, refetch } = useCandles(symbol, 'binance', timeframe)
 
   // Reset initial-load flag when symbol or timeframe changes
@@ -104,14 +127,19 @@ export function CandlestickChart({
       chartRef.current = null
       candleSeriesRef.current = null
       volumeSeriesRef.current = null
+      priceLineRef.current = null
     }
   }, [])
 
   useEffect(() => {
     if (!candles || !candleSeriesRef.current || !volumeSeriesRef.current || !chartRef.current) return
 
+    const validCandles = candles.filter(
+      (c) => c.open > 0 && c.high > 0 && c.low > 0 && c.close > 0
+    )
+
     candleSeriesRef.current.setData(
-      candles.map((candle) => ({
+      validCandles.map((candle) => ({
         time: candle.time as Time,
         open: candle.open,
         high: candle.high,
@@ -121,23 +149,72 @@ export function CandlestickChart({
     )
 
     volumeSeriesRef.current.setData(
-      candles.map((candle) => ({
+      validCandles.map((candle) => ({
         time: candle.time as Time,
         value: candle.volume,
         color: candle.close >= candle.open ? '#22c55e33' : '#ef444433',
       })),
     )
 
-    // Only auto-fit on the very first data load (or after symbol/timeframe change).
+    // Only auto-zoom on the very first data load (or after symbol/timeframe change).
     // Subsequent streaming updates must NOT override the user's scroll/zoom position.
-    if (isInitialLoadRef.current) {
-      chartRef.current.timeScale().fitContent()
+    if (isInitialLoadRef.current && validCandles.length > 0) {
+      const timeScale = chartRef.current.timeScale()
+      const showCount = Math.min(validCandles.length, 80)
+      timeScale.setVisibleLogicalRange({
+        from: validCandles.length - showCount,
+        to: validCandles.length + 3,
+      })
       isInitialLoadRef.current = false
     }
-  }, [candles])
+  }, [candles, symbol, timeframe])
+
+  function handleContextMenu(event: ReactMouseEvent<HTMLDivElement>) {
+    event.preventDefault()
+    const rect = event.currentTarget.getBoundingClientRect()
+    const series = candleSeriesRef.current as PriceLineCapableSeries | null
+    const price = series?.coordinateToPrice?.(event.clientY - rect.top) ?? null
+    setContextMenu({
+      left: Math.min(event.clientX - rect.left, Math.max(rect.width - 220, 0)),
+      price,
+      top: Math.min(event.clientY - rect.top, Math.max(rect.height - 150, 0)),
+    })
+  }
+
+  function addHorizontalLine() {
+    const series = candleSeriesRef.current as PriceLineCapableSeries | null
+    if (!series || contextMenu?.price === null || contextMenu?.price === undefined) return
+    if (priceLineRef.current && series.removePriceLine) {
+      series.removePriceLine(priceLineRef.current)
+    }
+    priceLineRef.current = series.createPriceLine?.({
+      axisLabelVisible: true,
+      color: '#f59e0b',
+      lineStyle: 2,
+      lineWidth: 1,
+      price: contextMenu.price,
+      title: `Line ${contextMenu.price.toFixed(2)}`,
+    }) ?? null
+    setHasHorizontalLine(Boolean(priceLineRef.current))
+    setContextMenu(null)
+  }
+
+  function clearHorizontalLine() {
+    const series = candleSeriesRef.current as PriceLineCapableSeries | null
+    if (priceLineRef.current && series?.removePriceLine) {
+      series.removePriceLine(priceLineRef.current)
+    }
+    priceLineRef.current = null
+    setHasHorizontalLine(false)
+    setContextMenu(null)
+  }
 
   return (
-    <div className="glass-surface relative w-full rounded-lg border-glass-border bg-card/70">
+    <div
+      className="glass-surface relative w-full rounded-lg border-glass-border bg-card/70"
+      onContextMenu={handleContextMenu}
+      onClick={() => setContextMenu(null)}
+    >
       {isLoading && (
         <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-background/70 backdrop-blur">
           <LoadingSpinner />
@@ -158,7 +235,49 @@ export function CandlestickChart({
           ) : null}
         </div>
       ) : null}
-      <div ref={containerRef} className="h-[340px] w-full overflow-hidden rounded-lg" />
+      {contextMenu ? (
+        <div
+          className="absolute z-20 w-52 rounded-lg border border-border bg-popover p-2 text-sm text-popover-foreground shadow-xl"
+          style={{ left: contextMenu.left, top: contextMenu.top }}
+          role="menu"
+          aria-label="Chart actions"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <div className="mb-2 px-2 py-1 text-xs text-muted-foreground">
+            {contextMenu.price ? `Price ${contextMenu.price.toFixed(2)}` : "Chart actions"}
+          </div>
+          <Button
+            className="w-full justify-start"
+            disabled
+            size="sm"
+            type="button"
+            variant="ghost"
+          >
+            Place sandbox order
+          </Button>
+          <Button
+            className="w-full justify-start"
+            disabled={contextMenu.price === null}
+            size="sm"
+            type="button"
+            variant="ghost"
+            onClick={addHorizontalLine}
+          >
+            Add horizontal line
+          </Button>
+          <Button
+            className="w-full justify-start"
+            disabled={!hasHorizontalLine}
+            size="sm"
+            type="button"
+            variant="ghost"
+            onClick={clearHorizontalLine}
+          >
+            Clear drawing
+          </Button>
+        </div>
+      ) : null}
+      <div ref={containerRef} className="h-[420px] w-full overflow-hidden rounded-lg" />
     </div>
   )
 }

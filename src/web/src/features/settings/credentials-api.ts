@@ -3,7 +3,16 @@ import { API_ENDPOINTS, type CredentialDto } from "@/lib/api-contracts"
 import type { NormalizedApiError } from "@/lib/api-errors"
 import { statusFromError, type ProtectedWorkflowStatus } from "@/lib/protected-workflow-state"
 
-export type CredentialStatus = "connected" | "disconnected" | "error" | "pending"
+export type CredentialStatus =
+  | "unknown"
+  | "connected"
+  | "invalid"
+  | "timeout"
+  | "insufficient_permission"
+  | "disabled"
+  | "error"
+  | "disconnected"
+  | "pending"
 
 export interface CredentialRecord {
   id: string
@@ -12,6 +21,11 @@ export interface CredentialRecord {
   label: string
   maskedValue: string
   status: CredentialStatus
+  enabled: boolean
+  lastCheckedAt?: string | null
+  lastErrorCode?: string | null
+  lastErrorMessage?: string | null
+  capabilities: Record<string, unknown>
   permissions: string[]
   createdAt?: string
   updatedAt?: string
@@ -49,13 +63,18 @@ function mapProviderLabel(exchangeName: string) {
 }
 
 function mapStatus(value: unknown): CredentialStatus {
+  if (value === "unknown") return "unknown"
+  if (value === "invalid") return "invalid"
+  if (value === "timeout") return "timeout"
+  if (value === "insufficient_permission") return "insufficient_permission"
+  if (value === "disabled") return "disabled"
   if (value === "connected" || value === "ready" || value === "active") return "connected"
-  if (value === "disconnected" || value === "disabled" || value === "missing") {
+  if (value === "disconnected" || value === "missing") {
     return "disconnected"
   }
   if (value === "pending" || value === "rotating" || value === "verifying") return "pending"
   if (value === "error" || value === "failed") return "error"
-  return "connected"
+  return "unknown"
 }
 
 function metadataString(metadata: Record<string, unknown> | undefined, keys: string[]) {
@@ -95,13 +114,29 @@ export function mapCredentialDto(dto: CredentialDto | Record<string, unknown>): 
     metadataString(metadata, ["masked_value", "maskedValue", "masked_api_key", "maskedApiKey"]) ??
     MASKED_METADATA_PLACEHOLDER
 
+  const status = mapStatus(dto.connection_status ?? dto.connectionStatus ?? dto.status ?? metadata?.status)
+
   return {
     id: stringValue(dto.id) ?? exchangeName,
     exchangeName,
     providerLabel,
     label,
     maskedValue,
-    status: mapStatus(dto.status ?? metadata?.status),
+    status,
+    enabled: dto.enabled === false ? false : status !== "disabled",
+    lastCheckedAt:
+      stringValue(dto.last_checked_at) ??
+      stringValue(dto.lastCheckedAt) ??
+      metadataString(metadata, ["last_checked_at", "lastCheckedAt"]),
+    lastErrorCode:
+      stringValue(dto.last_error_code) ??
+      stringValue(dto.lastErrorCode) ??
+      metadataString(metadata, ["last_error_code", "lastErrorCode"]),
+    lastErrorMessage:
+      stringValue(dto.last_error_message) ??
+      stringValue(dto.lastErrorMessage) ??
+      metadataString(metadata, ["last_error_message", "lastErrorMessage"]),
+    capabilities: isRecord(dto.capabilities) ? dto.capabilities : {},
     permissions: stringArray(dto.permissions).concat(metadataPermissions(metadata)),
     createdAt: stringValue(dto.created_at) ?? stringValue(dto.createdAt),
     updatedAt: stringValue(dto.updated_at) ?? stringValue(dto.updatedAt),
@@ -130,4 +165,10 @@ export async function rotateCredential(input: RotateCredentialInput) {
 
 export async function deleteCredential(exchangeName: string) {
   await api.delete<void>(credentialEndpoint(exchangeName))
+}
+
+export async function validateCredential(exchangeName: string): Promise<unknown> {
+  return api.post<unknown>(`${credentialEndpoint(exchangeName)}/validate`, {
+    capability: "account_balance",
+  })
 }

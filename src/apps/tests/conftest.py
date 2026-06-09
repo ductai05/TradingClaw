@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as _dt
+from base64 import urlsafe_b64decode, urlsafe_b64encode
 from uuid import UUID, uuid4
 
 import jwt
@@ -12,6 +13,12 @@ from cryptography.fernet import Fernet
 from datetime import datetime, timezone
 from httpx import ASGITransport, AsyncClient
 from src.apps.schemas.market_data import Asset, OHLCV, Ticker
+from src.apps.schemas.market_data import (
+    OrderBookLevel,
+    OrderBookResponse,
+    RecentTrade,
+    RecentTradesResponse,
+)
 from src.apps.external.errors import NotSupported
 from src.apps.external.registry import ConnectorRegistry
 from src.apps.services.market_data_service import MarketDataService
@@ -136,14 +143,226 @@ class FakeCredentialRepository:
             "encrypted_secret_key": encrypted_secret_key,
             "key_label": key_label or "",
             "metadata": metadata or {},
+            "enabled": True,
+            "connection_status": "unknown",
+            "last_checked_at": None,
+            "last_error_code": None,
+            "last_error_message": None,
+            "capabilities": {},
+            "status_updated_at": None,
             "created_at": existing["created_at"] if existing else now,
             "updated_at": now,
         }
         self._data[key] = row
         return row
 
+    async def update_state(
+        self,
+        user_id: UUID,
+        exchange_name: str,
+        *,
+        enabled: bool,
+        connection_status: str,
+        status_updated_at: str,
+    ) -> dict | None:
+        row = self._data.get((str(user_id), exchange_name))
+        if row is None:
+            return None
+        row.update(
+            {
+                "enabled": enabled,
+                "connection_status": connection_status,
+                "status_updated_at": status_updated_at,
+                "last_error_code": None if enabled else "credential_disabled",
+                "last_error_message": None if enabled else "Credential is disabled.",
+                "updated_at": status_updated_at,
+            }
+        )
+        return row
+
+    async def update_validation_status(
+        self,
+        *,
+        user_id: UUID,
+        exchange_name: str,
+        credential_id: UUID,
+        connection_status: str,
+        capability: str,
+        checked_at: str,
+        error_code: str | None,
+        message: str | None,
+        capabilities: dict,
+    ) -> None:
+        row = self._data.get((str(user_id), exchange_name))
+        if row is None:
+            return
+        row.update(
+            {
+                "connection_status": connection_status,
+                "last_checked_at": checked_at,
+                "last_error_code": error_code,
+                "last_error_message": message,
+                "capabilities": capabilities,
+                "status_updated_at": checked_at,
+                "updated_at": checked_at,
+            }
+        )
+
     async def delete(self, user_id: UUID, exchange_name: str) -> bool:
         return self._data.pop((str(user_id), exchange_name), None) is not None
+
+
+class FakeOrderRepository:
+    """In-memory sandbox order history store."""
+
+    def __init__(self) -> None:
+        self._orders: list[dict] = []
+        self._fills: list[dict] = []
+        self._events: list[dict] = []
+        self._seq = 0
+
+    def _now(self) -> str:
+        self._seq += 1
+        return (
+            _dt.datetime(2026, 6, 7, tzinfo=_dt.timezone.utc)
+            + _dt.timedelta(seconds=self._seq)
+        ).isoformat()
+
+    @staticmethod
+    def _encode_cursor(row: dict) -> str:
+        raw_cursor = f"{row['created_at']}|{row['id']}".encode()
+        return urlsafe_b64encode(raw_cursor).decode().rstrip("=")
+
+    @staticmethod
+    def _decode_cursor(cursor: str | None) -> tuple[str, str | None] | None:
+        if not cursor:
+            return None
+        raw_cursor = cursor
+        try:
+            padded = cursor + ("=" * (-len(cursor) % 4))
+            raw_cursor = urlsafe_b64decode(padded.encode()).decode()
+        except Exception:
+            raw_cursor = cursor
+        if "|" not in raw_cursor:
+            return raw_cursor, None
+        created_at, row_id = raw_cursor.rsplit("|", 1)
+        return created_at, row_id or None
+
+    async def get_by_client_order_id(
+        self,
+        user_id: UUID,
+        client_order_id: str,
+    ) -> dict | None:
+        for order in self._orders:
+            if order["user_id"] == str(user_id) and order["idempotency_key"] == client_order_id:
+                return await self.get_detail(user_id, UUID(order["id"]))
+        return None
+
+    async def create_sandbox_order(
+        self,
+        *,
+        user_id: UUID,
+        credential_id: UUID | None,
+        order_payload: dict,
+        fills: list[dict],
+        events: list[dict],
+    ) -> dict:
+        created_at = order_payload.get("created_at") or self._now()
+        order = {
+            "id": str(uuid4()),
+            "user_id": str(user_id),
+            "credential_id": str(credential_id) if credential_id else None,
+            "created_at": created_at,
+            "updated_at": created_at,
+            **order_payload,
+        }
+        self._orders.append(order)
+        for fill in fills:
+            self._fills.append(
+                {
+                    "id": str(uuid4()),
+                    "order_id": order["id"],
+                    "user_id": str(user_id),
+                    "created_at": fill.get("filled_at") or created_at,
+                    **fill,
+                }
+            )
+        for event in events:
+            self._events.append(
+                {
+                    "id": str(uuid4()),
+                    "order_id": order["id"],
+                    "user_id": str(user_id),
+                    "created_at": event.get("created_at") or created_at,
+                    **event,
+                }
+            )
+        return await self.get_detail(user_id, UUID(order["id"]))
+
+    async def list_orders(
+        self,
+        user_id: UUID,
+        *,
+        symbol: str | None = None,
+        status: str | None = None,
+        limit: int = 50,
+        cursor: str | None = None,
+    ) -> tuple[list[dict], str | None]:
+        rows = [row for row in self._orders if row["user_id"] == str(user_id)]
+        if symbol:
+            rows = [row for row in rows if row["symbol"] == symbol]
+        if status:
+            rows = [row for row in rows if row["status"] == status]
+        if cursor:
+            decoded = self._decode_cursor(cursor)
+            if decoded is not None:
+                cursor_created_at, cursor_id = decoded
+                rows = [
+                    row
+                    for row in rows
+                    if row["created_at"] < cursor_created_at
+                    or (
+                        cursor_id is not None
+                        and row["created_at"] == cursor_created_at
+                        and row["id"] < cursor_id
+                    )
+                ]
+        rows.sort(key=lambda row: (row["created_at"], row["id"]), reverse=True)
+        next_cursor = self._encode_cursor(rows[limit - 1]) if len(rows) > limit else None
+        page = rows[:limit]
+        return [self._with_fills(row) for row in page], next_cursor
+
+    def _with_fills(self, order: dict) -> dict:
+        fills = [
+            row
+            for row in self._fills
+            if row["user_id"] == order["user_id"] and row["order_id"] == order["id"]
+        ]
+        return {**order, "fills": fills}
+
+    async def get_detail(self, user_id: UUID, order_id: UUID) -> dict | None:
+        order = next(
+            (
+                row
+                for row in self._orders
+                if row["user_id"] == str(user_id) and row["id"] == str(order_id)
+            ),
+            None,
+        )
+        if order is None:
+            return None
+        fills = [
+            row
+            for row in self._fills
+            if row["user_id"] == str(user_id) and row["order_id"] == str(order_id)
+        ]
+        events = [
+            row
+            for row in self._events
+            if row["user_id"] == str(user_id) and row["order_id"] == str(order_id)
+        ]
+        events.sort(key=lambda row: row["created_at"])
+        return {**order, "fills": fills, "events": events}
 
 
 class FakeBinanceSandboxClient:
@@ -208,6 +427,7 @@ class FakeBinanceSandboxClient:
             "transactTime": 1760000000000,
             "fills": [
                 {
+                    "tradeId": "trade-123",
                     "price": payload.get("price", "50000.00"),
                     "qty": payload.get("quantity", "0.001"),
                     "commission": "0",
@@ -277,6 +497,11 @@ def fake_credential_repo():
 
 
 @pytest.fixture()
+def fake_order_repo():
+    return FakeOrderRepository()
+
+
+@pytest.fixture()
 def simulation_store():
     return SimulationStore()
 
@@ -292,6 +517,7 @@ def test_app(
     fake_profile_repo,
     fake_agent_result_repo,
     fake_credential_repo,
+    fake_order_repo,
     simulation_store,
     monkeypatch,
 ):
@@ -314,6 +540,7 @@ def test_app(
         settings=test_settings,
         credential_service=CredentialService(fake_credential_repo, test_settings),
         client_factory=lambda api_key="", secret_key="": FakeBinanceSandboxClient(),
+        order_repository=fake_order_repo,
     )
     app.state.market_data_service = MarketDataService(
         ConnectorRegistry(),
@@ -402,6 +629,40 @@ class FakeExchangeClient:
                 volume="800.00",
             )
         ]
+
+    async def get_order_book(self, symbol: str, limit: int = 20) -> OrderBookResponse:
+        return OrderBookResponse(
+            symbol=symbol.upper(),
+            provider=self.PROVIDER,
+            source="binance_testnet",
+            depth=limit,
+            timestamp=datetime(2026, 1, 1, tzinfo=timezone.utc),
+            last_update_id="123",
+            bids=[OrderBookLevel(price="49999.00", quantity="0.50")],
+            asks=[OrderBookLevel(price="50001.00", quantity="0.45")],
+        )
+
+    async def get_recent_trades(
+        self,
+        symbol: str,
+        limit: int = 50,
+    ) -> RecentTradesResponse:
+        return RecentTradesResponse(
+            symbol=symbol.upper(),
+            provider=self.PROVIDER,
+            source="binance_testnet",
+            timestamp=datetime(2026, 1, 1, tzinfo=timezone.utc),
+            trades=[
+                RecentTrade(
+                    trade_id="1",
+                    price="50000.00",
+                    quantity="0.10",
+                    side="unknown",
+                    timestamp=datetime(2026, 1, 1, tzinfo=timezone.utc),
+                    source="binance_testnet",
+                )
+            ][:limit],
+        )
 
 
 class FakeNotSupportedClient(FakeExchangeClient):

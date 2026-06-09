@@ -55,7 +55,7 @@ describe("RecentAlertsTimeline", () => {
       </MemoryRouter>,
     )
 
-    expect(screen.getByText("No alerts received.")).toBeDefined()
+    expect(screen.getByText("No simulation or system alerts received.")).toBeDefined()
   })
 
   it("renders retry state for network errors", async () => {

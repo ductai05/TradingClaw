@@ -14,6 +14,8 @@ const credentials: CredentialRecord[] = [
     label: "Binance testnet key",
     maskedValue: "bnt_****_7K2A",
     status: "connected",
+    enabled: true,
+    capabilities: {},
     permissions: ["read", "trade"],
     createdAt: "2026-06-01T00:00:00.000Z",
     updatedAt: "2026-06-02T00:00:00.000Z",
@@ -25,6 +27,8 @@ const credentials: CredentialRecord[] = [
     label: "Binance fallback key",
     maskedValue: "**** **** ****",
     status: "disconnected",
+    enabled: true,
+    capabilities: {},
     permissions: ["read"],
     updatedAt: "2026-06-01T00:00:00.000Z",
   },
@@ -35,6 +39,8 @@ const credentials: CredentialRecord[] = [
     label: "Unsupported provider key",
     maskedValue: "cb_****_8AA1",
     status: "error",
+    enabled: true,
+    capabilities: {},
     permissions: [],
     updatedAt: "2026-05-30T00:00:00.000Z",
   },
@@ -188,5 +194,20 @@ describe("CredentialManagement", () => {
     )
 
     expect(screen.queryByText("SHOULD_NOT_RENDER")).toBeNull()
+  })
+
+  it("displays spinning Refresh icon when isValidating is true", () => {
+    render(
+      <CredentialManagement
+        credentials={credentials}
+        isValidating={true}
+        onRetry={vi.fn()}
+        onDelete={vi.fn()}
+        onRotate={vi.fn()}
+      />,
+    )
+
+    const refreshButton = screen.getByRole("button", { name: /refresh/i })
+    expect(refreshButton.querySelector(".animate-spin")).not.toBeNull()
   })
 })

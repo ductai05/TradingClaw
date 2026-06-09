@@ -278,6 +278,58 @@
     background-size: 220% 100%;
     animation: glass-shimmer 1.7s ease-in-out infinite;
   }
+
+  /* Custom scrollbar visible on hover */
+  .custom-scrollbar-visible-hover {
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE/Edge */
+    transition: scrollbar-color 0.2s ease;
+  }
+
+  .custom-scrollbar-visible-hover::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+    background: transparent;
+  }
+
+  .custom-scrollbar-visible-hover::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 4px;
+    transition: background-color 0.2s ease;
+  }
+
+  .custom-scrollbar-visible-hover:hover {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(156, 163, 175, 0.2) transparent;
+  }
+
+  .custom-scrollbar-visible-hover:hover::-webkit-scrollbar-thumb {
+    background-color: rgba(156, 163, 175, 0.25);
+  }
+
+  .custom-scrollbar-visible-hover::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(156, 163, 175, 0.45);
+  }
+
+  /* Custom scrollbar always visible */
+  .custom-scrollbar-fixed {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(156, 163, 175, 0.25) transparent;
+  }
+
+  .custom-scrollbar-fixed::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .custom-scrollbar-fixed::-webkit-scrollbar-thumb {
+    background-color: rgba(156, 163, 175, 0.25);
+    border-radius: 4px;
+  }
+
+  .custom-scrollbar-fixed::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(156, 163, 175, 0.45);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -10,10 +10,10 @@ const logoutMock = vi.hoisted(() => vi.fn())
 const notifySignOutMock = vi.hoisted(() => vi.fn())
 const backendStatusMock = vi.hoisted(() => vi.fn())
 const profileMock = vi.hoisted(() => vi.fn())
-const monitorStatusMock = vi.hoisted(() => vi.fn())
+const botStatusMock = vi.hoisted(() => vi.fn())
 
 vi.mock("@/features/dashboard/hooks/use-dashboard-data", () => ({
-  useMonitorStatus: () => monitorStatusMock(),
+  useDashboardBotStatus: () => botStatusMock(),
 }))
 
 vi.mock("@/hooks/use-auth", () => ({
@@ -48,7 +48,7 @@ describe("Topbar Phase B1 shell UX", () => {
     notifySignOutMock.mockReset()
     backendStatusMock.mockReset()
     profileMock.mockReset()
-    monitorStatusMock.mockReset()
+    botStatusMock.mockReset()
     logoutMock.mockResolvedValue({ error: null })
     backendStatusMock.mockReturnValue({
       description: "Health endpoint responded in 84 ms.",
@@ -56,7 +56,7 @@ describe("Topbar Phase B1 shell UX", () => {
       latencyMs: 84,
       status: "connected",
     })
-    monitorStatusMock.mockReturnValue({
+    botStatusMock.mockReturnValue({
       data: {
         byStatus: { running: 2, triggered: 1, stopped: 1 },
       },

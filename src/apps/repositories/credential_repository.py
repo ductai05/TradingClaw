@@ -72,6 +72,7 @@ class CredentialRepository:
         encrypted_api_key: str,
         encrypted_secret_key: str,
         key_label: str | None = None,
+        metadata: dict | None = None,
     ) -> dict:
         payload = {
             "user_id": str(user_id),
@@ -79,6 +80,14 @@ class CredentialRepository:
             "encrypted_api_key": encrypted_api_key,
             "encrypted_secret_key": encrypted_secret_key,
             "key_label": key_label,
+            "metadata": metadata or {},
+            "enabled": True,
+            "connection_status": "unknown",
+            "last_checked_at": None,
+            "last_error_code": None,
+            "last_error_message": None,
+            "capabilities": {},
+            "status_updated_at": None,
         }
 
         try:
@@ -99,6 +108,92 @@ class CredentialRepository:
         except APIError:
             logger.exception(
                 "Failed to upsert credential for user_id=%s exchange=%s",
+                user_id,
+                exchange_name,
+            )
+            raise
+
+    async def update_state(
+        self,
+        user_id: UUID,
+        exchange_name: str,
+        *,
+        enabled: bool,
+        connection_status: str,
+        status_updated_at: str,
+    ) -> dict | None:
+        payload = {
+            "enabled": enabled,
+            "connection_status": connection_status,
+            "status_updated_at": status_updated_at,
+            "last_error_code": None if enabled else "credential_disabled",
+            "last_error_message": None if enabled else "Credential is disabled.",
+        }
+        try:
+            resp = (
+                self._client.table(self.TABLE)
+                .update(payload)
+                .eq("user_id", str(user_id))
+                .eq("exchange_name", exchange_name)
+                .execute()
+            )
+            if resp is None or not resp.data:
+                return None
+            return resp.data[0]
+        except APIError:
+            logger.exception(
+                "Failed to update credential state for user_id=%s exchange=%s",
+                user_id,
+                exchange_name,
+            )
+            raise
+
+    async def update_validation_status(
+        self,
+        *,
+        user_id: UUID,
+        exchange_name: str,
+        credential_id: UUID,
+        connection_status: str,
+        capability: str,
+        checked_at: str,
+        error_code: str | None,
+        message: str | None,
+        capabilities: dict,
+    ) -> None:
+        credential_payload = {
+            "connection_status": connection_status,
+            "last_checked_at": checked_at,
+            "last_error_code": error_code,
+            "last_error_message": message,
+            "capabilities": capabilities,
+            "status_updated_at": checked_at,
+        }
+        event_payload = {
+            "credential_id": str(credential_id),
+            "user_id": str(user_id),
+            "exchange_name": exchange_name,
+            "status": connection_status,
+            "capability": capability,
+            "error_code": error_code,
+            "message": message,
+            "capabilities": capabilities,
+            "checked_at": checked_at,
+        }
+        try:
+            (
+                self._client.table(self.TABLE)
+                .update(credential_payload)
+                .eq("user_id", str(user_id))
+                .eq("exchange_name", exchange_name)
+                .execute()
+            )
+            self._client.table("credential_validation_events").insert(
+                event_payload
+            ).execute()
+        except APIError:
+            logger.exception(
+                "Failed to persist credential validation for user_id=%s exchange=%s",
                 user_id,
                 exchange_name,
             )

@@ -77,6 +77,18 @@ be stored.
 | `LLM_TOTAL_TIMEOUT_S` | `6.0` | Optional total wall-clock timeout for provider calls. |
 | `LLM_MONTHLY_BUDGET_USD` | `200` | Optional monthly LLM budget threshold. |
 
+## 9. ML Gateway
+
+These variables are read by the main backend only. They must not be added as
+`VITE_*` variables and must not be exposed to browser responses, screenshots,
+logs, or frontend tests.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `ML_SERVICE_BASE_URL` | empty | External ML service origin used by the main-backend gateway. Empty config returns unavailable ML states. |
+| `ML_SERVICE_API_KEY` | empty | Server-side service credential for backend-to-ML requests. Never expose to frontend. |
+| `ML_SERVICE_TIMEOUT_SECONDS` | `10.0` | Timeout for backend-to-ML status, Kronos, FinBERT, and Isolation Forest calls. |
+
 ## `.env.example` Template
 
 ```env
@@ -124,4 +136,9 @@ LLM_DEFAULT_OUTPUT_COST_PER_1M=0
 LLM_DEFAULT_PROVIDER=groq
 LLM_TOTAL_TIMEOUT_S=6.0
 LLM_MONTHLY_BUDGET_USD=200
+
+# ML Gateway (server-side only)
+ML_SERVICE_BASE_URL=<server-side-ml-service-origin>
+ML_SERVICE_API_KEY=<server-side-ml-service-key>
+ML_SERVICE_TIMEOUT_SECONDS=10.0
 ```

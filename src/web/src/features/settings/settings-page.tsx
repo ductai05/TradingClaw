@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useSearchParams } from "react-router-dom"
-import { Bell, Brain, KeyRound, Palette, UserCog } from "lucide-react"
+import { Bell, Brain, UserCog } from "lucide-react"
 
 import { EmptyState } from "@/components/shared/empty-state"
 import { ErrorState } from "@/components/shared/error-state"
@@ -16,20 +16,16 @@ import {
   saveNotificationPreferences,
 } from "./settings-schemas"
 import type { SettingsScreenState } from "./types"
-import { CredentialsSettingsTab } from "./components/credentials-settings-tab"
 import { LLMSettingsTab } from "./components/llm-settings-tab"
 import { NotificationPreferences as NotificationPreferencesPanel } from "./components/notification-preferences"
 import { ProfileSettingsTab } from "./components/profile-settings-tab"
-import { ThemePreferences } from "./components/theme-preferences"
 
-type SettingsTab = "profile" | "credentials" | "llm" | "notifications" | "appearance"
+type SettingsTab = "profile" | "llm" | "notifications"
 
 const tabs: Array<{ id: SettingsTab; label: string; icon: typeof UserCog }> = [
   { id: "profile", label: "Profile", icon: UserCog },
-  { id: "credentials", label: "API Credentials", icon: KeyRound },
   { id: "llm", label: "AI / LLM", icon: Brain },
   { id: "notifications", label: "Notifications", icon: Bell },
-  { id: "appearance", label: "Appearance", icon: Palette },
 ]
 
 function tabFromSearch(value: string | null): SettingsTab {
@@ -65,9 +61,9 @@ export default function SettingsPage() {
   if (screenState === "network") {
     return (
       <ErrorState
-        error={new Error("Network request failed.")}
-        title="Settings unavailable"
-        onRetry={() => setSearchParams({})}
+         error={new Error("Network request failed.")}
+         title="Settings unavailable"
+         onRetry={() => setSearchParams({})}
       />
     )
   }
@@ -132,7 +128,6 @@ export default function SettingsPage() {
 
         <section className="min-w-0" aria-live="polite">
           {activeTab === "profile" ? <ProfileSettingsTab /> : null}
-          {activeTab === "credentials" ? <CredentialsSettingsTab /> : null}
           {activeTab === "llm" ? <LLMSettingsTab /> : null}
           {activeTab === "notifications" ? (
             <div className="grid gap-4">
@@ -145,7 +140,6 @@ export default function SettingsPage() {
               </Button>
             </div>
           ) : null}
-          {activeTab === "appearance" ? <ThemePreferences /> : null}
         </section>
       </GlassSurface>
     </div>

@@ -262,6 +262,8 @@ class OrderFill(BaseModel):
     qty: str
     commission: str
     commission_asset: str
+    trade_id: str | None = None
+    filled_at: datetime | None = None
 
 
 class SandboxOrder(BaseModel):
@@ -282,3 +284,72 @@ class SandboxOrder(BaseModel):
     source: Literal["binance_testnet"] = BINANCE_TESTNET_SOURCE
     created_at: datetime
 
+
+class OrderStatusEventType(str, Enum):
+    submitted = "submitted"
+    accepted = "accepted"
+    filled = "filled"
+    partially_filled = "partially_filled"
+    rejected = "rejected"
+    cancelled = "cancelled"
+    failed = "failed"
+
+
+class OrderFillRecord(BaseModel):
+    """Persisted fill row safe for frontend display."""
+
+    id: UUID
+    order_id: UUID
+    exchange_trade_id: str | None = None
+    price: str
+    quantity: str
+    commission: str
+    commission_asset: str | None = None
+    filled_at: datetime
+
+
+class OrderStatusEventRecord(BaseModel):
+    """Persisted sanitized order status event."""
+
+    id: UUID
+    order_id: UUID
+    event_type: OrderStatusEventType
+    status: str | None = None
+    error_code: str | None = None
+    message: str | None = None
+    created_at: datetime
+
+
+class SandboxOrderRecord(BaseModel):
+    """Persisted sandbox order summary."""
+
+    id: UUID
+    exchange_order_id: str | None = None
+    client_order_id: str
+    symbol: str
+    side: OrderSide
+    type: SandboxOrderType
+    status: str
+    source: Literal["binance_testnet"] = BINANCE_TESTNET_SOURCE
+    account_mode: Literal["sandbox"] = SANDBOX_ACCOUNT_MODE
+    price: str
+    orig_qty: str
+    executed_qty: str
+    cumulative_quote_qty: str
+    fills_count: int = 0
+    created_at: datetime
+
+
+class SandboxOrderDetail(SandboxOrderRecord):
+    """Persisted sandbox order with fills and lifecycle events."""
+
+    fills: list[OrderFillRecord] = Field(default_factory=list)
+    events: list[OrderStatusEventRecord] = Field(default_factory=list)
+
+
+class OrderHistoryResponse(BaseModel):
+    """Paginated current-user sandbox order history."""
+
+    orders: list[SandboxOrderRecord]
+    next_cursor: str | None = None
+    limit: int

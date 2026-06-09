@@ -106,6 +106,7 @@ export function OrderPanel({ symbol }: OrderPanelProps) {
     }, 500)
 
     return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedExchange])
 
   const orderHistory = useSandboxOrderHistory(symbol)

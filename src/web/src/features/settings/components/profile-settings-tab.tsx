@@ -157,14 +157,14 @@ export function ProfileSettingsTab() {
           </p>
         ) : null}
 
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-3 items-start">
           <div className="grid gap-2 text-sm">
             <label className="font-medium" htmlFor={currentPasswordId}>Current password</label>
             <Input
               id={currentPasswordId}
               aria-invalid={Boolean(passwordErrors.currentPassword)}
               aria-describedby={passwordErrors.currentPassword ? `${currentPasswordId}-error` : undefined}
-              autoComplete="current-password"
+              autoComplete="new-password"
               className="bg-background/70"
               type="password"
               value={passwordValues.currentPassword}

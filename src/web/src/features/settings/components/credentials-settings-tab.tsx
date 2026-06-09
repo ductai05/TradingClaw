@@ -40,7 +40,10 @@ export function CredentialsSettingsTab() {
   const isSaving = rotateMutation.isPending
 
   async function handleUpdateCredentials() {
-    if (!apiKey.trim() || !secretKey.trim()) {
+    const apiVal = apiKey.trim()
+    const secretVal = secretKey.trim()
+
+    if (!apiVal || !secretVal) {
       notifyWarning("Validation failed", "API Key and Secret Key are required.")
       return
     }
@@ -49,8 +52,8 @@ export function CredentialsSettingsTab() {
 
     try {
       await rotateMutation.mutateAsync({
-        apiKey: apiKey.trim(),
-        secretKey: secretKey.trim(),
+        apiKey: apiVal,
+        secretKey: secretVal,
         exchangeName: "binance_testnet",
         keyLabel: resolvedLabel.trim() || "Binance Testnet API credential",
         operation: "rotate",
@@ -65,7 +68,6 @@ export function CredentialsSettingsTab() {
   }
 
   const status = binanceCredential?.status ?? "unknown"
-  const maskedVal = binanceCredential?.maskedValue ?? "Not configured"
 
   return (
     <GlassSurface className="grid gap-5 rounded-lg p-4 sm:p-5">
@@ -75,7 +77,7 @@ export function CredentialsSettingsTab() {
             <Database className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-lg font-semibold tracking-tight">API credentials (Binance Testnet)</h2>
+            <h2 className="text-lg font-semibold tracking-tight">API credentials</h2>
             <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
               Update your Binance Testnet API and Secret keys to enable live account queries and orders.
             </p>
@@ -89,16 +91,16 @@ export function CredentialsSettingsTab() {
         </Badge>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-3 items-start">
         <div className="grid gap-2 text-sm">
           <label className="font-medium" htmlFor={apiKeyId}>API Key</label>
           <Input
             id={apiKeyId}
             className="bg-background/70"
-            type="password"
+            type="text"
             value={apiKey}
             onChange={(event) => setApiKey(event.target.value)}
-            placeholder={maskedVal}
+            autoComplete="off"
           />
         </div>
         <div className="grid gap-2 text-sm">
@@ -109,7 +111,7 @@ export function CredentialsSettingsTab() {
             type="password"
             value={secretKey}
             onChange={(event) => setSecretKey(event.target.value)}
-            placeholder="••••••••••••••••"
+            autoComplete="new-password"
           />
         </div>
         <div className="grid gap-2 text-sm">

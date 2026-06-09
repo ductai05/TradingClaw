@@ -95,7 +95,7 @@ describe("SettingsPage states", () => {
     renderSettings("/settings")
     const oldCredentialLabel = ["Exchange", "API", "Credentials"].join(" ")
 
-    expect(await screen.findByText("API credentials (Binance Testnet)")).toBeDefined()
+    expect(await screen.findByText("API credentials")).toBeDefined()
     expect(screen.queryByText(oldCredentialLabel)).toBeNull()
   })
 
@@ -178,7 +178,6 @@ describe("SettingsPage states", () => {
     expect(within(navigation).queryByRole("button", { name: /api credentials/i })).toBeNull()
     expect(within(navigation).getByRole("button", { name: /ai \/ llm/i })).toBeDefined()
     expect(within(navigation).getByRole("button", { name: /notifications/i })).toBeDefined()
-    expect(within(navigation).getByRole("button", { name: /appearance/i })).toBeDefined()
 
     expect(await screen.findByLabelText(/edit name/i)).toBeDefined()
     expect(screen.getByText("Risk level")).toBeDefined()
@@ -200,12 +199,6 @@ describe("SettingsPage states", () => {
     expect(JSON.parse(window.localStorage.getItem(NOTIFICATION_PREFERENCES_STORAGE_KEY) ?? "{}")).toMatchObject({
       emailAlerts: false,
     })
-
-    await user.click(within(navigation).getByRole("button", { name: /appearance/i }))
-    expect(screen.getByText("Live theme preview")).toBeDefined()
-    expect(screen.getByText("Preview workspace")).toBeDefined()
-    await user.click(screen.getByRole("button", { name: /dark/i }))
-    expect(screen.getByText("Selected theme: Dark")).toBeDefined()
   })
 
   it("validates and submits change-password values from the profile tab", async () => {

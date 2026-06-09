@@ -67,6 +67,15 @@ function responseFor(url?: string) {
       last_updated_at: "2026-06-02T00:00:00.000Z",
     }
   }
+  if (url === API_ENDPOINTS.sandboxBalances) {
+    return {
+      balances: [
+        { asset: "USDT", free: "10000.00", locked: "0.00" },
+        { asset: "BTC", free: "0.50000", locked: "0.00" },
+        { asset: "ETH", free: "5.0000", locked: "0.00" },
+      ],
+    }
+  }
   if (url === API_ENDPOINTS.dashboardPortfolioHistory) {
     return {
       state: "available",

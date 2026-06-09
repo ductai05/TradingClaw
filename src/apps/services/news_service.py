@@ -417,21 +417,41 @@ class NewsService:
         
         try:
             async with httpx.AsyncClient() as client:
-                resp = await client.post(url, json=data, headers=headers, timeout=8.0)
+                resp = await client.post(url, json=data, headers=headers, timeout=10.0)
                 if resp.status_code == 200:
                     res_json = resp.json()
-                    text_content = res_json["candidates"][0]["content"]["parts"][0]["text"]
+                    candidates = res_json.get("candidates", [])
+                    if not candidates:
+                        logger.warning("Gemini API returned no candidates.")
+                        return {}
                     
-                    if "```json" in text_content:
-                        text_content = text_content.split("```json")[1].split("```")[0].strip()
-                    elif "```" in text_content:
-                        text_content = text_content.split("```")[1].split("```")[0].strip()
+                    text_content = candidates[0].get("content", {}).get("parts", [{}])[0].get("text", "")
+                    
+                    if not text_content:
+                        logger.warning("Gemini API returned empty text.")
+                        return {}
                         
-                    return json.loads(text_content.strip())
+                    # Remove markdown formatting if present
+                    clean_text = text_content.strip()
+                    if clean_text.startswith("```json"):
+                        clean_text = clean_text[7:]
+                    elif clean_text.startswith("```"):
+                        clean_text = clean_text[3:]
+                        
+                    if clean_text.endswith("```"):
+                        clean_text = clean_text[:-3]
+                        
+                    clean_text = clean_text.strip()
+                    
+                    try:
+                        return json.loads(clean_text)
+                    except json.JSONDecodeError as e:
+                        logger.warning("Failed to parse Gemini JSON: %s. Raw text: %s", e, text_content)
+                        return {}
                 elif resp.status_code == 429:
                     logger.warning("Gemini API rate limit hit (RPM).")
                 else:
-                    logger.warning("Gemini API returned status %d", resp.status_code)
+                    logger.warning("Gemini API returned status %d: %s", resp.status_code, resp.text)
         except Exception as exc:
             logger.warning("Failed to process news with LLM: %s", exc)
             

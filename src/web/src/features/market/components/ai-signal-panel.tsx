@@ -222,7 +222,9 @@ export function AiSignalPanel({ symbol, timeframe }: { symbol: string; timeframe
                       {forecast?.uiState === "success" ? (
                         <>
                           <SignalMetric label="Latest forecast close" value={formatPrice(latestForecast?.close)} />
-                          <SignalMetric label="Confidence" value={formatNumber(forecast.confidence)} />
+                          {forecast.confidence !== null && forecast.confidence !== undefined ? (
+                            <SignalMetric label="Confidence" value={formatNumber(forecast.confidence)} />
+                          ) : null}
                           <SignalMetric label="Horizon" value={`${forecast.horizon} candles`} />
                         </>
                       ) : null}
@@ -247,43 +249,8 @@ export function AiSignalPanel({ symbol, timeframe }: { symbol: string; timeframe
                     </SignalResultCard>
                   </>
                 )}
-
-                <SignalResultCard
-                  isStale={latestForecastHistory?.isStale}
-                  message={forecastHistoryMessage}
-                  state={forecastHistoryState}
-                  title="Persisted Kronos history"
-                >
-                  {forecastHistoryState === "success" && latestForecastHistory ? (
-                    <>
-                      <SignalMetric label="Latest forecast close" value={formatPrice(latestPersistedForecast?.close)} />
-                      <SignalMetric label="Generated" value={formatDate(latestForecastHistory.generatedAt)} />
-                      <SignalMetric label="Expires" value={formatDate(latestForecastHistory.expiresAt)} />
-                    </>
-                  ) : null}
-                </SignalResultCard>
-
-                <SignalResultCard
-                  isStale={latestAnomalyHistory?.isStale}
-                  message={anomalyHistoryMessage}
-                  state={anomalyHistoryState}
-                  title="Persisted Isolation history"
-                >
-                  {anomalyHistoryState === "success" && latestAnomalyHistory ? (
-                    <>
-                      <SignalMetric label="Anomaly" value={latestAnomalyHistory.isAnomaly ? "Detected" : "Not detected"} />
-                      <SignalMetric label="Score" value={formatNumber(latestAnomalyHistory.anomalyScore, 4)} />
-                      <SignalMetric label="Generated" value={formatDate(latestAnomalyHistory.generatedAt)} />
-                    </>
-                  ) : null}
-                </SignalResultCard>
               </>
             )}
-
-            <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/20 p-3 text-xs text-muted-foreground">
-              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <p>This panel does not place orders and does not convert model output into advice.</p>
-            </div>
           </div>
         )}
 

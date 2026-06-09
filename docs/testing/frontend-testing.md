@@ -2,7 +2,7 @@
 
 > **Application**: Vite + React 19 + TypeScript
 > **Test runner**: Vitest 4.x with jsdom environment
-> **Test count**: 87 test files across all features, components, stores, and API layers
+> **Test count**: 103 test files across all features, components, stores, and API layers
 > **CI**: `.github/workflows/frontend.yml` runs lint, test, and build on PRs
 
 ## 1. Test Stack
@@ -48,6 +48,8 @@ src/web/src/
 │   └── scratch.test.ts              # Scratch/experimental tests
 │
 ├── App.test.tsx                     # Root app rendering test
+├── hooks/
+│   └── use-auth.test.ts             # Auth hook state and session behavior
 │
 ├── components/shared/               # Shared component tests
 │   ├── app-breadcrumbs.test.tsx
@@ -60,6 +62,7 @@ src/web/src/
 │   ├── protected-workflow-state.test.tsx
 │   ├── protected-workflow-state.integration.test.tsx
 │   ├── skeletons.test.tsx
+│   ├── toast-provider.test.tsx
 │   ├── toast-events.test.tsx
 │   └── ui-redesign.test.tsx
 │
@@ -97,23 +100,35 @@ src/web/src/
 │   │   ├── dashboard-summary.test.ts
 │   │   ├── use-dashboard-data.test.tsx
 │   │   └── components/
-│   │       ├── active-bots-grid.test.tsx
-│   │       ├── market-overview-card.test.tsx
 │   │       ├── portfolio-summary-bar.test.tsx
 │   │       ├── portfolio-value-card.test.tsx
 │   │       └── recent-alerts-timeline.test.tsx
 │   ├── journal/                     # Trade journal
 │   │   ├── journal-page.test.tsx
-│   │   └── journal-storage.test.ts
+│   │   ├── journal-storage.test.ts
+│   │   └── components/
+│   │       └── journal-entry-form.test.tsx
 │   ├── market/                      # Market data
+│   │   ├── api.test.ts
 │   │   ├── market-stream.test.ts
+│   │   ├── sandbox-api.test.ts
+│   │   ├── hooks/
+│   │   │   └── use-sandbox.test.tsx
 │   │   ├── components/
+│   │   │   ├── ai-signal-panel.test.tsx
+│   │   │   ├── candlestick-chart.test.tsx
 │   │   │   ├── market-workspace.test.tsx
+│   │   │   ├── order-panel.test.tsx
 │   │   │   ├── price-ticker-bar.test.tsx
 │   │   │   ├── symbol-search.test.tsx
+│   │   │   ├── tutor-panel.test.tsx
 │   │   │   └── timeframe-selector.test.tsx
 │   │   └── stores/
 │   │       └── watchlist-store.test.ts
+│   ├── ml/                          # ML Gateway
+│   │   ├── ml-api.test.ts
+│   │   └── components/
+│   │       └── ml-gateway-status-card.test.tsx
 │   ├── onboarding/                  # User onboarding
 │   │   └── onboarding-page.test.tsx
 │   ├── profile/                     # Profile management
@@ -123,6 +138,12 @@ src/web/src/
 │   │   └── use-profile.test.tsx
 │   ├── reports/                     # Reports
 │   │   ├── reports-page.test.tsx
+│   │   ├── components/
+│   │   │   ├── anomaly-detection-panel.test.tsx
+│   │   │   ├── period-selector.test.tsx
+│   │   │   ├── price-forecast-chart.test.tsx
+│   │   │   ├── sentiment-timeline.test.tsx
+│   │   │   └── signal-history-table.test.tsx
 │   │   └── api/
 │   │       ├── reports-api.test.ts
 │   │       └── use-report-data.test.tsx
@@ -153,6 +174,7 @@ src/web/src/
 │
 ├── lib/                             # Library/utility tests
 │   ├── api-client.test.ts
+│   ├── backend-health.test.ts
 │   ├── redaction.test.ts
 │   ├── supabase.test.ts
 │   └── websocket-client.test.ts
@@ -199,6 +221,7 @@ Examples:
 - `use-profile.test.tsx` tests profile CRUD state management
 - `use-dashboard-data.test.tsx` tests dashboard data aggregation
 - `use-report-data.test.tsx` tests report data loading
+- `use-sandbox.test.tsx` tests sandbox balance, order history, detail, and mutation cache behavior
 
 ### 3.3 API Client Tests
 
@@ -207,7 +230,11 @@ Tests for the shared Axios-based API client and feature-specific API modules.
 Examples:
 - `lib/api-client.test.ts` tests base URL configuration, auth header injection, and error handling
 - `features/bots/bot-simulations-api.test.ts` tests simulation CRUD API calls
+- `features/market/api.test.ts` tests market data contract mapping
+- `features/market/sandbox-api.test.ts` tests sandbox balance and order mapping
+- `features/ml/ml-api.test.ts` tests ML Gateway DTO mapping and safe states
 - `features/profile/profile-api.test.ts` tests profile endpoint integration
+- `features/reports/api/reports-api.test.ts` tests Reports backend source mapping
 - `features/settings/credentials-api.test.ts` tests credential management calls
 - `features/settings/llm-api.test.ts` tests LLM settings API calls
 
@@ -350,13 +377,14 @@ No hard coverage gate is enforced in CI at this time. The TypeScript build (`tsc
 | --- | --- | --- | --- | --- |
 | Auth | login, register, forgot-password, reset-password pages | N/A (Supabase client) | password-strength-meter, public-auth-route | auth-store, auth-provider |
 | Profile | profile-page | profile-api | profile-form, profile-settings-tab | use-profile |
-| Dashboard | dashboard-page | dashboard-api | active-bots-grid, market-overview-card, portfolio-summary-bar, portfolio-value-card, recent-alerts-timeline | use-dashboard-data, dashboard-summary |
+| Dashboard | dashboard-page | dashboard-api | portfolio-summary-bar, portfolio-value-card, recent-alerts-timeline | use-dashboard-data, dashboard-summary |
 | Bots | bots-page | bot-simulations-api | bot-creation-wizard, bot-parameters-step, bot-performance-summary, bot-review-sidebar, bot-review-step, bot-strategy-step | use-bot-simulations, bot-wizard |
-| Market | N/A (workspace) | N/A (WebSocket) | market-workspace, price-ticker-bar, symbol-search, timeframe-selector | watchlist-store, market-stream |
+| Market | N/A (workspace) | api, sandbox-api | ai-signal-panel, candlestick-chart, market-workspace, order-panel, price-ticker-bar, symbol-search, timeframe-selector, tutor-panel | watchlist-store, market-stream, use-sandbox |
 | Alerts | alerts-page | N/A | alert-toasts | N/A |
 | Settings | settings-page | credentials-api, llm-api | add-credential-dialog, connected-exchanges-status, credential-confirm-dialog, credential-management, credentials-settings-tab, llm-provider-config, llm-settings-tab, llm-usage-dashboard, llm-usage-limits, llm-usage-log | settings-preferences |
-| Reports | reports-page | reports-api | N/A | use-report-data |
-| Journal | journal-page | N/A | N/A | journal-storage |
+| ML Gateway | N/A | ml-api | ml-gateway-status-card | N/A |
+| Reports | reports-page | reports-api | anomaly-detection-panel, period-selector, price-forecast-chart, sentiment-timeline, signal-history-table | use-report-data |
+| Journal | journal-page | N/A | journal-entry-form | journal-storage |
 | Onboarding | onboarding-page | N/A | N/A | N/A |
 | Layouts | N/A | N/A | root-layout, sidebar, topbar | N/A |
-| Lib | N/A | N/A | N/A | api-client, redaction, supabase, websocket-client |
+| Lib | N/A | N/A | N/A | api-client, backend-health, redaction, supabase, websocket-client |

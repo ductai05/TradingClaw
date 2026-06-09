@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 _RETIRED_PROVIDER = "vn" + "direct"
-MIGRATION = Path(f"src/db/004_{_RETIRED_PROVIDER}_purge.sql")
+MIGRATION = Path(f"src/db/004_{_RETIRED_PROVIDER}_purge_and_llm_token_logs.sql")
 
 
 def test_migration_prunes_retired_provider_rows_before_constraints():

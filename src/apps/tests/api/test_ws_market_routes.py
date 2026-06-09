@@ -11,10 +11,10 @@ class SpyWebSocketManager(FakeWebSocketManager):
         self.subscribed = []
         self.unsubscribed = []
         
-    async def subscribe(self, websocket, symbols):
+    async def subscribe(self, symbols, websocket):
         self.subscribed.append(symbols)
         
-    async def unsubscribe(self, websocket, symbols):
+    async def unsubscribe(self, symbols, websocket):
         self.unsubscribed.append(symbols)
 
 

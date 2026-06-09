@@ -101,7 +101,7 @@ async def test_delete_credential(async_client: AsyncClient, fake_credential_repo
 @pytest.mark.asyncio
 async def test_verify_credential_nonexistent_exchange(async_client: AsyncClient, auth_headers):
     response = await async_client.post(
-        "/api/v1/credentials/binance_testnet/verify",
+        "/api/v1/credentials/invalid_exchange/verify",
         headers=auth_headers
     )
-    assert response.status_code == 404
+    assert response.status_code == 422

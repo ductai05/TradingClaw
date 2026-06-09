@@ -296,20 +296,29 @@ read-only history through `/api/v1/ml/isolation-forest/anomalies`.
 ## Unit Test References
 
 - src/apps/tests/api/test_auth_routes.py
+- src/apps/tests/api/test_agent_results_routes.py
 - src/apps/tests/api/test_binance_sandbox_openapi.py
 - src/apps/tests/api/test_binance_sandbox_routes.py
 - src/apps/tests/api/test_bot_routes.py
+- src/apps/tests/api/test_credential_routes.py
 - src/apps/tests/api/test_dashboard_routes.py
 - src/apps/tests/api/test_health_routes.py
 - src/apps/tests/api/test_market_data_routes.py
+- src/apps/tests/api/test_market_phase_d_routes.py
 - src/apps/tests/api/test_monitor_routes.py
+- src/apps/tests/api/test_profile_routes.py
 - src/apps/tests/api/test_tutor_routes.py
+- src/apps/tests/api/test_ws_market_routes.py
 - src/apps/tests/core/test_app_config.py
 - src/apps/tests/core/test_binance_sandbox_config.py
 - src/apps/tests/core/test_encryption.py
+- src/apps/tests/db/test_market_phase_d_migration.py
+- src/apps/tests/db/test_ml_result_persistence_migration.py
+- src/apps/tests/db/test_provider_purge_migration.py
 - src/apps/tests/external/test_binance_client.py
 - src/apps/tests/external/test_binance_sandbox_client.py
 - src/apps/tests/external/test_binance_ws.py
+- src/apps/tests/integration/test_real_api.py
 - src/apps/tests/security/test_secret_hygiene.py
 - src/apps/tests/services/test_agent_result_service.py
 - src/apps/tests/services/test_binance_sandbox_service.py
@@ -317,27 +326,16 @@ read-only history through `/api/v1/ml/isolation-forest/anomalies`.
 - src/apps/tests/services/test_bot_sandbox_execution.py
 - src/apps/tests/services/test_bot_tick_evaluator.py
 - src/apps/tests/services/test_credential_service.py
-- src/apps/tests/services/test_credentials.py
 - src/apps/tests/services/test_market_data_service.py
+- src/apps/tests/services/test_ml_history_service.py
 - src/apps/tests/services/test_monitor_service.py
 - src/apps/tests/services/test_profile_service.py
-- src/apps/tests/services/test_profiles.py
 - src/apps/tests/services/test_simulation_store.py
 - src/apps/tests/services/test_tutor_service.py
 - src/apps/tests/services/test_websocket_manager.py
-- src/apps/tests/test_agent_results.py
-- src/apps/tests/test_bot_engine.py
-- src/apps/tests/test_bot_routes.py
-- src/apps/tests/test_credentials.py
-- src/apps/tests/test_market_data_routes.py
-- src/apps/tests/test_market_data_service.py
 - src/apps/tests/test_ml_client.py
+- src/apps/tests/test_ml_history_routes.py
 - src/apps/tests/test_ml_routes.py
-- src/apps/tests/test_monitor_routes.py
-- src/apps/tests/test_profiles.py
-- src/apps/tests/test_simulation_store.py
-- src/apps/tests/test_tutor_routes.py
-- src/apps/tests/test_websocket_manager.py
 
 Future smart-order persistence, order execution, and provider-cost tests are not Phase 3A tests.
 

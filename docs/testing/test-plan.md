@@ -164,7 +164,7 @@ python -m pytest src/apps/tests/ -v --cov=src/apps --cov-report=term-missing
 
 - **Target**: No hard gate yet; coverage reporting is available
 - **Enforcement**: TypeScript compilation (`tsc -b`) and lint (`eslint`) are CI gates
-- **Current**: 87 test files covering all major features, components, stores, and API layers
+- **Current**: 103 test files covering all major features, components, stores, and API layers
 
 Command:
 
@@ -192,7 +192,7 @@ This matrix maps each P0 NFR to the test files and commands that verify complian
 | NFR-SEC-03 | Reject withdrawal-capable keys | `services/test_credential_service.py` | Covered |
 | NFR-SEC-04 | JWT RS256 verification | `api/test_auth_routes.py` | Covered |
 | NFR-SEC-05 | RLS on user-owned tables | `db/test_provider_purge_migration.py` | Partial |
-| NFR-SEC-06 | Audit trail for sensitive actions | Future: `test_audit_logs.py` | Planned |
+| NFR-SEC-06 | Audit trail for sensitive actions | Conditional future: `test_audit_logs.py` after audit runtime is implemented | Planned |
 | NFR-SEC-07 | No secrets in repo | `security/test_secret_hygiene.py` | Covered |
 | NFR-SEC-09 | OWASP Top 10 baseline | Future: OWASP ZAP | Planned |
 | NFR-PR-01 | Minimum PII storage | Code review | Manual |
@@ -331,6 +331,6 @@ Secret variables must never be committed to the repository.
 | No E2E browser testing | N/A | P2 | Playwright or Cypress when UI stabilizes |
 | Backend coverage CI gate not enforced | NFR-M-01 | P0 | Done: Added `--cov-fail-under=80` to backend CI |
 | Frontend coverage not measured in CI | N/A | P1 | Add `@vitest/coverage-v8` and report |
-| Audit log test file missing | NFR-SEC-06 | P0 | Create `test_audit_logs.py` |
+| Audit runtime not implemented | NFR-SEC-06 | P0 | Create audit service/repository in a future feature, then add `test_audit_logs.py` |
 | Rate limiting tests | NFR-SEC-08 | P1 | After `slowapi` middleware is implemented |
 | LLM chaos/fallback tests | NFR-A-03 | P0 | After LLM provider abstraction is built |

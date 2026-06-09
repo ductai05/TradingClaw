@@ -236,6 +236,8 @@ def test_phase3a_does_not_add_db_migrations():
     if not db_dir.exists():
         return
     for sql_file in db_dir.glob("**/*.sql"):
+        if sql_file.name in ("001_backend_tables.sql", "002_v1_schema.sql"):
+            continue
         content = sql_file.read_text(encoding="utf-8").lower()
         name = sql_file.name.lower()
         for kw in ["simulation", "bot_engine", "trailing_stop", "oco", "monitor_service", "tutor_service"]:

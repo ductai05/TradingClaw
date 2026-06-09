@@ -86,10 +86,10 @@ This ensemble is planned/future context only. It must not be used as implementat
 
 Current Phase 3A model/logic tests:
 
-- `src/apps/tests/test_bot_engine.py`
-- `src/apps/tests/test_simulation_store.py`
-- `src/apps/tests/test_monitor_routes.py`
-- `src/apps/tests/test_tutor_routes.py`
+- `src/apps/tests/services/test_bot_engine.py`
+- `src/apps/tests/services/test_simulation_store.py`
+- `src/apps/tests/api/test_monitor_routes.py`
+- `src/apps/tests/api/test_tutor_routes.py`
 
 Future/planned model tests such as `test_kronos_predictor.py`, `test_finbert_sentiment.py`, `test_isolation_forest.py`, or LLM provider tests do not apply to Phase 3A.
 

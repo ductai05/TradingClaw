@@ -32,13 +32,18 @@
 ```
 src/apps/tests/
 ├── conftest.py                              # Shared fixtures (fake repos, JWT helper, async client)
+├── test_ml_client.py                        # Backend-mediated ML client DTO mapping and safe states
+├── test_ml_routes.py                        # ML Gateway route contracts
+├── test_ml_history_routes.py                # Persisted ML history route contracts
 ├── api/                                     # Route-level tests (FastAPI ASGI transport)
 │   ├── test_health_routes.py                # Health endpoint ✅ Phase 1
 │   ├── test_auth_routes.py                  # JWT auth validation ✅ Phase 1
 │   ├── test_bot_routes.py                   # Bot simulation routes + OpenAPI ✅ Phase 3A
+│   ├── test_dashboard_routes.py             # Phase E0 dashboard data contracts
 │   ├── test_monitor_routes.py               # Monitor status/alerts routes ✅ Phase 3A
 │   ├── test_tutor_routes.py                 # Tutor explanation routes ✅ Phase 3A
 │   ├── test_market_data_routes.py           # Market data REST routes ✅ Phase 2
+│   ├── test_market_phase_d_routes.py        # Backend D0.1 market contract routes
 │   ├── test_binance_sandbox_routes.py       # Binance sandbox REST routes
 │   ├── test_binance_sandbox_openapi.py      # Binance sandbox OpenAPI schema assertions
 │   ├── test_agent_results_routes.py         # Agent results ingestion routes
@@ -50,7 +55,9 @@ src/apps/tests/
 │   ├── test_binance_sandbox_config.py       # Sandbox config guards (LIVE_TRADING_ENABLED, TESTNET)
 │   └── test_encryption.py                   # Fernet credential encryption correctness
 ├── db/                                      # Database and migration tests
-│   └── test_provider_purge_migration.py     # Provider purge migration integrity
+│   ├── test_provider_purge_migration.py     # Provider purge and LLM token log migration integrity
+│   ├── test_market_phase_d_migration.py     # Backend D0.1 market contract migration integrity
+│   └── test_ml_result_persistence_migration.py # ML result persistence migration integrity
 ├── external/                                # Exchange client wrapper tests
 │   ├── test_binance_client.py               # Binance REST client ✅ Phase 2
 │   ├── test_binance_sandbox_client.py       # Binance Testnet safety guards
@@ -68,6 +75,7 @@ src/apps/tests/
     ├── test_bot_sandbox_execution.py         # Bot-triggered sandbox order execution
     ├── test_binance_sandbox_service.py       # Sandbox service (funds, idempotency, orders)
     ├── test_market_data_service.py           # Market data routing & errors ✅ Phase 2
+    ├── test_ml_history_service.py            # Sanitized ML history service mapping
     ├── test_websocket_manager.py             # WebSocket streaming, pings, fallback ✅ Phase 2
     ├── test_agent_result_service.py          # Agent result ingestion service
     ├── test_monitor_service.py               # Monitor alerts and status service
@@ -130,9 +138,17 @@ class FakeBinanceClient:
         return Ticker(symbol=symbol, price=Decimal("67000.00"), ...)
 ```
 
-## Migration Testing (Planned)
+## Migration Testing
 
-Migration testing applies to existing Phase 1-2 database schema only. Phase 3A must not add `src/db` migrations or table changes.
+Migration testing applies to existing database schema only. Phase 3A must not add `src/db` migrations or table changes.
+
+Implemented static migration integrity tests:
+
+- `src/apps/tests/db/test_provider_purge_migration.py`
+- `src/apps/tests/db/test_market_phase_d_migration.py`
+- `src/apps/tests/db/test_ml_result_persistence_migration.py`
+
+Ephemeral Postgres migration replay is still planned and not yet implemented.
 
 > File `test_migrations.py` chưa được implement. Sẽ thực hiện khi có ephemeral Postgres trong CI.
 

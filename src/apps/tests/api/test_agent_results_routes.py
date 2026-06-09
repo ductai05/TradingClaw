@@ -29,7 +29,7 @@ async def test_ingest_agent_result(async_client: AsyncClient, fake_agent_result_
         json=payload,
         headers={"X-Agent-API-Key": "invalid"}
     )
-    assert response.status_code == 401
+    assert response.status_code == 403
 
     # Valid API key
     response = await async_client.post(

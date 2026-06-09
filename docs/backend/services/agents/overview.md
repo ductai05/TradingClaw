@@ -99,10 +99,10 @@ These capabilities require separate specs, tasks, tests, dependency audits, and 
 
 ## Unit Test References
 
-Current Phase 3A planned tests:
+Current Phase 3A implemented tests:
 
-- `src/apps/tests/test_monitor_routes.py`
-- `src/apps/tests/test_tutor_routes.py`
+- `src/apps/tests/api/test_monitor_routes.py`
+- `src/apps/tests/api/test_tutor_routes.py`
 
 Future/planned tests such as `test_agent_orchestrator.py`, `test_fallback_chain.py`, and LLM provider tests do not apply to Phase 3A.
 

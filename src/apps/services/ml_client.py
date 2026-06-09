@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -362,14 +362,42 @@ class MLClient:
     ) -> KronosForecastResponse:
         raw_points = payload.get("predictions", [])
         points: list[KronosForecastPoint] = []
+        
+        # Calculate timeframe step for fallback timestamps
+        interval_str = request.interval
+        try:
+            unit = interval_str[-1]
+            val = int(interval_str[:-1])
+            if unit == "m":
+                td = timedelta(minutes=val)
+            elif unit == "h":
+                td = timedelta(hours=val)
+            elif unit == "d":
+                td = timedelta(days=val)
+            elif unit == "w":
+                td = timedelta(weeks=val)
+            elif unit == "M":
+                td = timedelta(days=val * 30)
+            else:
+                td = timedelta(minutes=1)
+        except Exception:
+            td = timedelta(minutes=1)
+            
+        last_timestamp = request.candles[-1].timestamp
+
         if isinstance(raw_points, list):
-            for item in raw_points:
-                if not isinstance(item, dict) or "timestamp" not in item:
+            for idx, item in enumerate(raw_points):
+                if not isinstance(item, dict):
                     continue
+                
+                ts = item.get("timestamp")
+                if not ts:
+                    ts = last_timestamp + (idx + 1) * td
+                
                 try:
                     points.append(
                         KronosForecastPoint(
-                            timestamp=item["timestamp"],
+                            timestamp=ts,
                             open=_number_string(item.get("open")),
                             high=_number_string(item.get("high")),
                             low=_number_string(item.get("low")),

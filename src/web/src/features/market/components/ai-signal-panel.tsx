@@ -174,7 +174,7 @@ export function AiSignalPanel({ symbol, timeframe }: { symbol: string; timeframe
                   <h3 className="text-sm font-semibold">ML Signal</h3>
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {symbol} on {timeframe}. AI output is informational only and not trading advice.
+                  AI output is informational only and not trading advice.
                 </p>
               </div>
               <Button
@@ -196,6 +196,58 @@ export function AiSignalPanel({ symbol, timeframe }: { symbol: string; timeframe
               </div>
             ) : (
               <>
+                {signal.candles.isError ? (
+                  <SignalResultCard
+                    message="Market candles are required before the backend ML gateway can be called."
+                    state="unavailable"
+                    title="Market data unavailable"
+                  />
+                ) : !signal.hasSafeMarketWindow ? (
+                  <SignalResultCard
+                    message="No safe candle window is available for Kronos or Isolation Forest requests."
+                    state="unavailable"
+                    title="ML input unavailable"
+                  />
+                ) : (
+                  <>
+                    <SignalResultCard
+                      message={mlStateMessage(
+                        forecastState,
+                        forecast?.message,
+                        "Kronos forecast is unavailable from the ML gateway.",
+                      )}
+                      state={forecastState}
+                      title="Live Kronos gateway check"
+                    >
+                      {forecast?.uiState === "success" ? (
+                        <>
+                          <SignalMetric label="Latest forecast close" value={formatPrice(latestForecast?.close)} />
+                          <SignalMetric label="Confidence" value={formatNumber(forecast.confidence)} />
+                          <SignalMetric label="Horizon" value={`${forecast.horizon} candles`} />
+                        </>
+                      ) : null}
+                    </SignalResultCard>
+
+                    <SignalResultCard
+                      message={mlStateMessage(
+                        anomalyState,
+                        anomaly?.message,
+                        "Isolation Forest anomaly result is unavailable from the ML gateway.",
+                      )}
+                      state={anomalyState}
+                      title="Live Isolation gateway check"
+                    >
+                      {anomaly?.uiState === "success" ? (
+                        <>
+                          <SignalMetric label="Anomaly" value={anomaly.isAnomaly ? "Detected" : "Not detected"} />
+                          <SignalMetric label="Score" value={formatNumber(anomaly.anomalyScore, 4)} />
+                          <SignalMetric label="Severity" value={anomaly.severity ?? "Unknown"} />
+                        </>
+                      ) : null}
+                    </SignalResultCard>
+                  </>
+                )}
+
                 <SignalResultCard
                   isStale={latestForecastHistory?.isStale}
                   message={forecastHistoryMessage}
@@ -225,58 +277,6 @@ export function AiSignalPanel({ symbol, timeframe }: { symbol: string; timeframe
                     </>
                   ) : null}
                 </SignalResultCard>
-
-                {signal.candles.isError ? (
-                  <SignalResultCard
-                    message="Market candles are required before the backend ML gateway can be called."
-                    state="unavailable"
-                    title="Market data unavailable"
-                  />
-                ) : !signal.hasSafeMarketWindow ? (
-                  <SignalResultCard
-                    message="No safe candle window is available for Kronos or Isolation Forest requests."
-                    state="unavailable"
-                    title="ML input unavailable"
-                  />
-                ) : (
-                  <>
-                    <SignalResultCard
-                  message={mlStateMessage(
-                    forecastState,
-                    forecast?.message,
-                    "Kronos forecast is unavailable from the ML gateway.",
-                  )}
-                  state={forecastState}
-                  title="Live Kronos gateway check"
-                >
-                  {forecast?.uiState === "success" ? (
-                    <>
-                      <SignalMetric label="Latest forecast close" value={formatPrice(latestForecast?.close)} />
-                      <SignalMetric label="Confidence" value={formatNumber(forecast.confidence)} />
-                      <SignalMetric label="Horizon" value={`${forecast.horizon} candles`} />
-                    </>
-                  ) : null}
-                </SignalResultCard>
-
-                <SignalResultCard
-                  message={mlStateMessage(
-                    anomalyState,
-                    anomaly?.message,
-                    "Isolation Forest anomaly result is unavailable from the ML gateway.",
-                  )}
-                  state={anomalyState}
-                  title="Live Isolation gateway check"
-                >
-                  {anomaly?.uiState === "success" ? (
-                    <>
-                      <SignalMetric label="Anomaly" value={anomaly.isAnomaly ? "Detected" : "Not detected"} />
-                      <SignalMetric label="Score" value={formatNumber(anomaly.anomalyScore, 4)} />
-                      <SignalMetric label="Severity" value={anomaly.severity ?? "Unknown"} />
-                    </>
-                  ) : null}
-                </SignalResultCard>
-                  </>
-                )}
               </>
             )}
 

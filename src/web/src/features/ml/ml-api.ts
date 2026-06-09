@@ -951,7 +951,7 @@ export function buildIsolationFeaturesFromBars(candles: CandleBar[]) {
   const previous = validCandles.at(-2)
   const changePercent = previous?.close ? ((latest.close - previous.close) / previous.close) * 100 : 0
   const rangePercent = ((latest.high - latest.low) / latest.close) * 100
-  const features = [latest.close, latest.volume, changePercent, rangePercent]
+  const features = [changePercent, latest.volume, rangePercent]
   return features.every(Number.isFinite) ? features : null
 }
 

@@ -241,9 +241,8 @@ async def predict_kronos(request: KronosRequest, api_key: str = Security(get_api
         )
         
         pred_records = pred_df.to_dict(orient="records")
-        for r in pred_records:
-            if "timestamp" in r and isinstance(r["timestamp"], pd.Timestamp):
-                r["timestamp"] = r["timestamp"].isoformat()
+        for idx, r in enumerate(pred_records):
+            r["timestamp"] = y_timestamp.iloc[idx].isoformat()
                 
         result = {
             "model_size": current_kronos_model,

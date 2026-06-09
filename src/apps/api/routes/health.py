@@ -25,8 +25,9 @@ async def health_check(
     ml_status = "unavailable"
     ml_message = "ML client not initialized."
 
+    import asyncio
     try:
-        status_res = await ml_client.get_status()
+        status_res = await asyncio.wait_for(ml_client.get_status(), timeout=1.5)
         ml_status = status_res.state
         if status_res.state in ("available", "degraded"):
             active_models = []
@@ -39,6 +40,9 @@ async def health_check(
             ml_message = ", ".join(active_models) if active_models else "None"
         else:
             ml_message = status_res.message or "One or more ML models are unavailable."
+    except asyncio.TimeoutError:
+        ml_status = "timeout"
+        ml_message = "ML status check timed out."
     except Exception as exc:
         ml_message = f"Error checking ML status: {str(exc)}"
 

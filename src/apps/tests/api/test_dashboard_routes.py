@@ -50,6 +50,26 @@ class FakePortfolioRepository:
         return rows[:limit]
 
 
+class FakeNewsService:
+    """Fake news service for routing tests."""
+
+    async def get_latest_news(self, limit: int = 15) -> list[dict]:
+        return [
+            {
+                "id": "news-1",
+                "title": "Bitcoin climbs above $69,000 as ETF inflows resume",
+                "snippet": "Bitcoin rallied after institutional investors resumed massive buying.",
+                "summary": "Bitcoin rallied after institutional investors resumed massive buying.",
+                "source": "GNews",
+                "url": "https://gnews.io/bitcoin",
+                "publishedAt": "2026-06-02T00:00:00Z",
+                "sentiment": "positive",
+                "confidence": 0.85,
+                "mentionedAssets": ["BTCUSDT"],
+            }
+        ]
+
+
 def _snapshot(
     user_id: UUID,
     total_value: str,
@@ -359,7 +379,8 @@ async def test_backend_status_and_dashboard_responses_do_not_expose_secrets(
 
 
 @pytest.mark.asyncio
-async def test_get_news_route(async_client, auth_headers):
+async def test_get_news_route(async_client, auth_headers, test_app):
+    test_app.state.news_service = FakeNewsService()
     response = await async_client.get(
         "/api/v1/dashboard/news?limit=5",
         headers=auth_headers,

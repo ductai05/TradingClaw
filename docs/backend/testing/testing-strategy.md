@@ -27,29 +27,56 @@
 
 ## Test Organization
 
+> For project-wide testing including frontend and Bruno, see [`docs/testing/test-plan.md`](../../testing/test-plan.md).
+
 ```
 src/apps/tests/
-├── conftest.py                 # Shared fixtures (fake repos, JWT helper, async client)
-├── test_health.py              # Health endpoint tests ✅ Phase 1
-├── test_auth.py                # JWT auth tests ✅ Phase 1
-├── test_profiles.py            # Profile CRUD tests ✅ Phase 1
-├── test_agent_results.py       # Agent ingestion/retrieval tests ✅ Phase 1
-├── test_credentials.py         # Credential encryption tests ✅ Phase 1
-├── test_binance_client.py      # Binance REST connector tests ✅ Phase 2
-├── test_binance_sandbox_client.py # Binance Testnet safety tests
-├── test_market_data_service.py # Market data service routing & errors ✅ Phase 2
-├── test_market_data_routes.py  # Market data REST route tests ✅ Phase 2
-├── test_websocket_manager.py   # WebSocket streaming, pings & fallback tests ✅ Phase 2
-├── test_smart_orders.py        # Future/planned smart order lifecycle tests; not Phase 3A
-├── test_orders.py              # Future/planned order execution guard tests; not Phase 3A
-├── test_llm_providers.py       # Future/planned LLM provider tests; not Phase 3A
-├── test_agent_orchestrator.py  # Future/planned fallback chain tests; not Phase 3A
-├── test_quota_service.py       # Future/planned cost governance tests; not Phase 3A
-├── test_migrations.py          # Existing schema migration tests; Phase 3A adds no migrations
-├── test_signal_explanations.py # Future/planned XAI tests; not Phase 3A
-├── test_balances_invariant.py  # Future/planned balance tests; not Phase 3A
-└── test_semantic_cache.py      # Future/planned cache tests; not Phase 3A
+├── conftest.py                              # Shared fixtures (fake repos, JWT helper, async client)
+├── api/                                     # Route-level tests (FastAPI ASGI transport)
+│   ├── test_health_routes.py                # Health endpoint ✅ Phase 1
+│   ├── test_auth_routes.py                  # JWT auth validation ✅ Phase 1
+│   ├── test_bot_routes.py                   # Bot simulation routes + OpenAPI ✅ Phase 3A
+│   ├── test_monitor_routes.py               # Monitor status/alerts routes ✅ Phase 3A
+│   ├── test_tutor_routes.py                 # Tutor explanation routes ✅ Phase 3A
+│   ├── test_market_data_routes.py           # Market data REST routes ✅ Phase 2
+│   ├── test_binance_sandbox_routes.py       # Binance sandbox REST routes
+│   └── test_binance_sandbox_openapi.py      # Binance sandbox OpenAPI schema assertions
+├── core/                                    # Configuration and encryption tests
+│   ├── test_app_config.py                   # Application config / settings
+│   ├── test_binance_sandbox_config.py       # Sandbox config guards (LIVE_TRADING_ENABLED, TESTNET)
+│   └── test_encryption.py                   # Fernet credential encryption correctness
+├── db/                                      # Database and migration tests
+│   └── test_provider_purge_migration.py     # Provider purge migration integrity
+├── external/                                # Exchange client wrapper tests
+│   ├── test_binance_client.py               # Binance REST client ✅ Phase 2
+│   ├── test_binance_sandbox_client.py       # Binance Testnet safety guards
+│   └── test_binance_ws.py                   # Binance WebSocket wrapper
+├── integration/                             # Conditional real-network tests
+│   └── test_real_api.py                     # Live Binance Testnet connectivity (skipped by default)
+├── security/                                # Security and secret hygiene
+│   └── test_secret_hygiene.py               # Scans code/docs/Bruno for leaked secrets
+└── services/                                # Service-layer business logic tests
+    ├── test_profiles.py                     # Profile CRUD ✅ Phase 1
+    ├── test_credentials.py                  # Credential management ✅ Phase 1
+    ├── test_bot_engine.py                   # Trailing stop / OCO engine ✅ Phase 3A
+    ├── test_simulation_store.py             # In-memory simulation store ✅ Phase 3A
+    ├── test_bot_tick_evaluator.py            # Background tick evaluation
+    ├── test_bot_sandbox_execution.py         # Bot-triggered sandbox order execution
+    ├── test_binance_sandbox_service.py       # Sandbox service (funds, idempotency, orders)
+    ├── test_market_data_service.py           # Market data routing & errors ✅ Phase 2
+    ├── test_websocket_manager.py             # WebSocket streaming, pings, fallback ✅ Phase 2
+    └── test_llm_usage_logging.py             # LLM token usage logging
 ```
+
+Future/planned test files (not yet implemented):
+- `test_smart_orders.py` — smart order lifecycle; not Phase 3A
+- `test_orders.py` — order execution guards; not Phase 3A
+- `test_llm_providers.py` — LLM provider tests; not Phase 3A
+- `test_agent_orchestrator.py` — fallback chain tests; not Phase 3A
+- `test_quota_service.py` — cost governance tests; not Phase 3A
+- `test_signal_explanations.py` — XAI tests; not Phase 3A
+- `test_balances_invariant.py` — balance tests; not Phase 3A
+- `test_semantic_cache.py` — cache tests; not Phase 3A
 
 ## Phase 3A Bot Engine Simulation Tests
 
@@ -57,11 +84,11 @@ Phase 3A tests are limited to in-memory backend simulation behavior. They must n
 
 Implemented Phase 3A test files:
 
-- `src/apps/tests/test_bot_engine.py`
-- `src/apps/tests/test_simulation_store.py`
-- `src/apps/tests/test_bot_routes.py`
-- `src/apps/tests/test_monitor_routes.py`
-- `src/apps/tests/test_tutor_routes.py`
+- `src/apps/tests/services/test_bot_engine.py`
+- `src/apps/tests/services/test_simulation_store.py`
+- `src/apps/tests/api/test_bot_routes.py`
+- `src/apps/tests/api/test_monitor_routes.py`
+- `src/apps/tests/api/test_tutor_routes.py`
 
 The Phase 3A test slice covers 63 tests in this implementation. It includes pure engine tests, direct store tests, route contract tests, OpenAPI assertions, and scope-boundary audits.
 

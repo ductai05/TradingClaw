@@ -19,13 +19,13 @@ Capture these before code changes:
 
 Use this order for substantial UI or UX work:
 
-1. `/speckit.specify` creates the product-level UI/UX spec.
-2. `/speckit.clarify` resolves ambiguity that changes behavior, scope, or tests.
-3. `/speckit.plan` creates the technical plan.
-4. `/speckit.tasks` creates implementation tasks.
-5. `/speckit.analyze` detects gaps across spec, plan, and tasks.
+1. `/speckit-specify` creates the product-level UI/UX spec.
+2. `/speckit-clarify` resolves ambiguity that changes behavior, scope, or tests.
+3. `/speckit-plan` creates the technical plan.
+4. `/speckit-tasks` creates implementation tasks.
+5. `/speckit-analyze` detects gaps across spec, plan, and tasks.
 6. Fix spec, plan, and task issues found by analyze.
-7. `/speckit.implement` implements only approved tasks.
+7. `/speckit-implement` implements only approved tasks.
 
 Current active Spec Kit path is read from:
 

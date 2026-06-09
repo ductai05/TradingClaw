@@ -310,6 +310,16 @@ read-only history through `/api/v1/ml/isolation-forest/anomalies`.
 - `src/apps/tests/test_ml_client.py`
 - `src/apps/tests/test_ml_routes.py`
 - `src/apps/tests/security/test_secret_hygiene.py`
+- `src/apps/tests/services/test_profiles.py`
+- `src/apps/tests/services/test_credentials.py`
+- `src/apps/tests/services/test_market_data_service.py`
+- `src/apps/tests/api/test_market_data_routes.py`
+- `src/apps/tests/services/test_websocket_manager.py`
+- `src/apps/tests/services/test_bot_engine.py`
+- `src/apps/tests/services/test_simulation_store.py`
+- `src/apps/tests/api/test_bot_routes.py`
+- `src/apps/tests/api/test_monitor_routes.py`
+- `src/apps/tests/api/test_tutor_routes.py`
 
 Future smart-order persistence, order execution, and provider-cost tests are not Phase 3A tests.
 

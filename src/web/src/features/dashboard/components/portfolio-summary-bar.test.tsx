@@ -70,4 +70,22 @@ describe("PortfolioSummaryBar", () => {
     await user.click(screen.getByRole("button", { name: /retry/i }))
     expect(onRetry).toHaveBeenCalledTimes(1)
   })
+
+  it("renders zero balance layout when exchange credentials are not configured", () => {
+    render(
+      <PortfolioSummaryBar
+        summary={{
+          state: "unavailable",
+          source: "portfolio_snapshots",
+          items: [],
+          unavailableReason: "Portfolio value is unavailable because no API credentials are configured.",
+        }}
+      />
+    )
+
+    // Should display the normal layout table and padded empty rows instead of error overlays
+    expect(screen.getAllByText("$0").length).toBeGreaterThan(0)
+    expect(screen.getAllByText("-").length).toBeGreaterThan(0)
+    expect(screen.queryByText("Portfolio value unavailable")).toBeNull()
+  })
 })

@@ -15,6 +15,22 @@ const sentimentBadgeClasses: Record<string, string> = {
   unknown: "border-muted-foreground/30 bg-muted/40 text-muted-foreground hover:bg-muted/50",
 }
 
+/** Format date as HH:mm DD/MM/YYYY in UTC+0 */
+function formatNewsDate(dateStr: string | null | undefined): string {
+  if (!dateStr) return ""
+  try {
+    const d = new Date(dateStr)
+    const hh = String(d.getUTCHours()).padStart(2, "0")
+    const mm = String(d.getUTCMinutes()).padStart(2, "0")
+    const dd = String(d.getUTCDate()).padStart(2, "0")
+    const mo = String(d.getUTCMonth() + 1).padStart(2, "0")
+    const yyyy = d.getUTCFullYear()
+    return `${hh}:${mm} ${dd}/${mo}/${yyyy} UTC`
+  } catch {
+    return ""
+  }
+}
+
 export function MarketOverview({ className }: MarketOverviewProps) {
   const articles = useNewsFeed()
 
@@ -37,7 +53,7 @@ export function MarketOverview({ className }: MarketOverviewProps) {
               <div key={article.id} className="p-3.5 hover:bg-muted/20 transition-colors flex flex-col gap-2">
                 <div className="flex items-start justify-between gap-3">
                   <a
-                    href={article.source}
+                    href={article.url}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-xs font-semibold text-foreground hover:text-primary transition-colors flex items-center gap-1 group leading-snug"
@@ -50,11 +66,11 @@ export function MarketOverview({ className }: MarketOverviewProps) {
                   </Badge>
                 </div>
                 <p className="text-[11px] text-muted-foreground line-clamp-2 leading-relaxed">
-                  {article.snippet}
+                  {article.summary || article.snippet}
                 </p>
                 <div className="flex items-center justify-between text-[9px] text-muted-foreground/60 font-medium">
-                  <span>{new URL(article.source).hostname}</span>
-                  <span>{new Date(article.publishedAt).toLocaleTimeString()}</span>
+                  <span>{article.source}</span>
+                  <span>{formatNewsDate(article.publishedAt)}</span>
                 </div>
               </div>
             ))}

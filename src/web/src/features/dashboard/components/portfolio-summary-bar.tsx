@@ -100,13 +100,29 @@ function formatCredentialName(exchange: string, keyLabel?: string | null): strin
   return humanized
 }
 
+function isCredentialNotFoundError(err: unknown): boolean {
+  if (!err) return false
+  const errorObj = err as Record<string, unknown>
+  if ("status" in errorObj && errorObj.status === 404) return true
+  const msg = String(errorObj.message || "").toLowerCase()
+  return msg.includes("not found") || msg.includes("credential") || msg.includes("not configured")
+}
+
 export function PortfolioSummaryBar({
-  error,
+  error: rawError,
   loading,
   onRetry,
   summary,
   updatedAt,
 }: PortfolioSummaryBarProps) {
+  const msg = (summary?.message || summary?.unavailableReason || "").toLowerCase()
+  const isNoCredential =
+    isCredentialNotFoundError(rawError) ||
+    (!summary?.items?.length &&
+      (msg.includes("credential") || msg.includes("configured")))
+
+  const error = isNoCredential ? null : rawError
+
   if (loading) {
     return (
       <Card className="glass-surface-strong">
@@ -142,7 +158,7 @@ export function PortfolioSummaryBar({
   }
 
   const items = summary?.items ?? []
-  if (items.length === 0) {
+  if (items.length === 0 && !isNoCredential) {
     return (
       <Card className="glass-surface-strong">
         <CardHeader className="pb-2">

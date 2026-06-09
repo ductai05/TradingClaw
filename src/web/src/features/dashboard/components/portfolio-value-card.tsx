@@ -3,6 +3,7 @@ import { TrendingDown, TrendingUp, Wallet } from "lucide-react"
 import { ProtectedWorkflowState } from "@/components/shared/protected-workflow-state"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Badge } from "@/components/ui/badge"
 import type { NormalizedApiError } from "@/lib/api-errors"
 import { mapDashboardErrorStatus } from "../dashboard-api"
 import type { PortfolioValueSummary } from "../types"
@@ -34,6 +35,14 @@ function formatCurrency(value: number | null, decimals = 0) {
   }).format(value)
 }
 
+function isCredentialNotFoundError(err: unknown): boolean {
+  if (!err) return false
+  const errorObj = err as Record<string, unknown>
+  if ("status" in errorObj && errorObj.status === 404) return true
+  const msg = String(errorObj.message || "").toLowerCase()
+  return msg.includes("not found") || msg.includes("credential") || msg.includes("not configured")
+}
+
 export function PortfolioValueCard({
   error: legacyError,
   loading: legacyLoading,
@@ -49,7 +58,18 @@ export function PortfolioValueCard({
   onRetry,
 }: PortfolioValueCardProps) {
   const loading = legacyLoading || portfolioLoading || portfolioHistoryLoading || balancesLoading
-  const error = legacyError || portfolioError || portfolioHistoryError || balancesError
+  
+  const msg = (portfolioSummary?.message || portfolioSummary?.unavailableReason || "").toLowerCase()
+  const isNoCredential =
+    isCredentialNotFoundError(portfolioError) ||
+    isCredentialNotFoundError(balancesError) ||
+    isCredentialNotFoundError(legacyError) ||
+    (!portfolioSummary?.items?.length &&
+      (msg.includes("credential") || msg.includes("configured")))
+
+  const error = isNoCredential
+    ? null
+    : (legacyError || portfolioError || portfolioHistoryError || balancesError)
 
   if (loading) {
     return (
@@ -111,20 +131,31 @@ export function PortfolioValueCard({
   const usdtLocked = usdtBalanceItem ? Number(usdtBalanceItem.locked) : 0
   const usdtTotal = usdtFree + usdtLocked
 
-  const unavailable = itemsWithValues.length === 0
+  const unavailable = !isNoCredential && itemsWithValues.length === 0
+  const portfolioState = portfolioSummary?.state ?? legacySummary?.state
 
   return (
     <Card className="h-full border-glass-border bg-card/60 backdrop-blur-md">
       <CardHeader className="pb-2">
-        <CardTitle className="flex items-center gap-2 text-sm font-semibold text-slate-300 uppercase tracking-wider">
-          <Wallet className="h-4 w-4 text-primary" />
-          Portfolio Value
+        <CardTitle className="flex items-center justify-between gap-2 text-sm font-semibold text-slate-300 uppercase tracking-wider">
+          <div className="flex items-center gap-2">
+            <Wallet className="h-4 w-4 text-primary" />
+            Portfolio Value
+          </div>
+          {portfolioState && portfolioState !== "available" && (
+            <Badge variant="outline" className="capitalize border-amber-500/30 bg-amber-500/10 text-amber-500">
+              {portfolioState}
+            </Badge>
+          )}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         {unavailable ? (
-          <div className="rounded-lg border border-dashed border-border bg-muted/30 p-4 text-sm text-muted-foreground">
-            {portfolioSummary?.unavailableReason ?? legacySummary?.unavailableReason ?? "Portfolio value is unavailable."}
+          <div className="rounded-lg border border-dashed border-border bg-muted/30 p-4 text-sm text-muted-foreground space-y-1">
+            <p className="text-sm font-medium text-foreground">Portfolio value unavailable</p>
+            <p>
+              {portfolioSummary?.unavailableReason ?? legacySummary?.unavailableReason ?? "Portfolio value is unavailable."}
+            </p>
           </div>
         ) : (
           <>
@@ -149,7 +180,7 @@ export function PortfolioValueCard({
                     {overallChangePercent >= 0 ? "+" : ""}{overallChangePercent.toFixed(2)}%
                   </span>
                 ) : (
-                  <span className="text-xs font-semibold text-muted-foreground">-</span>
+                  <span className="text-xs font-semibold text-muted-foreground">Change unavailable</span>
                 )}
               </div>
 
@@ -163,14 +194,14 @@ export function PortfolioValueCard({
                     {totalAbsoluteChange >= 0 ? "+" : ""}{formatCurrency(totalAbsoluteChange, 2)}
                   </span>
                 ) : (
-                  <span className="text-xs font-semibold text-muted-foreground">-</span>
+                  <span className="text-xs font-semibold text-muted-foreground">Change unavailable</span>
                 )}
               </div>
             </div>
 
             <div className="border-t border-glass-border/30 pt-3 space-y-1">
               <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground block">USDT Balance Only</span>
-              <div className="text-lg font-bold text-foreground tabular-nums">
+              <div className="text-lg font-bold text-slate-100 tabular-nums">
                 {usdtTotal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span className="text-xs text-muted-foreground font-medium">USDT</span>
               </div>
             </div>

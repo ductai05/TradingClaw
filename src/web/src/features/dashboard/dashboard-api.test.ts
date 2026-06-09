@@ -12,6 +12,7 @@ import {
   getDashboardPortfolioHistory,
   getDashboardRecentActivity,
   getDashboardStatus,
+  getDashboardNews,
   mapDashboardBackendStatusDto,
   mapDashboardBotStatusDto,
   mapDashboardErrorStatus,
@@ -372,5 +373,35 @@ describe("dashboard-api", () => {
         }),
       ),
     ).toBe("network-error")
+  })
+
+  it("calls the dashboard news endpoint and parses the response", async () => {
+    const mockNewsResponse = {
+      state: "available",
+      articles: [
+        {
+          id: "news-123",
+          title: "Test News Title",
+          snippet: "Test news snippet.",
+          summary: undefined,
+          source: "https://coindesk.com/test",
+          url: "",
+          publishedAt: "2026-06-02T00:00:00.000Z",
+          sentiment: "positive",
+          confidence: 0.9,
+          mentionedAssets: ["BTCUSDT"],
+        },
+      ],
+    }
+
+    installApiMock((config) => {
+      if (config.url === API_ENDPOINTS.dashboardNews) {
+        return mockNewsResponse
+      }
+      return { state: "unavailable" }
+    })
+
+    const res = await getDashboardNews(10)
+    expect(res).toEqual(mockNewsResponse)
   })
 })

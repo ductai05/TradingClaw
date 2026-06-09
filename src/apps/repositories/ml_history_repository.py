@@ -10,12 +10,17 @@ from datetime import datetime, timezone
 from typing import Any, Callable, Mapping
 from uuid import UUID
 
+import httpx
 from postgrest.exceptions import APIError
 from supabase import Client
 
 from src.apps.dependencies.supabase import get_supabase_client
 
 logger = logging.getLogger(__name__)
+
+# Retry configuration for transient connection errors
+_MAX_RETRIES = 3
+_RETRY_DELAYS = [0.5, 1.0, 2.0]
 
 Clock = Callable[[], datetime]
 
@@ -124,6 +129,36 @@ class MLHistoryRepository:
             query=query,
         )
 
+    @staticmethod
+    async def _execute_with_retry(db_query: Any) -> Any:
+        """Execute a Supabase query with retry on transient connection errors."""
+        for attempt in range(_MAX_RETRIES):
+            try:
+                return await asyncio.to_thread(db_query.execute)
+            except (
+                httpx.RemoteProtocolError,
+                httpx.ReadError,
+                ConnectionError,
+            ) as exc:
+                if attempt < _MAX_RETRIES - 1:
+                    delay = _RETRY_DELAYS[attempt]
+                    logger.warning(
+                        "DB query failed (attempt %d/%d): %s. Retrying in %.1fs...",
+                        attempt + 1,
+                        _MAX_RETRIES,
+                        exc,
+                        delay,
+                    )
+                    await asyncio.sleep(delay)
+                else:
+                    logger.error(
+                        "DB query failed after %d attempts: %s",
+                        _MAX_RETRIES,
+                        exc,
+                    )
+                    raise
+        return None  # pragma: no cover
+
     async def _fetch_rows(
         self,
         table: str,
@@ -151,7 +186,7 @@ class MLHistoryRepository:
                 .order("id", desc=True)
                 .limit(fetch_limit)
             )
-            response = await asyncio.to_thread(db_query.execute)
+            response = await self._execute_with_retry(db_query)
             return list(response.data or []) if response else []
         except APIError:
             logger.exception("Failed to list ML history table=%s user_id=%s", table, user_id)

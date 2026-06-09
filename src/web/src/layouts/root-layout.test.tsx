@@ -43,6 +43,10 @@ vi.mock("@/components/shared/toast-events", () => ({
   notifySignOut: vi.fn(),
 }))
 
+vi.mock("@/features/market/hooks/use-market-data", () => ({
+  useAssetSummaries: () => ({ data: { assets: [] }, isLoading: false }),
+}))
+
 function renderLayout(path = "/market") {
   return render(
     <ThemeProvider>

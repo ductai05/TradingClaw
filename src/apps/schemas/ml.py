@@ -399,3 +399,26 @@ class MLAnomalyHistoryResponse(MLHistoryBaseResponse):
     """Persisted Isolation Forest anomaly history response."""
 
     anomalies: list[MLAnomalyHistoryRecord] = Field(default_factory=list)
+
+
+class MLCompositeSignalRequest(BaseModel):
+    symbol: str
+    weight_kronos: float = Field(default=0.4, ge=0.0, le=1.0)
+    weight_isolation: float = Field(default=0.3, ge=0.0, le=1.0)
+    weight_finbert: float = Field(default=0.3, ge=0.0, le=1.0)
+    use_llm: bool = False
+
+    @field_validator("symbol")
+    @classmethod
+    def _validate_symbol(cls, value: str) -> str:
+        return normalize_binance_symbol(value)
+
+
+class MLCompositeSignalResponse(BaseModel):
+    symbol: str
+    signal: Literal["Bullish", "Bearish", "Neutral"]
+    confidence: int
+    kronos_output: dict[str, Any] | None = None
+    isolation_forest_output: dict[str, Any] | None = None
+    finbert_output: dict[str, Any] | None = None
+    summary: str | None = None

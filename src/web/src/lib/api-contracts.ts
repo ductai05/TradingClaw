@@ -10,6 +10,7 @@ export const API_ENDPOINTS = {
   sandboxOrders: "/orders",
   dashboardPortfolio: "/dashboard/portfolio",
   dashboardPortfolioHistory: "/dashboard/portfolio/history",
+  dashboardNews: "/dashboard/news",
   dashboardMarketTrend: "/dashboard/market-trend",
   dashboardBotStatus: "/dashboard/bot-status",
   dashboardAlerts: "/dashboard/alerts",

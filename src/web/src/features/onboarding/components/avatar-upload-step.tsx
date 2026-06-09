@@ -1,7 +1,6 @@
 import { ImagePlus, Upload } from "lucide-react"
 import type { ChangeEvent, DragEvent } from "react"
 
-import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { validateAvatarFile } from "../onboarding-schema"
 
@@ -11,7 +10,6 @@ interface AvatarUploadStepProps {
   previewUrl: string
   onAvatarAccepted: (previewUrl: string, fileName: string) => void
   onAvatarError: (message: string) => void
-  onSkip: () => void
 }
 
 function readFileAsDataUrl(file: File) {
@@ -28,7 +26,6 @@ export function AvatarUploadStep({
   fileName,
   onAvatarAccepted,
   onAvatarError,
-  onSkip,
   previewUrl,
 }: AvatarUploadStepProps) {
   async function acceptFile(file: File | undefined) {
@@ -94,11 +91,6 @@ export function AvatarUploadStep({
         </div>
       </div>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
-      <div className="flex justify-start">
-        <Button type="button" variant="outline" onClick={onSkip}>
-          Skip avatar
-        </Button>
-      </div>
     </div>
   )
 }

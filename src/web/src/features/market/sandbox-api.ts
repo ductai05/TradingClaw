@@ -25,8 +25,8 @@ export async function fetchSandboxBalances(): Promise<SandboxBalance[]> {
     ]
   }
 
-  const response = await api.get<{ balances: Array<Record<string, unknown>> }>(API_ENDPOINTS.sandboxBalances)
-  return response.balances.map(mapBalance)
+  const response = await api.get<{ balances?: Array<Record<string, unknown>> }>(API_ENDPOINTS.sandboxBalances)
+  return response?.balances?.map(mapBalance) ?? []
 }
 
 export async function placeSandboxOrder(order: SandboxOrderRequest): Promise<SandboxOrderResult> {
@@ -62,9 +62,9 @@ export async function fetchSandboxOrderHistory(
     },
   })
   return {
-    orders: response.orders.map(mapOrderRecord),
-    nextCursor: response.next_cursor,
-    limit: response.limit,
+    orders: response?.orders?.map(mapOrderRecord) ?? [],
+    nextCursor: response?.next_cursor,
+    limit: response?.limit ?? 25,
   }
 }
 

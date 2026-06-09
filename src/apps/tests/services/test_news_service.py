@@ -29,7 +29,18 @@ async def test_news_service_ingest_news_fallback():
 
     service = NewsService(mock_repo, ml_client=mock_ml_client)
     
-    # Ingest news (triggers fallback seeding since no live XML is mocked)
+    # Mock _fetch_all_sources to avoid real network requests
+    service._fetch_all_sources = AsyncMock(return_value=[
+        {
+            "title": "Bitcoin climbs above $69,000 as ETF inflows resume",
+            "snippet": "Bitcoin rallied after institutional investors resumed massive buying.",
+            "source": "GNews",
+            "url": "https://gnews.io/bitcoin",
+            "published_at": datetime.now(timezone.utc),
+        }
+    ])
+    
+    # Ingest news
     count = await service.ingest_news()
     assert count > 0
 

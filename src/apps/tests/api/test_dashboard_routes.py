@@ -358,6 +358,18 @@ async def test_backend_status_and_dashboard_responses_do_not_expose_secrets(
     assert all(value not in text for value in forbidden)
 
 
+@pytest.mark.asyncio
+async def test_get_news_route(async_client, auth_headers):
+    response = await async_client.get(
+        "/api/v1/dashboard/news?limit=5",
+        headers=auth_headers,
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["state"] in {"available", "empty"}
+    assert isinstance(data["articles"], list)
+
+
 def test_openapi_includes_dashboard_contracts(test_app):
     schema = test_app.openapi()
     paths = schema["paths"]
@@ -369,6 +381,7 @@ def test_openapi_includes_dashboard_contracts(test_app):
         "/api/v1/dashboard/alerts",
         "/api/v1/dashboard/recent-activity",
         "/api/v1/dashboard/status",
+        "/api/v1/dashboard/news",
     }
     assert expected.issubset(paths)
     components = schema["components"]["schemas"]

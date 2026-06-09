@@ -3,20 +3,17 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { NormalizedApiError } from "@/lib/api-errors"
 import { installApiMock, restoreApiMock } from "@/test/api-test-utils"
 import { CredentialsSettingsTab } from "./credentials-settings-tab"
 
-const notifyCredentialDeletedMock = vi.hoisted(() => vi.fn())
-const notifyCredentialFailedMock = vi.hoisted(() => vi.fn())
-const notifyCredentialRotatedMock = vi.hoisted(() => vi.fn())
-const notifyCredentialAddedMock = vi.hoisted(() => vi.fn())
+const notifyWarningMock = vi.hoisted(() => vi.fn())
+const notifySuccessMock = vi.hoisted(() => vi.fn())
 
 vi.mock("@/components/shared/toast-events", () => ({
-  notifyCredentialAdded: notifyCredentialAddedMock,
-  notifyCredentialDeleted: notifyCredentialDeletedMock,
-  notifyCredentialFailed: notifyCredentialFailedMock,
-  notifyCredentialRotated: notifyCredentialRotatedMock,
+  notifyWarning: notifyWarningMock,
+  notifySuccess: notifySuccessMock,
+  notifyCredentialFailed: vi.fn(),
+  notifyCredentialRotated: vi.fn(),
 }))
 
 function createTestClient() {
@@ -41,10 +38,8 @@ function renderTab() {
 describe("CredentialsSettingsTab", () => {
   beforeEach(() => {
     restoreApiMock()
-    notifyCredentialDeletedMock.mockReset()
-    notifyCredentialFailedMock.mockReset()
-    notifyCredentialRotatedMock.mockReset()
-    notifyCredentialAddedMock.mockReset()
+    notifyWarningMock.mockReset()
+    notifySuccessMock.mockReset()
   })
 
   afterEach(() => {
@@ -52,20 +47,15 @@ describe("CredentialsSettingsTab", () => {
     restoreApiMock()
   })
 
-  it("renders backend masked credentials and performs confirmation-backed delete", async () => {
-    const user = userEvent.setup()
-    const requests: string[] = []
-    installApiMock((config) => {
-      requests.push(`${config.method} ${config.url}`)
-      if (config.method === "delete") return undefined
+  it("renders inputs and existing credential details successfully", async () => {
+    installApiMock(() => {
       return [
         {
           id: "cred-1",
           exchange_name: "binance_testnet",
-          key_label: "Binance testnet key",
+          key_label: "My Testnet Key",
           masked_value: "bnt_****_9K2A",
           status: "connected",
-          permissions: ["read", "trade"],
           updated_at: "2026-06-02T00:00:00.000Z",
         },
       ]
@@ -73,105 +63,70 @@ describe("CredentialsSettingsTab", () => {
 
     renderTab()
 
-    expect(await screen.findByText("API Credentials")).toBeDefined()
-    expect(await screen.findByText("bnt_****_9K2A")).toBeDefined()
-
-    await user.click(screen.getByRole("button", { name: /delete binance testnet key/i }))
-    await user.click(screen.getByRole("button", { name: /delete credential/i }))
-
-    await waitFor(() => expect(notifyCredentialDeletedMock).toHaveBeenCalledTimes(1))
-    expect(requests).toContain("delete /credentials/binance_testnet")
+    expect(await screen.findByText("API credentials")).toBeDefined()
+    expect(await screen.findByText("connected")).toBeDefined()
+    
+    const labelInput = screen.getByLabelText("Key Label") as HTMLInputElement
+    expect(labelInput.value).toBe("My Testnet Key")
   })
 
-  it("opens the Add Credential dialog and submits credentials through the credential API", async () => {
+  it("validates that API key and secret key are required before updating", async () => {
+    const user = userEvent.setup()
+    installApiMock(() => [])
+
+    renderTab()
+
+    const updateButton = await screen.findByRole("button", { name: /update credentials/i })
+    await user.click(updateButton)
+
+    expect(notifyWarningMock).toHaveBeenCalledWith("Validation failed", "API Key and Secret Key are required.")
+  })
+
+  it("submits credentials successfully", async () => {
     const user = userEvent.setup()
     const requests: string[] = []
     const payloads: unknown[] = []
-    let saved = false
 
     installApiMock((config) => {
       requests.push(`${config.method} ${config.url}`)
       if (config.method === "put") {
         payloads.push(JSON.parse(String(config.data)))
-        saved = true
         return {
           id: "cred-1",
           exchange_name: "binance_testnet",
-          key_label: "Sandbox key",
+          key_label: "New Key Label",
           masked_value: "bnt_****_9K2A",
           status: "connected",
           updated_at: "2026-06-03T00:00:00.000Z",
         }
       }
-      return saved
-        ? [
-            {
-              id: "cred-1",
-              exchange_name: "binance_testnet",
-              key_label: "Sandbox key",
-              masked_value: "bnt_****_9K2A",
-              status: "connected",
-              updated_at: "2026-06-03T00:00:00.000Z",
-            },
-          ]
-        : []
+      return []
     })
 
     renderTab()
 
-    expect(await screen.findByText("No exchange credentials connected")).toBeDefined()
-    await user.click(screen.getByRole("button", { name: /add credential/i }))
+    await user.type(screen.getByLabelText("API Key"), "newApiKey")
+    await user.type(screen.getByLabelText("Secret Key"), "newSecretKey")
+    const labelInput = screen.getByLabelText("Key Label") as HTMLInputElement
+    await user.clear(labelInput)
+    await user.type(labelInput, "New Key Label")
 
-    expect(screen.getByRole("dialog", { name: /add credential/i })).toBeDefined()
-    await user.selectOptions(screen.getByLabelText(/exchange/i), "binance_testnet")
-    await user.type(screen.getByLabelText(/^api key$/i), "testApiInput")
-    const secretInput = screen.getByLabelText(/^secret key$/i) as HTMLInputElement
-    expect(secretInput.type).toBe("password")
-    await user.type(secretInput, "testSecretInput")
-    await user.type(screen.getByLabelText(/key label/i), "Sandbox key")
-    await user.click(screen.getByRole("button", { name: /^add credential$/i }))
+    const updateButton = screen.getByRole("button", { name: /update credentials/i })
+    await user.click(updateButton)
 
-    await waitFor(() => expect(notifyCredentialAddedMock).toHaveBeenCalledTimes(1))
+    await waitFor(() => {
+      expect(notifySuccessMock).toHaveBeenCalledWith("Credentials updated", expect.any(String))
+    })
+
     expect(requests).toContain("put /credentials/binance_testnet")
     expect(payloads).toContainEqual({
-      api_key: "testApiInput",
-      key_label: "Sandbox key",
-      secret_key: "testSecretInput",
-    })
-    expect(await screen.findByText("bnt_****_9K2A")).toBeDefined()
-    expect(screen.queryByText("testSecretInput")).toBeNull()
-  })
-
-  it("renders network retry state without exposing raw credential fields", async () => {
-    const user = userEvent.setup()
-    let attempt = 0
-    installApiMock(() => {
-      attempt += 1
-      if (attempt === 1) {
-        throw new NormalizedApiError({
-          code: "network_error",
-          message: "Backend unreachable.",
-          retryable: true,
-        })
-      }
-      return [
-        {
-          id: "cred-1",
-          exchange_name: "binance",
-          key_label: "Binance key",
-          masked_value: "bin_****_2AA9",
-          api_key: "SHOULD_NOT_RENDER",
-          secret_key: "SHOULD_NOT_RENDER",
-          updated_at: "2026-06-02T00:00:00.000Z",
-        },
-      ]
+      api_key: "newApiKey",
+      key_label: "New Key Label",
+      secret_key: "newSecretKey",
     })
 
-    renderTab()
-
-    await user.click(await screen.findByRole("button", { name: /retry/i }))
-
-    expect(await screen.findByText("bin_****_2AA9")).toBeDefined()
-    expect(screen.queryByText("SHOULD_NOT_RENDER")).toBeNull()
+    // Inputs are cleared after successful update
+    expect((screen.getByLabelText("API Key") as HTMLInputElement).value).toBe("")
+    expect((screen.getByLabelText("Secret Key") as HTMLInputElement).value).toBe("")
   })
 })

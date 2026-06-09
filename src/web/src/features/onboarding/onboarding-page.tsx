@@ -35,6 +35,7 @@ export default function OnboardingPage() {
     errors,
     goBack,
     goNext,
+    setCurrentStep,
     setErrors,
     skipAvatar,
     updateDraft,
@@ -75,8 +76,14 @@ export default function OnboardingPage() {
   ])
 
   function handleNext() {
-    const moved = goNext()
-    if (!moved) focusFirstInvalidField()
+    if (currentStep === 4 && (!draft.apiKey.trim() || !draft.secretKey.trim())) {
+      updateDraft({ apiKey: "", secretKey: "" })
+      setErrors({})
+      setCurrentStep(5)
+    } else {
+      const moved = goNext()
+      if (!moved) focusFirstInvalidField()
+    }
   }
 
   async function submitProfile() {
@@ -129,7 +136,11 @@ export default function OnboardingPage() {
       </Button>
       {currentStep < 5 ? (
         <Button type="button" onClick={handleNext}>
-          Continue
+          {currentStep === 1 && !draft.avatarPreviewUrl
+            ? "Skip"
+            : currentStep === 4 && (!draft.apiKey.trim() || !draft.secretKey.trim())
+            ? "Skip"
+            : "Continue"}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Button>
       ) : (
@@ -164,7 +175,6 @@ export default function OnboardingPage() {
                     updateDraft({ avatarPreviewUrl, avatarFileName })
                   }
                   onAvatarError={(avatar) => setErrors({ avatar })}
-                  onSkip={skipAvatar}
                 />
               ) : null}
               {currentStep === 2 ? (

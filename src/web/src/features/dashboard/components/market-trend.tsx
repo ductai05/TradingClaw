@@ -151,15 +151,28 @@ function MarketTrendRow({ symbol, isPinned, balances, onClick }: MarketTrendRowP
   const latestPersistedAnomaly = anomalyHistory?.anomalies[0]
   const anomalyScore = latestPersistedAnomaly ? (latestPersistedAnomaly.isAnomaly ? -1 : 1) : 1
 
-  const compositeScore = (wK * kronosScore) + (wI * anomalyScore) + (wF * sentimentScore)
+  // Fallback: when FinBERT is unavailable, redistribute its weight proportionally
+  const hasFinbert = latestArticle !== null && sentimentScore !== 0
+  let effectiveWK = wK
+  let effectiveWI = wI
+  let effectiveWF = wF
+
+  if (!hasFinbert) {
+    const totalKI = wK + wI
+    effectiveWK = totalKI > 0 ? wK / totalKI : 0.5
+    effectiveWI = totalKI > 0 ? wI / totalKI : 0.5
+    effectiveWF = 0
+  }
+
+  const compositeScore = (effectiveWK * kronosScore) + (effectiveWI * anomalyScore) + (effectiveWF * sentimentScore)
 
   let signalText = "Neutral"
   let signalColor = "text-muted-foreground bg-muted/40 border-muted-foreground/30"
 
-  if (compositeScore > 0.1) {
+  if (compositeScore > 0) {
     signalText = "Bullish"
     signalColor = "text-emerald-500 bg-emerald-500/10 border-emerald-500/30 dark:bg-emerald-500/5"
-  } else if (compositeScore < -0.1) {
+  } else if (compositeScore < 0) {
     signalText = "Bearish"
     signalColor = "text-rose-500 bg-rose-500/10 border-rose-500/30 dark:bg-rose-500/5"
   }
@@ -215,7 +228,7 @@ function MarketTrendRow({ symbol, isPinned, balances, onClick }: MarketTrendRowP
       <td className="py-3 px-4 text-muted-foreground max-w-[280px] truncate hidden md:table-cell" title={latestArticle ? latestArticle.title : "News is unavailable."}>
         {latestArticle ? (
           <a
-            href={latestArticle.source}
+            href={latestArticle.url}
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => e.stopPropagation()}
@@ -223,6 +236,7 @@ function MarketTrendRow({ symbol, isPinned, balances, onClick }: MarketTrendRowP
           >
             <Newspaper className="h-3.5 w-3.5 text-primary shrink-0" />
             <span className="truncate">{latestArticle.title}</span>
+            <span className="text-[9px] text-muted-foreground shrink-0">({latestArticle.source})</span>
           </a>
         ) : (
           <span className="flex items-center gap-1.5 text-muted-foreground/50">

@@ -3,6 +3,7 @@ import { BottomNav } from '@/components/shared/bottom-nav'
 import { CommandPalette } from '@/components/shared/command-palette'
 import { Sidebar } from './sidebar'
 import { Topbar } from './topbar'
+import { MarketMarquee } from '@/features/dashboard/components/market-marquee'
 
 export default function RootLayout() {
   return (
@@ -10,6 +11,7 @@ export default function RootLayout() {
       data-testid="app-shell"
       className="flex h-dvh min-h-dvh flex-col overflow-hidden bg-[hsl(var(--premium-bg-hsl))] text-foreground"
     >
+      <MarketMarquee />
       <Topbar />
       <div data-testid="app-content" className="flex min-w-0 flex-1 overflow-hidden">
         <Sidebar />

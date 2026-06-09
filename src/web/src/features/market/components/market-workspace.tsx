@@ -587,12 +587,6 @@ export function MarketWorkspace({ symbol }: MarketWorkspaceProps) {
 
           <aside className="min-w-0">
             <div className="sticky top-3 grid gap-3">
-              <div className="rounded-lg border border-border/70 bg-card/50 px-3 py-2 text-xs text-muted-foreground">
-                <div className="flex items-center gap-2">
-                  <Database className="h-4 w-4 text-primary" aria-hidden="true" />
-                  Backend D0.1 contracts only. Orders remain sandbox/Testnet.
-                </div>
-              </div>
               <AiSignalPanel symbol={symbol} timeframe={timeframe} />
             </div>
           </aside>

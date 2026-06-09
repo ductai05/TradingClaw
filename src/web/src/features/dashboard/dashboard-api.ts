@@ -507,3 +507,33 @@ export async function getDashboardStatus() {
   const raw = await api.get<unknown>(API_ENDPOINTS.dashboardStatus)
   return mapDashboardBackendStatusDto(raw)
 }
+
+const newsArticleSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  snippet: z.string(),
+  summary: z.string().nullable().optional(),
+  source: z.string(),
+  url: z.string().default(""),
+  publishedAt: z.string(),
+  sentiment: z.enum(["positive", "negative", "neutral", "unknown"]),
+  confidence: z.number().nullable().optional(),
+  mentionedAssets: z.array(z.string()).default([]),
+})
+
+const dashboardNewsSchema = z.object({
+  state: availabilityStateSchema,
+  articles: z.array(newsArticleSchema).default([]),
+  message: z.string().nullable().optional(),
+})
+
+export interface DashboardNews {
+  state: z.infer<typeof availabilityStateSchema>
+  articles: z.infer<typeof newsArticleSchema>[]
+  message?: string | null
+}
+
+export async function getDashboardNews(limit = 15): Promise<DashboardNews> {
+  const raw = await api.get<unknown>(API_ENDPOINTS.dashboardNews, { params: { limit } })
+  return dashboardNewsSchema.parse(raw)
+}

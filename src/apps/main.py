@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -25,10 +26,12 @@ from src.apps.core.config import get_settings
 from src.apps.external.binance_client import BinanceClient
 from src.apps.external.registry import ConnectorRegistry
 from src.apps.middleware.llm_usage_logging import LLMUsageLoggingMiddleware
+from src.apps.repositories.news_repository import NewsRepository
 from src.apps.services.binance_sandbox_service import BinanceSandboxService
 from src.apps.services.bot_tick_evaluator import BotTickEvaluator
 from src.apps.services.market_data_service import MarketDataService
 from src.apps.services.ml_client import MLClient
+from src.apps.services.news_service import NewsService
 from src.apps.services.simulation_store import SimulationStore
 from src.apps.services.websocket_manager import WebSocketManager
 
@@ -70,7 +73,19 @@ async def lifespan(application: FastAPI):
 
     logger.info("Backend shared services ready")
 
+    # Start background news polling task
+    news_polling_task = asyncio.create_task(
+        _news_polling_loop(application, settings)
+    )
+
     yield
+
+    # Shutdown: cancel news polling
+    news_polling_task.cancel()
+    try:
+        await news_polling_task
+    except asyncio.CancelledError:
+        pass
 
     application.state.ws_manager.remove_tick_listener(
         application.state.bot_tick_evaluator.enqueue_tick
@@ -79,6 +94,36 @@ async def lifespan(application: FastAPI):
     await application.state.ml_client.close()
     await http_client.aclose()
     logger.info("Backend shared services closed")
+
+
+async def _news_polling_loop(app: FastAPI, settings: "Settings") -> None:
+    """Background task that periodically ingests financial news."""
+    from src.apps.dependencies.supabase import get_supabase_client
+
+    interval = settings.NEWS_POLLING_INTERVAL_SECONDS
+    logger.info("News polling started (interval=%ds)", interval)
+
+    # Initial delay to let the app fully start
+    await asyncio.sleep(10)
+
+    while True:
+        try:
+            client = get_supabase_client()
+            repository = NewsRepository(client)
+            ml_client = getattr(app.state, "ml_client", None)
+            service = NewsService(repository, ml_client=ml_client, settings=settings)
+            count = await service.ingest_news()
+            if count:
+                logger.info("News polling ingested %d new articles", count)
+            else:
+                logger.debug("News polling: no new articles")
+        except asyncio.CancelledError:
+            logger.info("News polling task cancelled")
+            raise
+        except Exception:
+            logger.exception("News polling cycle failed")
+
+        await asyncio.sleep(interval)
 
 
 def create_app() -> FastAPI:

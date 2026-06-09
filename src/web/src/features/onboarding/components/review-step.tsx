@@ -31,7 +31,7 @@ export function ReviewStep({ draft, errorMessage, isSubmitting, onRetry }: Revie
         </div>
         <div className="grid gap-1 sm:grid-cols-[10rem_1fr]">
           <dt className="text-muted-foreground">Avatar</dt>
-          <dd className="font-medium">{draft.avatarFileName || "Skipped"}</dd>
+          <dd className="font-medium">{draft.avatarPreviewUrl ? draft.avatarFileName : "Not Configured"}</dd>
         </div>
         <div className="grid gap-1 sm:grid-cols-[10rem_1fr]">
           <dt className="text-muted-foreground">Risk level</dt>
@@ -43,12 +43,10 @@ export function ReviewStep({ draft, errorMessage, isSubmitting, onRetry }: Revie
         </div>
         <div className="grid gap-1 sm:grid-cols-[10rem_1fr]">
           <dt className="text-muted-foreground">Binance Testnet Key</dt>
-          <dd className="font-medium font-mono">
-            {draft.apiKey
-              ? draft.apiKey.length > 8
-                ? `${draft.apiKey.slice(0, 4)}...${draft.apiKey.slice(-4)}`
-                : "****"
-              : "Not provided"}
+          <dd className="font-medium">
+            {draft.apiKey.trim() && draft.secretKey.trim()
+              ? draft.keyLabel.trim() || "Binance Testnet API credential"
+              : "Not Configured"}
           </dd>
         </div>
       </dl>

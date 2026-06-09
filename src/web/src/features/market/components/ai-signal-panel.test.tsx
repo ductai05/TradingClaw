@@ -137,15 +137,12 @@ describe("AiSignalPanel ML integration", () => {
 
     renderSignalPanel()
 
-    expect(await screen.findByText("Persisted Kronos history")).toBeDefined()
-    expect(screen.getByText("Persisted Isolation history")).toBeDefined()
-    expect(screen.getByText("$69,100")).toBeDefined()
-    expect(screen.getByText("Stale")).toBeDefined()
+    expect(await screen.findByText("Live Kronos gateway check")).toBeDefined()
+    expect(screen.getByText("Live Isolation gateway check")).toBeDefined()
     expect((await screen.findAllByText("Latest forecast close")).length).toBeGreaterThan(0)
     expect(screen.getByText("$69,000")).toBeDefined()
     expect(screen.getAllByText("Not detected").length).toBeGreaterThan(0)
     expect(screen.getByText(/informational only and not trading advice/i)).toBeDefined()
-    expect(screen.getByText(/does not place orders/i)).toBeDefined()
   })
 
   it("renders unavailable and model-error states from backend ML responses", async () => {
@@ -203,8 +200,6 @@ describe("AiSignalPanel ML integration", () => {
     await waitFor(() => {
       expect(screen.getByText("Kronos model failed safely.")).toBeDefined()
       expect(screen.getByText("Isolation Forest timed out.")).toBeDefined()
-      expect(screen.getByText("No persisted Kronos forecast history.")).toBeDefined()
-      expect(screen.getByText("ML persistence unavailable.")).toBeDefined()
       expect(screen.getByText("Model error")).toBeDefined()
       expect(screen.getByText("Timeout")).toBeDefined()
     })

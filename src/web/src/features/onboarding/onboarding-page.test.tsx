@@ -34,7 +34,7 @@ function renderOnboarding() {
 async function completeRequiredSteps(user = userEvent.setup()) {
   await user.type(screen.getByLabelText(/full name/i), "Ada Lovelace")
   await user.click(screen.getByRole("button", { name: /continue/i }))
-  await user.click(screen.getByRole("button", { name: /skip avatar/i }))
+  await user.click(screen.getByRole("button", { name: /^skip$/i }))
   await user.click(screen.getByRole("button", { name: /balanced/i }))
   await user.click(screen.getByRole("button", { name: /continue/i }))
   await user.type(screen.getByLabelText(/investment goal/i), "Build a balanced long-term portfolio")
@@ -192,5 +192,99 @@ describe("OnboardingPage", () => {
     })
 
     expect(await screen.findByText("Choose a PNG, JPG, or WebP image.")).toBeDefined()
+  })
+
+  it("allows skipping the credential configuration and shows Not Configured in review", async () => {
+    const user = userEvent.setup()
+    renderOnboarding()
+
+    // Complete welcome
+    await user.type(screen.getByLabelText(/full name/i), "Ada Lovelace")
+    await user.click(screen.getByRole("button", { name: /continue/i }))
+    // Skip avatar
+    await user.click(screen.getByRole("button", { name: /^skip$/i }))
+    // Select risk level
+    await user.click(screen.getByRole("button", { name: /balanced/i }))
+    await user.click(screen.getByRole("button", { name: /continue/i }))
+    // Complete investment goal
+    await user.type(screen.getByLabelText(/investment goal/i), "Build a balanced long-term portfolio")
+    await user.click(screen.getByRole("button", { name: /continue/i }))
+
+    // Now at step 4 (Credential). Check that button is Skip because inputs are empty
+    const skipBtn = screen.getByRole("button", { name: /^skip$/i })
+    expect(skipBtn).toBeDefined()
+
+    // Click Skip
+    await user.click(skipBtn)
+
+    // Should transition to Review step and show "Not Configured" for both skipped fields
+    expect(screen.getByText("Review & Confirm")).toBeDefined()
+    expect(screen.getAllByText("Not Configured")).toHaveLength(2) // Avatar and Binance Testnet Key
+  })
+
+  it("shows Key Label in review when credentials are fully configured", async () => {
+    const user = userEvent.setup()
+    renderOnboarding()
+
+    // Complete welcome
+    await user.type(screen.getByLabelText(/full name/i), "Ada Lovelace")
+    await user.click(screen.getByRole("button", { name: /continue/i }))
+    // Skip avatar
+    await user.click(screen.getByRole("button", { name: /^skip$/i }))
+    // Select risk level
+    await user.click(screen.getByRole("button", { name: /balanced/i }))
+    await user.click(screen.getByRole("button", { name: /continue/i }))
+    // Complete investment goal
+    await user.type(screen.getByLabelText(/investment goal/i), "Build a balanced long-term portfolio")
+    await user.click(screen.getByRole("button", { name: /continue/i }))
+
+    // Type API key and Secret key
+    await user.type(screen.getByLabelText(/api key/i), "my-api-key")
+    await user.type(screen.getByLabelText(/secret key/i), "my-secret-key")
+    // Type a custom key label
+    await user.type(screen.getByLabelText(/key label/i), "My custom label")
+
+    // The button should say "Continue"
+    const continueBtn = screen.getByRole("button", { name: /continue/i })
+    expect(continueBtn).toBeDefined()
+
+    // Click Continue
+    await user.click(continueBtn)
+
+    // Should transition to Review step and show the custom label
+    expect(screen.getByText("Review & Confirm")).toBeDefined()
+    expect(screen.getByText("My custom label")).toBeDefined()
+    expect(screen.getByText("Not Configured")).toBeDefined() // Just Avatar is Not Configured
+  })
+
+  it("shows Skip button for incomplete credentials and shows Not Configured after skipping", async () => {
+    const user = userEvent.setup()
+    renderOnboarding()
+
+    // Complete welcome
+    await user.type(screen.getByLabelText(/full name/i), "Ada Lovelace")
+    await user.click(screen.getByRole("button", { name: /continue/i }))
+    // Skip avatar
+    await user.click(screen.getByRole("button", { name: /^skip$/i }))
+    // Select risk level
+    await user.click(screen.getByRole("button", { name: /balanced/i }))
+    await user.click(screen.getByRole("button", { name: /continue/i }))
+    // Complete investment goal
+    await user.type(screen.getByLabelText(/investment goal/i), "Build a balanced long-term portfolio")
+    await user.click(screen.getByRole("button", { name: /continue/i }))
+
+    // Type only API key, leave Secret key empty
+    await user.type(screen.getByLabelText(/api key/i), "partial-api-key")
+    
+    // The button should still say "Skip"
+    const skipBtn = screen.getByRole("button", { name: /^skip$/i })
+    expect(skipBtn).toBeDefined()
+
+    // Click Skip
+    await user.click(skipBtn)
+
+    // Should transition to Review step and show Not Configured for Binance Testnet Key
+    expect(screen.getByText("Review & Confirm")).toBeDefined()
+    expect(screen.getAllByText("Not Configured")).toHaveLength(2) // Avatar and Binance Testnet Key
   })
 })

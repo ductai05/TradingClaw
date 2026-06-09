@@ -175,6 +175,23 @@ function responseFor(url?: string) {
       ],
     }
   }
+  if (url === API_ENDPOINTS.dashboardNews) {
+    return {
+      state: "available",
+      articles: [
+        {
+          id: "news-1",
+          title: "Bitcoin climbs above $69,000 as ETF inflows resume",
+          snippet: "Bitcoin rallied after institutional investors resumed massive buying of spot Bitcoin exchange-traded funds.",
+          source: "https://www.reuters.com/technology/bitcoin-climbs-above-69000-etf-inflows-resume-2024-03-25/",
+          publishedAt: "2026-06-02T00:00:00.000Z",
+          sentiment: "positive",
+          confidence: 0.85,
+          mentionedAssets: ["BTCUSDT"],
+        },
+      ],
+    }
+  }
   if (url === API_ENDPOINTS.mlStatus) {
     return {
       state: "available",
@@ -195,6 +212,18 @@ function responseFor(url?: string) {
       },
       checked_at: "2026-06-02T00:00:00.000Z",
       message: "ML gateway is available.",
+    }
+  }
+  if (url === API_ENDPOINTS.mlFinbertSentiment) {
+    return {
+      state: "available",
+      label: "positive",
+      score: "0.95",
+      confidence: "0.95",
+      probabilities: { positive: 0.95, neutral: 0.03, negative: 0.02 },
+      model_name: "finbert",
+      model_version: "1.0",
+      generated_at: "2026-06-02T00:00:00.000Z",
     }
   }
   return {
@@ -231,8 +260,7 @@ describe("Dashboard page", () => {
     renderDashboard()
 
     await waitFor(() => {
-      expect(screen.getAllByText("$125,000").length).toBeGreaterThan(0)
-      expect(screen.getByText(/Portfolio Summary/)).toBeDefined()
+      expect(screen.getAllByText("$125,000.00").length).toBeGreaterThan(0)
       expect(screen.getByText("Portfolio Value")).toBeDefined()
       expect(screen.getByText("Market Trend")).toBeDefined()
       expect(screen.getByText("Recent Alerts")).toBeDefined()
@@ -274,7 +302,7 @@ describe("Dashboard page", () => {
       expect(screen.getByText("Portfolio value unavailable")).toBeDefined()
       expect(screen.getByText("Portfolio snapshots are unavailable because no snapshot writer has produced user-owned values yet.")).toBeDefined()
     })
-    expect(screen.queryByText("$125,000")).toBeNull()
+    expect(screen.queryByText("$125,000.00")).toBeNull()
   })
 
   it("renders stale portfolio state from the backend contract", async () => {
@@ -355,5 +383,46 @@ describe("Dashboard page", () => {
     await waitFor(() => {
       expect(screen.getByText("No simulation or system alerts received.")).toBeDefined()
     })
+  })
+
+  it("renders zero balance layout when exchange credentials are not configured", async () => {
+    installApiMock((config) => {
+      if (config.url === API_ENDPOINTS.dashboardPortfolio) {
+        return {
+          state: "unavailable",
+          source: "portfolio_snapshots",
+          items: [],
+          unavailable_reason: "portfolio_snapshot_writer_missing",
+          message: "Portfolio value is unavailable because no API credentials are configured.",
+        }
+      }
+      if (config.url === API_ENDPOINTS.dashboardPortfolioHistory) {
+        return {
+          state: "unavailable",
+          source: "portfolio_snapshots",
+          base_currency: "USD",
+          points: [],
+          unavailable_reason: "portfolio_snapshot_writer_missing",
+          message: "Portfolio history is unavailable.",
+        }
+      }
+      if (String(config.url).includes("/sandbox/balances")) {
+        throw new NormalizedApiError({
+          code: "credential_required",
+          message: "Exchange credential not found.",
+          status: 404,
+        })
+      }
+      return responseFor(config.url)
+    })
+
+    renderDashboard()
+
+    await waitFor(() => {
+      // PortfolioValueCard should show $0.00 total and 0.00 USDT
+      const balanceElements = screen.getAllByText((content) => content.includes("0.00"))
+      expect(balanceElements.length).toBeGreaterThan(0)
+    })
+    expect(screen.queryByText("Portfolio value unavailable")).toBeNull()
   })
 })

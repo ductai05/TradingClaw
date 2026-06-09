@@ -108,7 +108,7 @@ describe("ProfilePage backend states", () => {
 
     mode = "ready"
     await userEvent.click(screen.getByRole("button", { name: /retry/i }))
-    expect(await screen.findByDisplayValue("Retry User")).toBeDefined()
+    expect(await screen.findByRole("heading", { name: "Retry User" })).toBeDefined()
   })
 
   it("saves profile changes and emits one success toast", async () => {
@@ -132,10 +132,13 @@ describe("ProfilePage backend states", () => {
 
     renderProfile()
 
+    const editBtn = await screen.findByLabelText(/edit name/i)
+    await user.click(editBtn)
+
     const fullName = await screen.findByLabelText(/full name/i)
     await user.clear(fullName)
     await user.type(fullName, "Updated Trader")
-    await user.selectOptions(screen.getByLabelText(/risk level/i), "high")
+    await user.click(screen.getByText("High Risk"))
     await user.click(screen.getByRole("button", { name: /save profile/i }))
 
     await waitFor(() => expect(notifyProfileSavedMock).toHaveBeenCalledTimes(1))

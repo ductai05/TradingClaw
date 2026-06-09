@@ -46,11 +46,22 @@ function renderWizard(onCreated = vi.fn()) {
   )
 }
 
+function renderDialogWizard(onCreated = vi.fn(), onOpenChange = vi.fn()) {
+  return {
+    onOpenChange,
+    ...render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { mutations: { retry: false }, queries: { retry: false } } })}>
+        <BotCreationWizard open onCreated={onCreated} onOpenChange={onOpenChange} />
+      </QueryClientProvider>,
+    ),
+  }
+}
+
 async function submitDefaultWizard() {
   const user = userEvent.setup()
   await user.click(screen.getByRole("button", { name: "Continue" }))
   await user.click(screen.getByRole("button", { name: "Continue" }))
-  await user.click(screen.getByRole("button", { name: /create bot/i }))
+  await user.click(screen.getByRole("button", { name: /^Create bot$/i }))
 }
 
 describe("BotCreationWizard", () => {
@@ -87,6 +98,23 @@ describe("BotCreationWizard", () => {
     expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ id: "sim-1" }))
     expect(notifyBotPendingEvaluationMock).toHaveBeenCalledTimes(1)
     expect(notifyBotCreatedMock).toHaveBeenCalledTimes(1)
+  })
+
+  it("renders in a modal dialog with focusable wizard controls and escape close", async () => {
+    const user = userEvent.setup()
+    const { onOpenChange } = renderDialogWizard()
+
+    expect(screen.getByRole("dialog", { name: /create bot/i })).toBeDefined()
+    expect(screen.getByText(/Step 1 of 4/i)).toBeDefined()
+
+    await user.tab()
+    expect(document.activeElement).toBeInstanceOf(HTMLElement)
+    expect(["BUTTON", "INPUT", "SELECT"].includes(document.activeElement?.tagName ?? "")).toBe(true)
+
+    await user.keyboard("{Escape}")
+
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalled())
+    expect(onOpenChange.mock.calls.some(([open]) => open === false)).toBe(true)
   })
 
   it("preserves inputs and retries failed backend simulation submits", async () => {

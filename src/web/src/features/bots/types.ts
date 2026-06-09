@@ -1,7 +1,7 @@
 export type BotWizardStep = "strategy" | "parameters" | "review" | "result"
 export type BotStrategy = "trailing_stop" | "oco"
 export type BotRiskLevel = "low" | "medium" | "high"
-export type BotTimeframe = "1m" | "5m" | "15m" | "1h"
+export type BotTimeframe = "1m" | "5m" | "15m" | "1h" | "4h" | "1d"
 
 export interface BotDraft {
   allocation: string

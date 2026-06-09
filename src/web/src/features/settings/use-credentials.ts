@@ -10,6 +10,7 @@ import {
   deleteCredential,
   listCredentials,
   rotateCredential,
+  validateCredential,
   type CredentialRecord,
   type RotateCredentialInput,
 } from "./credentials-api"
@@ -55,6 +56,16 @@ export function useRotateCredential() {
           : [credential, ...(current ?? [])],
       )
       void queryClient.invalidateQueries({ queryKey: CREDENTIALS_QUERY_KEY })
+      
+      // Auto-validate immediately after creation/rotation
+      validateCredential(credential.exchangeName)
+        .catch((error) => {
+          console.error("Auto-validation failed:", error)
+        })
+        .finally(() => {
+          void queryClient.invalidateQueries({ queryKey: CREDENTIALS_QUERY_KEY })
+        })
+
       if (input.operation === "add") {
         notifyCredentialAdded()
         return
@@ -78,6 +89,17 @@ export function useDeleteCredential() {
       )
       void queryClient.invalidateQueries({ queryKey: CREDENTIALS_QUERY_KEY })
       notifyCredentialDeleted()
+    },
+  })
+}
+
+export function useValidateCredential() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (exchangeName: string) => validateCredential(exchangeName),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: CREDENTIALS_QUERY_KEY })
     },
   })
 }

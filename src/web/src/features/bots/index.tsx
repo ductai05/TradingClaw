@@ -12,7 +12,8 @@ import { BotCreationWizard } from './components/bot-creation-wizard'
 import { BotDetailDrawer } from './components/bot-detail-drawer'
 import { useBots } from './hooks/use-bots'
 import { type Bot } from '@/types/bot'
-import { Bot as BotIcon } from 'lucide-react'
+import { Bot as BotIcon, Plus } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 
 const allValue = "all"
 
@@ -42,6 +43,7 @@ export default function Bots() {
   const [strategyFilter, setStrategyFilter] = useState(allValue)
   const [symbolFilter, setSymbolFilter] = useState(allValue)
   const [search, setSearch] = useState("")
+  const [createOpen, setCreateOpen] = useState(false)
   const [viewMode, setViewMode] = useState<ViewMode>("grid")
 
   const botList = useMemo(() => bots ?? [], [bots])
@@ -71,19 +73,48 @@ export default function Bots() {
   if (isLoading) {
     return (
       <div>
-        <PageHeader title="Bots" subtitle="Manage and monitor your AI trading strategies" />
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <PageHeader title="Bots" subtitle="Manage and monitor your AI trading strategies" />
+          <Button className="gap-2 md:mt-1" onClick={() => setCreateOpen(true)} type="button">
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Create Bot
+          </Button>
+        </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           <CardSkeleton count={4} ariaLabel="Loading bot card" />
         </div>
+        {createOpen ? (
+          <BotCreationWizard
+            open={createOpen}
+            onOpenChange={setCreateOpen}
+            onCreated={(bot) => {
+              setSelected(bot)
+            }}
+          />
+        ) : null}
       </div>
     )
   }
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Bots" subtitle="Create and monitor backend bot simulations" />
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <PageHeader title="Bots" subtitle="Create and monitor backend bot simulations" />
+        <Button className="gap-2 md:mt-1" onClick={() => setCreateOpen(true)} type="button">
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          Create Bot
+        </Button>
+      </div>
 
-      <BotCreationWizard onCreated={setSelected} />
+      {createOpen ? (
+        <BotCreationWizard
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+          onCreated={(bot) => {
+            setSelected(bot)
+          }}
+        />
+      ) : null}
 
       {isError && <ErrorState error={error} title="Bot simulations unavailable" onRetry={() => void refetch()} />}
 

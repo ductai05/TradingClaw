@@ -13,6 +13,8 @@ const credential: CredentialRecord = {
   label: "Binance testnet key",
   maskedValue: "bnt_****_9K2A",
   status: "connected",
+  enabled: true,
+  capabilities: {},
   permissions: ["read", "trade"],
   updatedAt: "2026-06-02T00:00:00.000Z",
 }

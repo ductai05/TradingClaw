@@ -1,5 +1,5 @@
 import { useId, useState } from "react"
-import { KeyRound, ShieldCheck, UserCircle } from "lucide-react"
+import { KeyRound } from "lucide-react"
 
 import { GlassSurface } from "@/components/shared/glass-surface"
 import { ProtectedWorkflowState } from "@/components/shared/protected-workflow-state"
@@ -13,6 +13,7 @@ import { mapProfileErrorStatus } from "@/features/profile/profile-api"
 import { ProfileForm } from "@/features/profile/profile-form"
 import { useProfile, useUpdateProfile } from "@/features/profile/use-profile"
 import { useAuth } from "@/hooks/use-auth"
+import { CredentialsSettingsTab } from "./credentials-settings-tab"
 
 function copyForStatus(status: ReturnType<typeof mapProfileErrorStatus>) {
   if (status === "unauthorized") {
@@ -122,44 +123,15 @@ export function ProfileSettingsTab() {
 
   return (
     <div className="grid gap-4">
-      <div className="grid gap-3 md:grid-cols-2">
-        <GlassSurface className="rounded-lg p-4" variant="subtle">
-          <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 text-primary">
-              <UserCircle className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <h2 className="text-sm font-semibold">Identity</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Profile name, avatar, and account display values stay connected to the shared profile workflow.
-              </p>
-            </div>
-          </div>
-        </GlassSurface>
-        <GlassSurface className="rounded-lg p-4" variant="subtle">
-          <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-emerald-500/25 bg-emerald-500/10 text-emerald-300">
-              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <h2 className="text-sm font-semibold">Risk posture</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Risk level remains an account preference and does not change trading execution behavior.
-              </p>
-            </div>
-          </div>
-        </GlassSurface>
-      </div>
-
       <ProfileForm
         key={profileQuery.data.updatedAt ?? profileQuery.data.fullName}
-        title="Profile details"
-        description="Edit the name, avatar, and risk posture shared by profile and settings screens."
         profile={profileQuery.data}
         saving={updateProfileMutation.isPending}
         errorMessage={updateProfileMutation.isError ? updateProfileMutation.error.message : undefined}
         onSubmit={saveProfile}
       />
+
+      <CredentialsSettingsTab />
 
       <GlassSurface className="grid gap-5 rounded-lg p-4 sm:p-5">
         <div className="flex min-w-0 items-start gap-3">
@@ -185,14 +157,14 @@ export function ProfileSettingsTab() {
           </p>
         ) : null}
 
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-3 items-start">
           <div className="grid gap-2 text-sm">
             <label className="font-medium" htmlFor={currentPasswordId}>Current password</label>
             <Input
               id={currentPasswordId}
               aria-invalid={Boolean(passwordErrors.currentPassword)}
               aria-describedby={passwordErrors.currentPassword ? `${currentPasswordId}-error` : undefined}
-              autoComplete="current-password"
+              autoComplete="new-password"
               className="bg-background/70"
               type="password"
               value={passwordValues.currentPassword}

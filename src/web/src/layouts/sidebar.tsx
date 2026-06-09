@@ -10,7 +10,6 @@ import {
 } from 'lucide-react'
 import { LogoutControl } from '@/components/shared/logout-control'
 import { cn } from '@/lib/utils'
-import logoImg from '@/assets/logo.svg'
 
 const navItems = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -26,15 +25,8 @@ export function Sidebar() {
   return (
     <aside
       data-testid="desktop-sidebar"
-      className="glass-surface-subtle hidden min-h-dvh w-60 shrink-0 flex-col border-r border-glass-border bg-card/70 md:flex"
+      className="glass-surface-subtle hidden h-full w-52 shrink-0 flex-col border-r border-glass-border bg-card/70 md:flex"
     >
-      {/* Logo */}
-      <div className="flex items-center gap-2 border-b border-glass-border px-4 py-5">
-        <span className="flex h-9 w-9 items-center justify-center rounded-lg overflow-hidden bg-primary/10 text-primary shadow-sm border border-primary/20">
-          <img src={logoImg} alt="TradingClaw Logo" className="h-full w-full object-cover" />
-        </span>
-        <span className="text-base font-semibold tracking-tight">TradingClaw</span>
-      </div>
 
       {/* Nav */}
       <nav className="flex-1 space-y-1 px-2 py-4">

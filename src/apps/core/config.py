@@ -56,6 +56,11 @@ class Settings(BaseSettings):
     WS_POLLING_FALLBACK_TIMEOUT: int = 30  # seconds before switching to polling
 
 
+    # ML gateway, server-side only. Leave unset to return unavailable states.
+    ML_SERVICE_BASE_URL: str = ""
+    ML_SERVICE_API_KEY: str = ""
+    ML_SERVICE_TIMEOUT_SECONDS: float = 10.0
+
     # ── Helpers ──────────────────────────────────────────────────────
     @property
     def cors_origin_list(self) -> list[str]:

@@ -59,6 +59,15 @@ export function streamAlertDescription(frame: ParsedMarketStreamFrame | null) {
   return frame?.type === "alert" ? frame.description : null
 }
 
+export function marketStreamStatusLabel(status: MarketStreamStatus) {
+  if (status === "open") return "connected"
+  if (status === "connecting") return "checking"
+  if (status === "stale") return "slow response"
+  if (status === "closed") return "disconnected"
+  if (status === "error" || status === "unauthorized") return "error"
+  return "waiting"
+}
+
 interface MarketStreamOptions {
   maxReconnects?: number
   onError?: (message: string) => void
@@ -75,7 +84,7 @@ export function createMarketStreamClient(options: MarketStreamOptions) {
       options.onError?.(
         message === "WebSocket sent an unreadable message."
           ? "Market stream sent an unreadable message."
-          : "Market stream connection failed.",
+          : "Market stream status changed. Check the workspace stream badge.",
       )
     },
     onMessage: options.onFrame,
@@ -84,5 +93,6 @@ export function createMarketStreamClient(options: MarketStreamOptions) {
     realtimeAlertDescription: streamAlertDescription,
     staleAfterMs: options.staleAfterMs,
     url: buildMarketStreamEndpoint(options.symbol),
+    warnOnReconnectFailure: false,
   })
 }

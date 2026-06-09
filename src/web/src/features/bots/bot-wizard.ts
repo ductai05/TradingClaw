@@ -42,7 +42,7 @@ export const botParametersStepSchema = z
     strategy: z.enum(["trailing_stop", "oco"]),
     symbol: z.string().trim().min(3, "Symbol is required.").transform((value) => value.toUpperCase()),
     entryPrice: positivePrice,
-    timeframe: z.enum(["1m", "5m", "15m", "1h"]),
+    timeframe: z.enum(["1m", "5m", "15m", "1h", "4h", "1d"]),
     trailingDistance: z.string(),
     takeProfitPrice: z.string(),
     stopLossPrice: z.string(),

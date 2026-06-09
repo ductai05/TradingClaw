@@ -8,29 +8,31 @@ import {
 } from "../reports-mock-data"
 import type { ReportPeriodValue } from "../types"
 import {
-  getReportAlerts,
-  getReportCandles,
+  getReportIsolationAnomaly,
+  getReportKronosForecast,
   getReportSentiment,
   getReportSignals,
   isReportsMockDataEnabled,
+  mockPanelData,
 } from "./reports-api"
 
 export function useReportForecast(symbol: string, period: ReportPeriodValue) {
   const useMock = isReportsMockDataEnabled()
   return useQuery({
     queryKey: ["reports", "forecast", symbol, period, useMock],
-    queryFn: () => (useMock ? Promise.resolve(MOCK_FORECAST) : getReportCandles(symbol, period)),
+    queryFn: () => (useMock ? Promise.resolve(mockPanelData(MOCK_FORECAST)) : getReportKronosForecast(symbol, period)),
     staleTime: 60_000,
     enabled: Boolean(symbol),
   })
 }
 
-export function useReportAlerts(limit = 10) {
+export function useReportAnomalies(symbol: string, period: ReportPeriodValue) {
   const useMock = isReportsMockDataEnabled()
   return useQuery({
-    queryKey: ["reports", "alerts", limit, useMock],
-    queryFn: () => (useMock ? Promise.resolve(MOCK_ANOMALIES) : getReportAlerts(limit)),
+    queryKey: ["reports", "anomalies", symbol, period, useMock],
+    queryFn: () => (useMock ? Promise.resolve(mockPanelData(MOCK_ANOMALIES)) : getReportIsolationAnomaly(symbol, period)),
     staleTime: 30_000,
+    enabled: Boolean(symbol),
   })
 }
 
@@ -47,7 +49,7 @@ export function useReportSentiment() {
   const useMock = isReportsMockDataEnabled()
   return useQuery({
     queryKey: ["reports", "sentiment", useMock],
-    queryFn: () => (useMock ? Promise.resolve(MOCK_SENTIMENT) : getReportSentiment()),
+    queryFn: () => (useMock ? Promise.resolve(mockPanelData(MOCK_SENTIMENT)) : getReportSentiment()),
     staleTime: 30_000,
   })
 }

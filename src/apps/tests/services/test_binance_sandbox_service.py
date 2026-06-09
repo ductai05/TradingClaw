@@ -15,7 +15,12 @@ from src.apps.services.binance_sandbox_service import (
     SandboxInsufficientFunds,
     SandboxUnsupportedSymbol,
 )
-from src.apps.tests.conftest import FakeBinanceSandboxClient, USER_A_ID, _build_test_settings
+from src.apps.tests.conftest import (
+    FakeBinanceSandboxClient,
+    FakeOrderRepository,
+    USER_A_ID,
+    _build_test_settings,
+)
 
 
 class FakeCredentialService:
@@ -54,6 +59,7 @@ def _service(client=None, credential=None) -> BinanceSandboxService:
         settings=_build_test_settings(),
         credential_service=FakeCredentialService(credential or _credential()),
         client_factory=lambda api_key="", secret_key="": fake_client,
+        order_repository=FakeOrderRepository(),
         clock=lambda: datetime(2026, 5, 29, tzinfo=timezone.utc),
     )
 
@@ -223,6 +229,7 @@ async def test_live_trading_true_does_not_unlock_live_paths():
         settings=_build_test_settings(LIVE_TRADING_ENABLED=True),
         credential_service=FakeCredentialService(_credential()),
         client_factory=lambda api_key="", secret_key="": FakeBinanceSandboxClient(),
+        order_repository=FakeOrderRepository(),
     )
     body = SandboxOrderRequest(
         symbol="BTCUSDT",

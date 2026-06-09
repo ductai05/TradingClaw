@@ -1,6 +1,7 @@
 """Tests for credential management — encrypted storage, masked responses."""
 
 import pytest
+from fastapi import HTTPException
 
 from src.apps.tests.conftest import USER_A_ID
 
@@ -310,3 +311,170 @@ async def test_missing_encryption_key_returns_500(
         headers=auth_headers,
     )
     assert resp.status_code == 500
+
+
+@pytest.mark.asyncio
+async def test_credentials_include_safe_status_defaults(async_client, auth_headers):
+    await async_client.put(
+        "/api/v1/credentials/binance_testnet",
+        json=_cred_body(),
+        headers=auth_headers,
+    )
+
+    resp = await async_client.get("/api/v1/credentials", headers=auth_headers)
+
+    assert resp.status_code == 200
+    credential = resp.json()[0]
+    assert credential["enabled"] is True
+    assert credential["connection_status"] == "unknown"
+    assert credential["last_checked_at"] is None
+    assert credential["last_error_code"] is None
+    assert credential["last_error_message"] is None
+    assert credential["capabilities"] == {}
+    assert "api_key" not in credential
+    assert "secret_key" not in credential
+    assert "encrypted_api_key" not in credential
+    assert "encrypted_secret_key" not in credential
+
+
+@pytest.mark.asyncio
+async def test_validate_credential_success_requires_balance_check(
+    async_client,
+    auth_headers,
+    test_app,
+):
+    await async_client.put(
+        "/api/v1/credentials/binance_testnet",
+        json=_cred_body(),
+        headers=auth_headers,
+    )
+    calls = {"balances": 0}
+
+    class BalanceCheckService:
+        async def get_balances(self, user_id):
+            calls["balances"] += 1
+            return object()
+
+    test_app.state.binance_sandbox_service = BalanceCheckService()
+
+    resp = await async_client.post(
+        "/api/v1/credentials/binance_testnet/validate",
+        json={"capability": "account_balance"},
+        headers=auth_headers,
+    )
+
+    assert resp.status_code == 200
+    data = resp.json()
+    assert calls["balances"] == 1
+    assert data["status"] == "connected"
+    assert data["capabilities"]["account_balance"] is True
+    assert "api_key" not in data
+    assert "secret_key" not in data
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("exc", "expected_status", "http_status"),
+    [
+        (HTTPException(status_code=401, detail="bad signature"), "invalid", 401),
+        (TimeoutError("provider timed out"), "timeout", 504),
+        (PermissionError("account endpoint not allowed"), "insufficient_permission", 403),
+        (RuntimeError("provider exploded with raw details"), "error", 503),
+    ],
+)
+async def test_validate_credential_maps_sanitized_failure_states(
+    async_client,
+    auth_headers,
+    test_app,
+    exc,
+    expected_status,
+    http_status,
+):
+    await async_client.put(
+        "/api/v1/credentials/binance_testnet",
+        json=_cred_body(),
+        headers=auth_headers,
+    )
+
+    class FailingBalanceService:
+        async def get_balances(self, user_id):
+            raise exc
+
+    test_app.state.binance_sandbox_service = FailingBalanceService()
+
+    resp = await async_client.post(
+        "/api/v1/credentials/binance_testnet/validate",
+        json={"capability": "account_balance"},
+        headers=auth_headers,
+    )
+
+    assert resp.status_code == http_status
+    data = resp.json()
+    assert data["status"] == expected_status
+    assert "bad signature" not in str(data)
+    assert "raw details" not in str(data)
+    assert "api_key" not in data
+    assert "secret_key" not in data
+
+
+@pytest.mark.asyncio
+async def test_disable_credential_blocks_validation_balance_and_orders(
+    async_client,
+    auth_headers,
+    test_app,
+    fake_credential_repo,
+    test_settings,
+):
+    await async_client.put(
+        "/api/v1/credentials/binance_testnet",
+        json=_cred_body(),
+        headers=auth_headers,
+    )
+
+    state_resp = await async_client.patch(
+        "/api/v1/credentials/binance_testnet/state",
+        json={"enabled": False},
+        headers=auth_headers,
+    )
+    assert state_resp.status_code == 200
+    assert state_resp.json()["enabled"] is False
+    assert state_resp.json()["connection_status"] == "disabled"
+
+    class ShouldNotCallService:
+        async def get_balances(self, user_id):
+            raise AssertionError("disabled validation must not call provider")
+
+    test_app.state.binance_sandbox_service = ShouldNotCallService()
+
+    validate_resp = await async_client.post(
+        "/api/v1/credentials/binance_testnet/validate",
+        json={"capability": "account_balance"},
+        headers=auth_headers,
+    )
+    assert validate_resp.status_code == 409
+    assert validate_resp.json()["status"] == "disabled"
+
+    from src.apps.services.binance_sandbox_service import BinanceSandboxService
+    from src.apps.services.credential_service import CredentialService
+    from src.apps.tests.conftest import FakeBinanceSandboxClient
+
+    test_app.state.binance_sandbox_service = BinanceSandboxService(
+        settings=test_settings,
+        credential_service=CredentialService(fake_credential_repo, test_settings),
+        client_factory=lambda api_key="", secret_key="": FakeBinanceSandboxClient(),
+    )
+
+    balances_resp = await async_client.get("/api/v1/balances", headers=auth_headers)
+    assert balances_resp.status_code == 409
+
+    order_resp = await async_client.post(
+        "/api/v1/orders",
+        json={
+            "symbol": "BTCUSDT",
+            "side": "BUY",
+            "type": "MARKET",
+            "quote_order_qty": "25.00",
+        },
+        headers=auth_headers,
+    )
+    assert order_resp.status_code == 409

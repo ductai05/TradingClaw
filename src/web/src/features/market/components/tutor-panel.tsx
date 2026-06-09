@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { GraduationCap, Loader2, BookOpen } from "lucide-react"
-import { apiClient } from "@/lib/api-client"
+import { api } from "@/lib/api-client"
 import { API_ENDPOINTS } from "@/lib/api-contracts"
 import type { TutorExplanation } from "@/features/alerts/types"
 import { Link } from "react-router-dom"
@@ -28,11 +28,11 @@ export function TutorPanel({ symbol }: { symbol: string }) {
           ]
         })
       } else {
-        const response = await apiClient.post<TutorExplanation>(API_ENDPOINTS.tutorExplain, {
+        const response = await api.post<TutorExplanation>(API_ENDPOINTS.tutorExplain, {
           symbol,
           context: "market_view"
         })
-        setExplanation(response.data)
+        setExplanation(response)
       }
     } catch (err: unknown) {
       setError(err instanceof Error ? err : new Error("Unable to load analysis."))

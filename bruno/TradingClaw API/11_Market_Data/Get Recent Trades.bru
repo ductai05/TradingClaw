@@ -1,0 +1,26 @@
+meta {
+  name: Get Recent Trades
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{base_url}}{{api_prefix}}/market-data/binance/trades/{{symbol}}?limit=20
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.symbol: eq BTCUSDT
+}
+
+docs {
+  # Get Recent Trades
+
+  Returns read-only recent trades for a symbol on a provider.
+  No authentication required.
+
+  **Query parameters**:
+  - `limit` — Max recent trades (1–100, default 50)
+}

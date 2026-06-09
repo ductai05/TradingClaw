@@ -3,7 +3,21 @@
 from __future__ import annotations
 
 from src.apps.external.registry import ConnectorRegistry
-from src.apps.schemas.market_data import Asset, OHLCV, Ticker
+from datetime import datetime, timezone
+
+from src.apps.external.errors import NotSupported
+from src.apps.schemas.binance_sandbox import SUPPORTED_KLINE_INTERVALS
+from src.apps.schemas.market_data import (
+    Asset,
+    FundingSupport,
+    MarketAssetSummary,
+    MarketAssetSummaryResponse,
+    OHLCV,
+    OrderBookResponse,
+    RecentTradesResponse,
+    Ticker,
+    TradingRules,
+)
 
 
 class MarketDataService:
@@ -54,3 +68,85 @@ class MarketDataService:
             ]
         client = self._registry.get(provider)
         return await client.get_ohlcv(symbol, interval=interval, limit=limit)
+
+    async def get_asset_summaries(
+        self,
+        provider: str,
+        *,
+        symbols: list[str] | None = None,
+        quote_asset: str | None = None,
+        limit: int = 50,
+        include_ticker: bool = True,
+    ) -> MarketAssetSummaryResponse:
+        client = self._registry.get(provider)
+        if hasattr(client, "get_asset_summaries"):
+            return await client.get_asset_summaries(
+                symbols=symbols,
+                quote_asset=quote_asset,
+                limit=limit,
+                include_ticker=include_ticker,
+            )
+
+        requested = {symbol.upper() for symbol in symbols or []}
+        quote_filter = quote_asset.upper() if quote_asset else None
+        assets: list[MarketAssetSummary] = []
+        for asset in await client.get_assets():
+            if requested and asset.symbol.upper() not in requested:
+                continue
+            if quote_filter and asset.quote_asset.upper() != quote_filter:
+                continue
+            ticker = None
+            if include_ticker:
+                ticker = await client.get_ticker(asset.symbol)
+            assets.append(
+                MarketAssetSummary(
+                    symbol=asset.symbol,
+                    base_asset=asset.base_asset,
+                    quote_asset=asset.quote_asset,
+                    provider=provider,
+                    display_name=f"{asset.base_asset} / {asset.quote_asset}",
+                    icon_key=asset.base_asset.lower(),
+                    status="TRADING",
+                    last_price=ticker.price if ticker else None,
+                    change_24h_pct=ticker.change_24h_pct if ticker else None,
+                    volume_24h=ticker.volume_24h if ticker else None,
+                    trading_rules=TradingRules(
+                        supported_intervals=list(SUPPORTED_KLINE_INTERVALS),
+                        supported_order_types=["MARKET", "LIMIT"],
+                    ),
+                    funding=FundingSupport(),
+                )
+            )
+            if len(assets) >= limit:
+                break
+        return MarketAssetSummaryResponse(
+            provider=provider,
+            source="binance_testnet" if provider.lower() == "binance" else provider,
+            retrieved_at=datetime.now(timezone.utc),
+            assets=assets,
+            unavailable=[],
+        )
+
+    async def get_order_book(
+        self,
+        provider: str,
+        symbol: str,
+        *,
+        limit: int = 20,
+    ) -> OrderBookResponse:
+        client = self._registry.get(provider)
+        if not hasattr(client, "get_order_book"):
+            raise NotSupported(provider=provider, operation="order_book")
+        return await client.get_order_book(symbol.upper(), limit=limit)
+
+    async def get_recent_trades(
+        self,
+        provider: str,
+        symbol: str,
+        *,
+        limit: int = 50,
+    ) -> RecentTradesResponse:
+        client = self._registry.get(provider)
+        if not hasattr(client, "get_recent_trades"):
+            raise NotSupported(provider=provider, operation="recent_trades")
+        return await client.get_recent_trades(symbol.upper(), limit=limit)

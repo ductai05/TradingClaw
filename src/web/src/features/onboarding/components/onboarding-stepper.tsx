@@ -13,7 +13,7 @@ export function OnboardingStepper({ currentStep }: OnboardingStepperProps) {
         <span className="font-medium text-foreground">Step {currentStep + 1} of {ONBOARDING_STEPS.length}</span>
         <span className="text-muted-foreground">{ONBOARDING_STEPS[currentStep]}</span>
       </div>
-      <div className="grid grid-cols-5 gap-2">
+      <div className="grid grid-cols-6 gap-2">
         {ONBOARDING_STEPS.map((label, index) => {
           const isActive = index === currentStep
           const isComplete = index < currentStep

@@ -259,3 +259,16 @@ def test_process_tick_mismatched_symbol_is_ignored():
 
     assert result.tick_processed is False
     assert store.get(USER_A_ID, sim.simulation_id).runtime_state.peak_price == "50000.00"
+
+
+def test_stopped_simulation_ignores_ticks():
+    store = SimulationStore()
+    sim = store.create(USER_A_ID, _trailing_create("BTCUSDT"))
+    store.stop(USER_A_ID, sim.simulation_id)
+
+    result = store.process_tick(USER_A_ID, sim.simulation_id, _tick("53000.00", seconds=1))
+
+    assert result.status == SimulationStatus.STOPPED
+    assert result.tick_processed is False
+    assert result.alert is None
+    assert store.get(USER_A_ID, sim.simulation_id).runtime_state.peak_price == "50000.00"

@@ -81,7 +81,7 @@ async def test_monitor_status_endpoint(async_client, auth_headers):
 
 
 @pytest.mark.asyncio
-async def test_monitor_health_includes_bot_engine_websocket_manager_market_data_service_backend(
+async def test_monitor_health_includes_bot_engine_bot_tick_evaluator_websocket_manager_market_data_service_backend(
     async_client, auth_headers
 ):
     response = await async_client.get("/api/v1/monitor/status", headers=auth_headers)
@@ -90,6 +90,7 @@ async def test_monitor_health_includes_bot_engine_websocket_manager_market_data_
     components = response.json()["components"]
     assert set(components) >= {
         "bot_engine",
+        "bot_tick_evaluator",
         "websocket_manager",
         "market_data_service",
         "backend",

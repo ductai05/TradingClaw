@@ -25,7 +25,6 @@ from src.apps.api.routes.ws_market import router as ws_market_router
 from src.apps.core.config import Settings, get_settings
 from src.apps.external.binance_client import BinanceClient
 from src.apps.external.registry import ConnectorRegistry
-from src.apps.middleware.llm_usage_logging import LLMUsageLoggingMiddleware
 from src.apps.repositories.news_repository import NewsRepository
 from src.apps.services.binance_sandbox_service import BinanceSandboxService
 from src.apps.services.bot_tick_evaluator import BotTickEvaluator

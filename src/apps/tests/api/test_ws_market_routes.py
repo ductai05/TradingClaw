@@ -1,6 +1,5 @@
 """Tests for websocket market routes."""
 
-import pytest
 from fastapi.testclient import TestClient
 
 from src.apps.tests.conftest import FakeWebSocketManager

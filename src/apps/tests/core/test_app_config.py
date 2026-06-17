@@ -45,9 +45,17 @@ def test_openapi_includes_backend_rest_routes(test_app):
 
 
 def test_websocket_route_registered_outside_openapi(test_app):
-    ws_route = next(
-        (r for r in test_app.router.routes if r.path == "/ws/market/{symbol}"),
-        None
-    )
+    def find_route(router, path: str):
+        for r in router.routes:
+            if getattr(r, "path", None) == path:
+                return r
+            orig = getattr(r, "original_router", None)
+            if orig is not None:
+                found = find_route(orig, path)
+                if found is not None:
+                    return found
+        return None
+
+    ws_route = find_route(test_app.router, "/ws/market/{symbol}")
     assert ws_route is not None
     assert "/ws/market/{symbol}" not in test_app.openapi()["paths"]

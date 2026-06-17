@@ -1,7 +1,5 @@
 """Tests for app config and route registration."""
 
-from starlette.routing import WebSocketRoute
-
 from src.apps.core.config import Settings
 
 
@@ -50,7 +48,7 @@ def test_websocket_route_registered_outside_openapi(test_app):
     ws_paths = {
         route.path
         for route in test_app.router.routes
-        if isinstance(route, WebSocketRoute)
+        if type(route).__name__ in ("WebSocketRoute", "APIWebSocketRoute")
     }
     assert "/ws/market/{symbol}" in ws_paths
     assert "/ws/market/{symbol}" not in test_app.openapi()["paths"]

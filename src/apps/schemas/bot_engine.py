@@ -110,6 +110,8 @@ class OCOConfig(BaseModel):
     def _take_profit_above_stop_loss(self) -> "OCOConfig":
         if _parse_decimal(self.take_profit_price) <= _parse_decimal(self.stop_loss_price):
             raise ValueError("take_profit_price must be greater than stop_loss_price")
+        if _parse_decimal(self.stop_loss_price) >= _parse_decimal(self.entry_price):
+            raise ValueError("stop_loss_price must be less than entry_price")
         return self
 
 

@@ -48,7 +48,7 @@ def test_websocket_route_registered_outside_openapi(test_app):
     ws_paths = {
         route.path
         for route in test_app.router.routes
-        if type(route).__name__ in ("WebSocketRoute", "APIWebSocketRoute")
+        if hasattr(route, "endpoint") and getattr(route.endpoint, "__name__", None) == "market_websocket"
     }
     assert "/ws/market/{symbol}" in ws_paths
     assert "/ws/market/{symbol}" not in test_app.openapi()["paths"]

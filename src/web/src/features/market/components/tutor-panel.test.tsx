@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -42,9 +42,11 @@ describe("TutorPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: /analyze market/i }))
     expect(screen.queryByRole("button", { name: /analyze market/i })).toBeNull()
 
-    await vi.runAllTimersAsync()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1500)
+    })
 
-    expect(await screen.findByText(/Analysis for BTCUSDT/i)).toBeDefined()
+    expect(screen.getByText(/Analysis for BTCUSDT/i)).toBeDefined()
     expect(screen.getByText("Consider setting alerts at key support/resistance levels.")).toBeDefined()
     expect(screen.getByRole("link", { name: /open in journal/i }).getAttribute("href")).toBe("/journal")
   })

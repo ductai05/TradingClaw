@@ -1,11 +1,11 @@
-import { useId, useState } from "react"
+import { useEffect, useId, useState } from "react"
 import { Database } from "lucide-react"
 
 import { GlassSurface } from "@/components/shared/glass-surface"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { useCredentials, useRotateCredential } from "../use-credentials"
+import { useCredentials, useRotateCredential, useValidateCredential } from "../use-credentials"
 import { notifyWarning, notifySuccess } from "@/components/shared/toast-events"
 import { cn } from "@/lib/utils"
 
@@ -24,10 +24,18 @@ const statusClass: Record<string, string> = {
 export function CredentialsSettingsTab() {
   const credentialsQuery = useCredentials()
   const rotateMutation = useRotateCredential()
+  const validateMutation = useValidateCredential()
 
   const binanceCredential = credentialsQuery.data?.find(
     (c) => c.exchangeName === "binance_testnet"
   )
+
+  useEffect(() => {
+    if (binanceCredential?.enabled) {
+      validateMutation.mutate(binanceCredential.exchangeName)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [binanceCredential?.exchangeName, binanceCredential?.enabled])
 
   const apiKeyId = useId()
   const secretKeyId = useId()

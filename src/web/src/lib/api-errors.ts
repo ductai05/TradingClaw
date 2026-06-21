@@ -33,7 +33,9 @@ export class NormalizedApiError extends Error implements ApiErrorDetails {
 
 function messageFromDetail(data: unknown, fallback: string) {
   if (!data || typeof data !== 'object') return fallback
-  const detail = (data as { detail?: unknown }).detail
+  const dataObj = data as Record<string, unknown>
+  if (typeof dataObj.message === 'string') return dataObj.message
+  const detail = dataObj.detail
   if (typeof detail === 'string') return detail
   if (detail && typeof detail === 'object') {
     const message = (detail as { message?: unknown }).message
@@ -86,7 +88,7 @@ function detailsForStatus(status: number, data: unknown): ApiErrorDetails {
   if (status >= 500) {
     return {
       code: 'server_error',
-      message: 'The backend service is unavailable.',
+      message: messageFromDetail(data, 'The backend service is unavailable.'),
       status,
       retryable: true,
     }

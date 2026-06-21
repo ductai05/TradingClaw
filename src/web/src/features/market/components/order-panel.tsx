@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react"
 import { AlertTriangle, CheckCircle2, Loader2 } from "lucide-react"
 
-import { notifyInfo } from "@/components/shared/toast-events"
+import { notifyError, notifyInfo } from "@/components/shared/toast-events"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useCredentials, useValidateCredential } from "@/features/settings/use-credentials"
 import type { CredentialRecord, CredentialStatus } from "@/features/settings/credentials-api"
 import { cn } from "@/lib/utils"
+import { useSelectedAssetSummary } from "../hooks/use-market-data"
 import {
   usePlaceSandboxOrder,
   useSandboxBalances,
@@ -109,6 +110,16 @@ export function OrderPanel({ symbol }: OrderPanelProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedExchange])
 
+  const { selectedAsset } = useSelectedAssetSummary(symbol)
+  const basePrecision = useMemo(() => {
+    const stepSize = selectedAsset?.tradingRules?.stepSize
+    if (!stepSize) return 5
+    const parts = stepSize.split(".")
+    if (parts.length < 2) return 0
+    const decimals = parts[1].replace(/0+$/, "")
+    return decimals.length
+  }, [selectedAsset?.tradingRules?.stepSize])
+
   const orderHistory = useSandboxOrderHistory(symbol)
   const { mutate: placeOrder, isPending } = usePlaceSandboxOrder()
   const [side, setSide] = useState<"BUY" | "SELL">("BUY")
@@ -130,7 +141,7 @@ export function OrderPanel({ symbol }: OrderPanelProps) {
   function handlePercentClick(percent: number) {
     const amount = numericValue(availableBalance) * percent
     if (!amount) return
-    setQuantity(amount.toFixed(side === "BUY" ? 2 : 6))
+    setQuantity(amount.toFixed(side === "BUY" ? 2 : basePrecision))
   }
 
   function validateForm() {
@@ -172,6 +183,11 @@ export function OrderPanel({ symbol }: OrderPanelProps) {
         setQuantity("")
         setPrice("")
         setFormError(null)
+      },
+      onError: (err: any) => {
+        const message = err?.message || "Failed to place order."
+        setFormError(message)
+        notifyError("Failed to place order", message)
       },
     })
   }

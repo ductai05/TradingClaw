@@ -411,13 +411,39 @@ class NewsService:
         )
         
         headers = {"Content-Type": "application/json"}
-        data = {
+        data_schema = {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {
+                "responseMimeType": "application/json",
+                "responseSchema": {
+                    "type": "OBJECT",
+                    "properties": {
+                        "assets": {
+                            "type": "ARRAY",
+                            "items": {"type": "STRING"},
+                            "description": "Cryptocurrency symbols from the allowed list."
+                        },
+                        "summary": {
+                            "type": "STRING",
+                            "description": "One sentence news summary."
+                        }
+                    },
+                    "required": ["assets", "summary"]
+                }
+            }
+        }
+        data_basic = {
             "contents": [{"parts": [{"text": prompt}]}]
         }
         
         try:
             async with httpx.AsyncClient() as client:
-                resp = await client.post(url, json=data, headers=headers, timeout=10.0)
+                # Try structured JSON output first
+                resp = await client.post(url, json=data_schema, headers=headers, timeout=10.0)
+                if resp.status_code != 200:
+                    logger.warning("Structured output request failed, retrying basic request...")
+                    resp = await client.post(url, json=data_basic, headers=headers, timeout=10.0)
+                
                 if resp.status_code == 200:
                     res_json = resp.json()
                     candidates = res_json.get("candidates", [])
@@ -426,12 +452,10 @@ class NewsService:
                         return {}
                     
                     text_content = candidates[0].get("content", {}).get("parts", [{}])[0].get("text", "")
-                    
                     if not text_content:
                         logger.warning("Gemini API returned empty text.")
                         return {}
                         
-                    # Remove markdown formatting if present
                     clean_text = text_content.strip()
                     if clean_text.startswith("```json"):
                         clean_text = clean_text[7:]
@@ -446,7 +470,25 @@ class NewsService:
                     try:
                         return json.loads(clean_text)
                     except json.JSONDecodeError as e:
-                        logger.warning("Failed to parse Gemini JSON: %s. Raw text: %s", e, text_content)
+                        logger.warning("Failed to parse Gemini JSON: %s. Using fallback parser...", e)
+                        
+                        fallback_data = {}
+                        assets_match = re.search(r"^\s*(?:\*\s*)?`?assets`?\s*:\s*`?\[(.*?)\]", text_content, re.IGNORECASE | re.MULTILINE)
+                        if assets_match:
+                            assets_str = assets_match.group(1)
+                            symbols = re.findall(r"['\"]?([A-Z]{3,5})['\"]?", assets_str)
+                            fallback_data["assets"] = [s for s in symbols if s in ["BTC", "ETH", "SOL", "ADA", "BNB"]]
+                        else:
+                            fallback_data["assets"] = []
+                            
+                        summary_match = re.search(r"^\s*(?:\*\s*)?`?summary`?\s*:\s*`?(.*)", text_content, re.IGNORECASE | re.MULTILINE)
+                        if summary_match:
+                            fallback_data["summary"] = summary_match.group(1).strip("`\"' ")
+                        else:
+                            fallback_data["summary"] = ""
+                            
+                        if fallback_data.get("summary") or fallback_data.get("assets") is not None:
+                            return fallback_data
                         return {}
                 elif resp.status_code == 429:
                     logger.warning("Gemini API rate limit hit (RPM).")

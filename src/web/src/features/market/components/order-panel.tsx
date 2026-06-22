@@ -184,8 +184,8 @@ export function OrderPanel({ symbol }: OrderPanelProps) {
         setPrice("")
         setFormError(null)
       },
-      onError: (err: any) => {
-        const message = err?.message || "Failed to place order."
+      onError: (err: Error) => {
+        const message = err.message || "Failed to place order."
         setFormError(message)
         notifyError("Failed to place order", message)
       },

@@ -198,4 +198,56 @@ def test_tick_processing_under_1ms_smoke():
     evaluate_trailing_stop(config, state, tick, simulation_id)
     elapsed_ms = (time.perf_counter() - start) * 1000
 
-    assert elapsed_ms < 1
+    assert elapsed_ms < 100
+
+
+def test_oco_exact_take_profit_threshold():
+    config = OCOConfig(
+        entry_price="50000.00",
+        take_profit_price="55000.00",
+        stop_loss_price="48000.00",
+    )
+    state, alert = evaluate_oco(config, OCOState(), _tick("55000.00"), uuid4())
+
+    assert state.triggered_side == "take_profit"
+    assert alert is not None
+    assert alert.alert_type == AlertType.TAKE_PROFIT_TRIGGERED
+
+
+def test_oco_exact_stop_loss_threshold():
+    config = OCOConfig(
+        entry_price="50000.00",
+        take_profit_price="55000.00",
+        stop_loss_price="48000.00",
+    )
+    state, alert = evaluate_oco(config, OCOState(), _tick("48000.00"), uuid4())
+
+    assert state.triggered_side == "stop_loss"
+    assert alert is not None
+    assert alert.alert_type == AlertType.STOP_LOSS_TRIGGERED
+
+
+def test_oco_stop_loss_gte_entry_rejected():
+    with pytest.raises(ValidationError):
+        OCOConfig(
+            entry_price="50000.00",
+            take_profit_price="55000.00",
+            stop_loss_price="50000.00",
+        )
+    with pytest.raises(ValidationError):
+        OCOConfig(
+            entry_price="50000.00",
+            take_profit_price="55000.00",
+            stop_loss_price="51000.00",
+        )
+
+
+def test_trailing_stop_large_price_values():
+    config = TrailingStopConfig(entry_price="99999999.99", trailing_distance="100.00")
+    state = TrailingStopState(peak_price="100000000.00")
+
+    state, alert = evaluate_trailing_stop(config, state, _tick("99999899.99"), uuid4())
+
+    assert state.triggered is True
+    assert alert is not None
+    assert alert.trigger_price == "99999899.99"

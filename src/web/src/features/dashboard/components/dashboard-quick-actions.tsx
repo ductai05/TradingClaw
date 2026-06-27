@@ -16,7 +16,7 @@ const icons = {
 
 export function DashboardQuickActions({ actions }: DashboardQuickActionsProps) {
   return (
-    <Card className="min-h-full">
+    <Card className="h-full">
       <CardHeader className="pb-2">
         <CardTitle className="text-sm font-medium">Quick Actions</CardTitle>
       </CardHeader>

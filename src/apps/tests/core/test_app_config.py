@@ -1,7 +1,5 @@
 """Tests for app config and route registration."""
 
-from starlette.routing import WebSocketRoute
-
 from src.apps.core.config import Settings
 
 
@@ -24,6 +22,12 @@ def test_live_trading_disabled_by_default():
     assert Settings.model_fields["LIVE_TRADING_ENABLED"].default is False
 
 
+def test_ml_gateway_config_is_server_side_and_disabled_by_default():
+    assert Settings.model_fields["ML_SERVICE_BASE_URL"].default == ""
+    assert Settings.model_fields["ML_SERVICE_API_KEY"].default == ""
+    assert Settings.model_fields["ML_SERVICE_TIMEOUT_SECONDS"].default == 10.0
+
+
 def test_openapi_includes_backend_rest_routes(test_app):
     paths = test_app.openapi()["paths"]
     expected = {
@@ -41,10 +45,17 @@ def test_openapi_includes_backend_rest_routes(test_app):
 
 
 def test_websocket_route_registered_outside_openapi(test_app):
-    ws_paths = {
-        route.path
-        for route in test_app.router.routes
-        if isinstance(route, WebSocketRoute)
-    }
-    assert "/ws/market/{symbol}" in ws_paths
+    def find_route(router, path: str):
+        for r in router.routes:
+            if getattr(r, "path", None) == path:
+                return r
+            orig = getattr(r, "original_router", None)
+            if orig is not None:
+                found = find_route(orig, path)
+                if found is not None:
+                    return found
+        return None
+
+    ws_route = find_route(test_app.router, "/ws/market/{symbol}")
+    assert ws_route is not None
     assert "/ws/market/{symbol}" not in test_app.openapi()["paths"]

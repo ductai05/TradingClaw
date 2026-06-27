@@ -46,6 +46,9 @@ describe("ProfilePage form", () => {
       </QueryClientProvider>,
     )
 
+    const editBtn = await screen.findByLabelText(/edit name/i)
+    await user.click(editBtn)
+
     fireEvent.change(await screen.findByLabelText(/full name/i), { target: { value: "" } })
     await user.click(screen.getByRole("button", { name: /save profile/i }))
 

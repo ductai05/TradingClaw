@@ -8,7 +8,7 @@ import {
   type OnboardingStep,
 } from "./onboarding-schema"
 
-const LAST_STEP: OnboardingStep = 4
+const LAST_STEP: OnboardingStep = 5
 
 function hasErrors(errors: OnboardingErrors) {
   return Object.keys(errors).length > 0
@@ -43,12 +43,15 @@ export function useOnboarding(initialDraft: OnboardingDraft = createInitialDraft
   }, [])
 
   const canSubmit = useMemo(() => {
+    const hasNoCredentials = draft.apiKey.trim().length === 0 && draft.secretKey.trim().length === 0
+    const hasBothCredentials = draft.apiKey.trim().length > 0 && draft.secretKey.trim().length > 0
     return (
       draft.fullName.trim().length >= 2 &&
       Boolean(draft.riskLevel) &&
-      draft.investmentGoal.trim().length >= 3
+      draft.investmentGoal.trim().length >= 3 &&
+      (hasNoCredentials || hasBothCredentials)
     )
-  }, [draft.fullName, draft.investmentGoal, draft.riskLevel])
+  }, [draft.fullName, draft.investmentGoal, draft.riskLevel, draft.apiKey, draft.secretKey])
 
   return {
     canSubmit,

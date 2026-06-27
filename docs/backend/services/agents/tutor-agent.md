@@ -60,7 +60,7 @@ Topic explanations should be plain-language but deterministic:
 
 ## Test References
 
-- `src/apps/tests/test_tutor_routes.py`
+- `src/apps/tests/api/test_tutor_routes.py`
 
 Required checks include supported topics, unknown-topic 400, missing alert ID 422, alert-not-found 404, cross-user alert 404, no-auth rejection, and a lightweight response-time smoke check.
 

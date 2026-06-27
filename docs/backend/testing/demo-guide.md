@@ -1,5 +1,8 @@
 # Demo Guide — TradingClaw Backend
 
+> For the project-wide test plan, see [`docs/testing/test-plan.md`](../../testing/test-plan.md).
+> For the Bruno API collection guide, see [`docs/testing/bruno-testing.md`](../../testing/bruno-testing.md).
+
 ## Prerequisites
 
 1. Backend running locally: `uvicorn src.apps.main:app --reload`
@@ -23,7 +26,7 @@ curl http://localhost:8000/health
 curl -X POST "${SUPABASE_URL}/auth/v1/signup" \
   -H "apikey: ${SUPABASE_ANON_KEY}" \
   -H "Content-Type: application/json" \
-  -d '{"email": "demo@example.com", "password": "demo123456"}'
+  -d '{"email": "demo@example.com", "password": "<E2E_LOGIN_PASSWORD>"}'
 
 # Use the returned JWT for authenticated requests
 export JWT="<access_token_from_signup>"
@@ -269,6 +272,29 @@ curl -s -X PUT http://localhost:8000/api/v1/credentials/binance_testnet \
   -d '{"api_key":"<binance-testnet-api-key>","secret_key":"<binance-testnet-secret-key>","key_label":"binance-testnet"}' | python -m json.tool
 ```
 
+Validate the Testnet credential through account balance capability:
+
+```bash
+curl -s -X POST http://localhost:8000/api/v1/credentials/binance_testnet/validate \
+  -H "Authorization: Bearer ${JWT}" \
+  -H "Content-Type: application/json" \
+  -d '{"capability":"account_balance"}' | python -m json.tool
+```
+
+Disable and re-enable the Testnet credential:
+
+```bash
+curl -s -X PATCH http://localhost:8000/api/v1/credentials/binance_testnet/state \
+  -H "Authorization: Bearer ${JWT}" \
+  -H "Content-Type: application/json" \
+  -d '{"enabled":false}' | python -m json.tool
+
+curl -s -X PATCH http://localhost:8000/api/v1/credentials/binance_testnet/state \
+  -H "Authorization: Bearer ${JWT}" \
+  -H "Content-Type: application/json" \
+  -d '{"enabled":true}' | python -m json.tool
+```
+
 Fetch candles:
 
 ```bash
@@ -299,6 +325,38 @@ curl -s -X POST http://localhost:8000/api/v1/orders \
   -H "Content-Type: application/json" \
   -d '{"symbol":"BTCUSDT","side":"BUY","type":"LIMIT","quantity":"0.001","price":"50000.00","time_in_force":"GTC","client_order_id":"demo-limit-001"}' | python -m json.tool
 ```
+
+List persisted sandbox order history:
+
+```bash
+curl -s "http://localhost:8000/api/v1/orders?limit=10" \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+```
+
+Read one sandbox order detail:
+
+```bash
+export ORDER_ID="<order_id_from_history>"
+
+curl -s http://localhost:8000/api/v1/orders/${ORDER_ID} \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+```
+
+Fetch Phase D Market selector data:
+
+```bash
+curl -s "http://localhost:8000/api/v1/market-data/binance/asset-summaries?symbols=BTCUSDT,ETHUSDT&limit=2" | python -m json.tool
+```
+
+Fetch read-only order book and recent trades:
+
+```bash
+curl -s "http://localhost:8000/api/v1/market-data/binance/order-book/BTCUSDT?limit=20" | python -m json.tool
+
+curl -s "http://localhost:8000/api/v1/market-data/binance/trades/BTCUSDT?limit=20" | python -m json.tool
+```
+
+Funding remains unsupported for Binance Spot Testnet. The asset summary response must return `funding.supported=false`, `funding.state="unsupported"`, and null funding rate fields unless a later approved futures data source is implemented.
 
 Manual timing check:
 
@@ -333,16 +391,199 @@ Bruno:
 3. Set `jwt` locally in Bruno.
 4. Run the `Binance Sandbox` folder requests.
 
+## Demo 10 - Phase E0 Dashboard Contracts
+
+Phase E0 dashboard endpoints are authenticated backend/data contracts for the
+future Dashboard real-data frontend phase. They do not implement the Dashboard
+frontend redesign, ML gateway, provider backend, or live trading.
+
+Prerequisites:
+
+```bash
+export JWT="<access_token>"
+```
+
+Portfolio summary and history:
+
+```bash
+curl -s http://localhost:8000/api/v1/dashboard/portfolio \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+
+curl -s "http://localhost:8000/api/v1/dashboard/portfolio/history?limit=30" \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+```
+
+Expected: if `portfolio_snapshots.total_value_usd` rows exist for the current
+user, the response returns current value and history points. If no writer has
+produced rows, the response returns `state="unavailable"` and
+`unavailable_reason="portfolio_snapshot_writer_missing"` instead of fabricated
+portfolio values.
+
+BTCUSDT market trend:
+
+```bash
+curl -s "http://localhost:8000/api/v1/dashboard/market-trend/BTCUSDT?interval=1h&limit=48" \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+```
+
+Expected: ticker and OHLCV fields come from existing Binance market contracts.
+AI prediction, news, sentiment, and ML fields are explicit unavailable objects
+until a later approved Phase F backend contract exists.
+
+Bot status, alerts, sandbox activity, and component status:
+
+```bash
+curl -s http://localhost:8000/api/v1/dashboard/bot-status \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+
+curl -s http://localhost:8000/api/v1/dashboard/alerts \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+
+curl -s "http://localhost:8000/api/v1/dashboard/recent-activity?limit=10" \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+
+curl -s http://localhost:8000/api/v1/dashboard/status \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+```
+
+Expected: bot status and alerts are in-memory simulation/system data, not
+durable bot inventory or a persistent notification center. Recent activity is
+current-user Binance Spot Testnet sandbox order history only. Component status
+contains sanitized connected, degraded, or unavailable states.
+
+## Demo 11 - Phase F0 Backend-Mediated ML Gateway
+
+Phase F0 ML endpoints are authenticated main-backend contracts. They do not
+implement frontend ML UI, Dashboard ML widgets, Market ML signals, Reports
+redesign, provider backend, database persistence, Supabase Auth changes, or
+live trading. Browser clients must call these main-backend routes only.
+
+Prerequisites:
+
+```bash
+export JWT="<access_token>"
+```
+
+ML gateway status:
+
+```bash
+curl -s http://localhost:8000/api/v1/ml/status \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+```
+
+Expected: returns `state`, `gateway_status`, and model availability for
+Kronos, FinBERT, and Isolation Forest. If the server-side ML gateway config is
+missing or the ML service is unavailable, the response returns explicit
+unavailable or timeout state instead of fake ML output.
+
+Kronos forecast:
+
+```bash
+curl -s -X POST http://localhost:8000/api/v1/ml/kronos/forecast \
+  -H "Authorization: Bearer ${JWT}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "symbol":"BTCUSDT",
+    "interval":"1m",
+    "horizon":2,
+    "candles":[
+      {
+        "timestamp":"2026-06-07T10:00:00Z",
+        "open":"49900",
+        "high":"50100",
+        "low":"49850",
+        "close":"50000",
+        "volume":"10"
+      }
+    ]
+  }' | python -m json.tool
+```
+
+Expected: returns sanitized forecast points when the upstream model is
+available. The response includes `advisory="not_trading_advice"` and does not
+place or enable orders.
+
+FinBERT sentiment:
+
+```bash
+curl -s -X POST http://localhost:8000/api/v1/ml/finbert/sentiment \
+  -H "Authorization: Bearer ${JWT}" \
+  -H "Content-Type: application/json" \
+  -d '{"text":"Bitcoin gains after a broad market update."}' | python -m json.tool
+```
+
+Expected: returns sanitized label, score, and probabilities. The response does
+not echo the raw text.
+
+Isolation Forest anomaly:
+
+```bash
+curl -s -X POST http://localhost:8000/api/v1/ml/isolation-forest/anomaly \
+  -H "Authorization: Bearer ${JWT}" \
+  -H "Content-Type: application/json" \
+  -d '{"symbol":"BTCUSDT","interval":"1m","features":[0.05,1200000.0,0.85]}' | python -m json.tool
+```
+
+Expected: returns sanitized anomaly flag, anomaly score, threshold, and
+severity when available, or an explicit unavailable state.
+
+## Demo 12 - Phase F5 ML History Read Routes
+
+Phase F5 ML history endpoints are authenticated main-backend read contracts
+over the Phase F4 persistence tables. They do not write gateway responses,
+implement frontend history UI, remove report mocks, store raw FinBERT text, or
+enable live trading.
+
+Prerequisites:
+
+```bash
+export JWT="<access_token>"
+```
+
+Model run history:
+
+```bash
+curl -s "http://localhost:8000/api/v1/ml/history/runs?limit=10" \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+```
+
+Kronos forecast history:
+
+```bash
+curl -s "http://localhost:8000/api/v1/ml/kronos/forecasts?symbol=BTCUSDT&timeframe=1h" \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+```
+
+FinBERT sentiment history:
+
+```bash
+curl -s "http://localhost:8000/api/v1/ml/finbert/sentiment?symbol=BTCUSDT" \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+```
+
+Isolation Forest anomaly history:
+
+```bash
+curl -s "http://localhost:8000/api/v1/ml/isolation-forest/anomalies?symbol=BTCUSDT&timeframe=1h" \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+```
+
+Expected: responses return `available`, `empty`, or `unavailable` history
+states. Public-market rows and current-user private rows are visible. Another
+user's private ML history is not returned. Forecast rows include
+`advisory="not_trading_advice"`, and FinBERT sentiment rows return hashes and
+sanitized source metadata instead of raw text.
+
 ## Future Demos
 
-### Demo 10 - Signal Generation Demo - Future
+### Demo 13 - Signal Generation Demo - Future
 
-### Demo 11 - Smart Order Persistence Demo - Future
+### Demo 14 - Smart Order Persistence Demo - Future
 
-### Demo 12 - Live Order Execution Demo - Future
+### Demo 15 - Live Order Execution Demo - Future
 
 > Verify `LIVE_TRADING_ENABLED=false` before any future live-order demo.
 
-### Demo 13 - LLM Fallback Demo - Future
+### Demo 16 - LLM Fallback Demo - Future
 
-### Demo 14 - Cost Governance Demo - Future
+### Demo 17 - Cost Governance Demo - Future

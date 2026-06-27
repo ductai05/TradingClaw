@@ -192,6 +192,115 @@ async def test_post_order_duplicate_client_id_is_idempotent(async_client, auth_h
 
 
 @pytest.mark.asyncio
+async def test_post_order_persists_history_fills_and_status_events(
+    async_client,
+    auth_headers,
+):
+    await _store_testnet_credential(async_client, auth_headers)
+    order = await async_client.post(
+        "/api/v1/orders",
+        json={
+            "symbol": "BTCUSDT",
+            "side": "BUY",
+            "type": "MARKET",
+            "quote_order_qty": "25.00",
+            "client_order_id": "persist-route-1",
+        },
+        headers=auth_headers,
+    )
+    assert order.status_code == 201
+
+    history = await async_client.get("/api/v1/orders", headers=auth_headers)
+    assert history.status_code == 200
+    data = history.json()
+    assert data["limit"] == 50
+    assert data["orders"][0]["client_order_id"] == "persist-route-1"
+    assert data["orders"][0]["source"] == "binance_testnet"
+    assert data["orders"][0]["account_mode"] == "sandbox"
+    assert data["orders"][0]["fills_count"] == 1
+
+    order_id = data["orders"][0]["id"]
+    detail = await async_client.get(f"/api/v1/orders/{order_id}", headers=auth_headers)
+    assert detail.status_code == 200
+    detail_data = detail.json()
+    assert detail_data["client_order_id"] == "persist-route-1"
+    assert detail_data["fills"][0]["price"] == "50000.00"
+    assert detail_data["fills"][0]["commission_asset"] == "BNB"
+    assert [event["event_type"] for event in detail_data["events"]] == [
+        "submitted",
+        "filled",
+    ]
+    assert "api_key" not in str(detail_data)
+    assert "secret_key" not in str(detail_data)
+
+
+@pytest.mark.asyncio
+async def test_order_history_is_owner_scoped(
+    async_client,
+    auth_headers,
+    auth_headers_b,
+):
+    await _store_testnet_credential(async_client, auth_headers)
+    await async_client.post(
+        "/api/v1/orders",
+        json={
+            "symbol": "BTCUSDT",
+            "side": "BUY",
+            "type": "MARKET",
+            "quote_order_qty": "25.00",
+            "client_order_id": "owner-route-1",
+        },
+        headers=auth_headers,
+    )
+
+    owner_history = await async_client.get("/api/v1/orders", headers=auth_headers)
+    order_id = owner_history.json()["orders"][0]["id"]
+
+    other_history = await async_client.get("/api/v1/orders", headers=auth_headers_b)
+    assert other_history.status_code == 200
+    assert other_history.json()["orders"] == []
+
+    other_detail = await async_client.get(
+        f"/api/v1/orders/{order_id}",
+        headers=auth_headers_b,
+    )
+    assert other_detail.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_order_history_paginates_with_cursor(async_client, auth_headers):
+    await _store_testnet_credential(async_client, auth_headers)
+    for client_order_id in ("page-route-1", "page-route-2"):
+        response = await async_client.post(
+            "/api/v1/orders",
+            json={
+                "symbol": "BTCUSDT",
+                "side": "BUY",
+                "type": "MARKET",
+                "quote_order_qty": "25.00",
+                "client_order_id": client_order_id,
+            },
+            headers=auth_headers,
+        )
+        assert response.status_code == 201
+
+    first_page = await async_client.get("/api/v1/orders?limit=1", headers=auth_headers)
+    assert first_page.status_code == 200
+    first_data = first_page.json()
+    assert len(first_data["orders"]) == 1
+    assert first_data["next_cursor"] is not None
+
+    second_page = await async_client.get(
+        f"/api/v1/orders?limit=1&cursor={first_data['next_cursor']}",
+        headers=auth_headers,
+    )
+    assert second_page.status_code == 200
+    second_data = second_page.json()
+    assert len(second_data["orders"]) == 1
+    assert second_data["orders"][0]["id"] != first_data["orders"][0]["id"]
+
+
+@pytest.mark.asyncio
 async def test_candles_and_balances_route_overhead_under_300ms(
     async_client,
     auth_headers,

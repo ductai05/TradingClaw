@@ -60,7 +60,7 @@ Component values are simple deterministic strings such as `"healthy"` or `"unava
 
 ## Test References
 
-- `src/apps/tests/test_monitor_routes.py`
+- `src/apps/tests/api/test_monitor_routes.py`
 
 Required checks include all component keys, empty status, populated status, alert ordering, default limit 50, explicit limit handling, no-auth rejection, and OpenAPI coverage for the Phase 3A monitor endpoints.
 

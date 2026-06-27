@@ -1,0 +1,3 @@
+interface:
+  display_name: "Frontend Regression Guard"
+  short_description: "Check lint, tests, build, browser QA, secrets, dependencies, and unrelated churn."

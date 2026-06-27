@@ -52,9 +52,11 @@ function renderBots() {
 
 async function createDefaultBot() {
   const user = userEvent.setup()
-  await user.click(await screen.findByRole("button", { name: "Continue" }))
+  await user.click(await screen.findByRole("button", { name: /Create Bot/i }))
+  expect(screen.getByRole("dialog", { name: /create bot/i })).toBeDefined()
   await user.click(screen.getByRole("button", { name: "Continue" }))
-  await user.click(screen.getByRole("button", { name: /create bot/i }))
+  await user.click(screen.getByRole("button", { name: "Continue" }))
+  await user.click(screen.getByRole("button", { name: /^Create bot$/i }))
 }
 
 describe("Bots page", () => {
@@ -87,6 +89,41 @@ describe("Bots page", () => {
     )
   })
 
+  it("opens and closes the create bot modal from the page header", async () => {
+    installApiMock(() => [])
+    const user = userEvent.setup()
+    renderBots()
+
+    expect(await screen.findByText("No simulations yet")).toBeDefined()
+    await user.click(screen.getByRole("button", { name: /Create Bot/i }))
+
+    const dialog = screen.getByRole("dialog", { name: /create bot/i })
+    expect(dialog).toBeDefined()
+    expect(screen.getAllByText("Strategy").length).toBeGreaterThan(0)
+    expect(screen.getByText("Parameters")).toBeDefined()
+    expect(screen.getByText("Review")).toBeDefined()
+    expect(screen.getByText("Result")).toBeDefined()
+    expect(screen.getByText(/Step 1 of 4/i)).toBeDefined()
+
+    await user.keyboard("{Escape}")
+
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: /create bot/i })).toBeNull())
+  })
+
+  it("keeps wizard validation inside the modal", async () => {
+    installApiMock(() => [])
+    const user = userEvent.setup()
+    renderBots()
+
+    await user.click(await screen.findByRole("button", { name: /Create Bot/i }))
+    await user.click(screen.getByRole("button", { name: "Continue" }))
+    await user.clear(await screen.findByLabelText("Allocation %"))
+    await user.click(screen.getByRole("button", { name: "Continue" }))
+
+    expect(await screen.findByText("Allocation must be between 1 and 100.")).toBeDefined()
+    expect(screen.getByRole("dialog", { name: /create bot/i })).toBeDefined()
+  })
+
   it("renders retry for failed simulation lists without blocking the wizard", async () => {
     let failed = true
     installApiMock((config) => {
@@ -104,7 +141,7 @@ describe("Bots page", () => {
     renderBots()
 
     expect(await screen.findByText("Bot simulations unavailable")).toBeDefined()
-    expect(screen.getByText("Create Bot")).toBeDefined()
+    expect(screen.getByRole("button", { name: /Create Bot/i })).toBeDefined()
     await userEvent.click(screen.getByRole("button", { name: /retry/i }))
 
     await waitFor(() => expect(screen.getByText("No simulations yet")).toBeDefined())

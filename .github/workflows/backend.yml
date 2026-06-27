@@ -36,4 +36,4 @@ jobs:
         run: ruff check src/apps src/db
 
       - name: Pytest
-        run: pytest src/apps/tests -q
+        run: python -m pytest src/apps/tests/ -q --cov=src/apps --cov-fail-under=80

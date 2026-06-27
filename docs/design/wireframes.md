@@ -319,7 +319,7 @@ Data tables follow a 32 px row height (compact) with optional 40 px comfortable 
 ## 10. Implementation notes for the frontend team
 
 1. Every route declared in `src/web/src/App.tsx` already exists as a stub; replace stub `index.tsx` with the components named above and group them per feature.
-2. Use generated types from `docs/api/openapi.yaml` (Phase 1 deliverable). Do not hand‑roll request/response types.
+2. Use generated types from backend `/openapi.json` (Phase 1 deliverable). Do not hand‑roll request/response types.
 3. Charts: `lightweight-charts` for OHLCV + sparkline + sentiment timeline (single library, smaller bundle). Donut/Stacked-bar use a thin custom SVG or `visx` if needed.
 4. State: TanStack Query for server state; Zustand for UI state (selected symbol, sidebar collapsed, theme).
 5. Realtime: a single Zustand store subscribes to `/ws/market/{symbol}` per visible symbol; pushes ticks into TanStack Query cache via `setQueryData`.

@@ -62,9 +62,12 @@ export default function ResetPasswordPage() {
         />
 
         {errors.root?.message ? (
-          <p className="rounded-lg border border-rose-300/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-200">
-            {errors.root.message}
-          </p>
+          <div className="grid gap-2 rounded-lg border border-rose-300/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-200">
+            <p>{errors.root.message}</p>
+            <Link className="w-fit text-rose-100 underline-offset-4 hover:underline" to="/forgot-password">
+              Request another reset link
+            </Link>
+          </div>
         ) : null}
 
         <Button

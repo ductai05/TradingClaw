@@ -1,0 +1,26 @@
+meta {
+  name: Isolation Forest Anomaly
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{ml_base_url}}/anomaly/isolation-forest
+  body: json
+  auth: none
+}
+
+headers {
+  X-API-Key: {{ml_api_key}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "features": [0.05, 1200000.0, 0.85]
+  }
+}
+
+assert {
+  res.status: eq 200
+}

@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { UserPlus } from "lucide-react"
+import { useId } from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { Link, useNavigate } from "react-router-dom"
 
@@ -16,6 +17,8 @@ import { registerSchema, type RegisterFormValues } from "../schemas"
 export default function RegisterPage() {
   const { register: registerAccount } = useAuth()
   const navigate = useNavigate()
+  const termsInputId = useId()
+  const termsLabelId = useId()
   const {
     control,
     formState: { errors, isSubmitting },
@@ -82,11 +85,23 @@ export default function RegisterPage() {
         />
 
         <div className="grid gap-2">
-          <Checkbox
-            className="border-white/25 bg-white/[0.05] checked:bg-emerald-300"
-            label="I accept the terms"
-            {...register("acceptedTerms")}
-          />
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id={termsInputId}
+              aria-labelledby={termsLabelId}
+              className="border-white/25 bg-white/[0.05] checked:bg-emerald-300"
+              {...register("acceptedTerms")}
+            />
+            <span id={termsLabelId} className="text-sm font-medium leading-none text-slate-300">
+              I accept the{" "}
+              <Link
+                className="text-emerald-300 underline-offset-4 hover:text-emerald-200 hover:underline focus-visible:focus-premium"
+                to="/docs#policy"
+              >
+                terms
+              </Link>
+            </span>
+          </div>
           {errors.acceptedTerms?.message ? (
             <p className="text-xs text-rose-300">{errors.acceptedTerms.message}</p>
           ) : null}

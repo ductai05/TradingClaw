@@ -99,7 +99,7 @@ function requiredApiBaseUrl() {
 
 export const apiClient = axios.create({
   baseURL: requiredApiBaseUrl(),
-  timeout: 8000,
+  timeout: 30000,
 })
 
 apiClient.interceptors.request.use(async (config) => {

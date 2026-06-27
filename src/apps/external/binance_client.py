@@ -9,7 +9,20 @@ from datetime import datetime, timezone
 import httpx
 
 from src.apps.external.errors import ProviderUnavailable, SymbolNotFound
-from src.apps.schemas.market_data import Asset, OHLCV, Ticker
+from src.apps.schemas.binance_sandbox import SUPPORTED_KLINE_INTERVALS
+from src.apps.schemas.market_data import (
+    Asset,
+    FundingSupport,
+    MarketAssetSummary,
+    MarketAssetSummaryResponse,
+    OHLCV,
+    OrderBookLevel,
+    OrderBookResponse,
+    RecentTrade,
+    RecentTradesResponse,
+    Ticker,
+    TradingRules,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +46,11 @@ class BinanceClient:
     def __init__(self, http_client: httpx.AsyncClient, base_url: str) -> None:
         self._http = http_client
         self._base = base_url.rstrip("/")
+        self._source = (
+            "binance_testnet"
+            if "testnet.binance.vision" in self._base
+            else self.PROVIDER
+        )
 
     # ── IExchangeClient methods ──────────────────────────────────────
 
@@ -90,6 +108,160 @@ class BinanceClient:
             )
             for k in data
         ]
+
+    async def get_asset_summaries(
+        self,
+        *,
+        symbols: list[str] | None = None,
+        quote_asset: str | None = None,
+        limit: int = 50,
+        include_ticker: bool = True,
+    ) -> MarketAssetSummaryResponse:
+        """Return asset metadata, trading rules, and optional ticker snapshots."""
+        exchange_info = await self._request("GET", "/api/v3/exchangeInfo")
+        requested = {symbol.upper() for symbol in symbols or []}
+        quote_filter = quote_asset.upper() if quote_asset else None
+        ticker_by_symbol: dict[str, dict] = {}
+        if include_ticker:
+            tickers = await self._request("GET", "/api/v3/ticker/24hr")
+            ticker_by_symbol = {
+                item["symbol"]: item
+                for item in tickers
+                if isinstance(item, dict) and "symbol" in item
+            }
+
+        assets: list[MarketAssetSummary] = []
+        for item in exchange_info.get("symbols", []):
+            symbol = str(item.get("symbol", "")).upper()
+            if requested and symbol not in requested:
+                continue
+            if quote_filter and str(item.get("quoteAsset", "")).upper() != quote_filter:
+                continue
+            if item.get("status") != "TRADING":
+                continue
+            ticker = ticker_by_symbol.get(symbol, {})
+            base_asset = str(item.get("baseAsset", "")).upper()
+            quote = str(item.get("quoteAsset", "")).upper()
+            assets.append(
+                MarketAssetSummary(
+                    symbol=symbol,
+                    base_asset=base_asset,
+                    quote_asset=quote,
+                    provider=self.PROVIDER,
+                    display_name=f"{base_asset} / {quote}",
+                    icon_key=base_asset.lower() or None,
+                    status=str(item.get("status", "TRADING")),
+                    last_price=(
+                        str(ticker.get("lastPrice"))
+                        if ticker.get("lastPrice") is not None
+                        else None
+                    ),
+                    change_24h_pct=(
+                        str(ticker.get("priceChangePercent"))
+                        if ticker.get("priceChangePercent") is not None
+                        else None
+                    ),
+                    volume_24h=(
+                        str(ticker.get("volume"))
+                        if ticker.get("volume") is not None
+                        else None
+                    ),
+                    trading_rules=self._trading_rules(item),
+                    funding=FundingSupport(),
+                )
+            )
+            if len(assets) >= limit:
+                break
+
+        return MarketAssetSummaryResponse(
+            provider=self.PROVIDER,
+            source=self._source,
+            retrieved_at=datetime.now(timezone.utc),
+            assets=assets,
+            unavailable=[],
+        )
+
+    async def get_order_book(self, symbol: str, limit: int = 20) -> OrderBookResponse:
+        """GET /api/v3/depth as a read-only order book snapshot."""
+        data = await self._request(
+            "GET",
+            "/api/v3/depth",
+            params={"symbol": symbol.upper(), "limit": limit},
+        )
+        return OrderBookResponse(
+            symbol=symbol.upper(),
+            provider=self.PROVIDER,
+            source=self._source,
+            depth=limit,
+            timestamp=datetime.now(timezone.utc),
+            last_update_id=str(data.get("lastUpdateId", "")),
+            bids=[
+                OrderBookLevel(price=str(level[0]), quantity=str(level[1]))
+                for level in data.get("bids", [])
+            ],
+            asks=[
+                OrderBookLevel(price=str(level[0]), quantity=str(level[1]))
+                for level in data.get("asks", [])
+            ],
+        )
+
+    async def get_recent_trades(
+        self,
+        symbol: str,
+        limit: int = 50,
+    ) -> RecentTradesResponse:
+        """GET /api/v3/trades as read-only recent trades."""
+        data = await self._request(
+            "GET",
+            "/api/v3/trades",
+            params={"symbol": symbol.upper(), "limit": limit},
+        )
+        trades = [
+            RecentTrade(
+                trade_id=str(item.get("id")) if item.get("id") is not None else None,
+                price=str(item.get("price", "0")),
+                quantity=str(item.get("qty", "0")),
+                side="unknown",
+                timestamp=datetime.fromtimestamp(
+                    int(item.get("time", 0)) / 1000,
+                    tz=timezone.utc,
+                ),
+                source=self._source,
+            )
+            for item in data
+            if isinstance(item, dict)
+        ]
+        return RecentTradesResponse(
+            symbol=symbol.upper(),
+            provider=self.PROVIDER,
+            source=self._source,
+            timestamp=datetime.now(timezone.utc),
+            trades=trades,
+        )
+
+    def _trading_rules(self, symbol_info: dict) -> TradingRules:
+        filters = {
+            str(item.get("filterType")): item
+            for item in symbol_info.get("filters", [])
+            if isinstance(item, dict)
+        }
+        lot_size = filters.get("LOT_SIZE", {})
+        price_filter = filters.get("PRICE_FILTER", {})
+        notional = filters.get("MIN_NOTIONAL") or filters.get("NOTIONAL") or {}
+        return TradingRules(
+            min_quantity=lot_size.get("minQty"),
+            min_notional=notional.get("minNotional"),
+            step_size=lot_size.get("stepSize"),
+            tick_size=price_filter.get("tickSize"),
+            quote_precision=symbol_info.get("quotePrecision"),
+            base_precision=symbol_info.get("baseAssetPrecision"),
+            supported_intervals=list(SUPPORTED_KLINE_INTERVALS),
+            supported_order_types=[
+                str(value)
+                for value in symbol_info.get("orderTypes", ["MARKET", "LIMIT"])
+                if value in {"MARKET", "LIMIT"}
+            ],
+        )
 
     # ── HTTP helper with retry ───────────────────────────────────────
 

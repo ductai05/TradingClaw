@@ -20,6 +20,7 @@ export interface WebSocketClientOptions<TMessage> {
   reconnectBaseMs?: number
   realtimeAlertDescription?: (message: TMessage) => string | null
   unauthorizedCloseCodes?: number[]
+  warnOnReconnectFailure?: boolean
 }
 
 export interface WebSocketClient {
@@ -56,6 +57,7 @@ export function createWebSocketClient<TMessage>(
   const maxReconnects = options.maxReconnects ?? 3
   const staleAfterMs = options.staleAfterMs ?? 5000
   const reconnectBaseMs = options.reconnectBaseMs ?? 1000
+  const warnOnReconnectFailure = options.warnOnReconnectFailure ?? true
   const unauthorizedCloseCodes = options.unauthorizedCloseCodes ?? [4001, 4401, 4403]
 
   function clearTimers() {
@@ -103,7 +105,6 @@ export function createWebSocketClient<TMessage>(
     socket.onerror = () => {
       options.onStatus("error")
       options.onError?.("WebSocket connection failed.")
-      notifyStreamWarning("Market stream connection failed.")
     }
 
     socket.onclose = (event) => {
@@ -118,7 +119,9 @@ export function createWebSocketClient<TMessage>(
       }
       if (reconnects >= maxReconnects) {
         options.onStatus("closed")
-        notifyStreamWarning("Market stream closed after reconnect attempts.")
+        if (warnOnReconnectFailure) {
+          notifyStreamWarning("Market stream closed after reconnect attempts.")
+        }
         return
       }
       reconnects += 1

@@ -10,6 +10,7 @@ const LoginPage = lazy(() => import("@/features/auth/pages/login-page"))
 const RegisterPage = lazy(() => import("@/features/auth/pages/register-page"))
 const ForgotPasswordPage = lazy(() => import("@/features/auth/pages/forgot-password-page"))
 const ResetPasswordPage = lazy(() => import("@/features/auth/pages/reset-password-page"))
+const DocsPage = lazy(() => import("@/features/docs"))
 const Dashboard = lazy(() => import("@/features/dashboard"))
 const Market = lazy(() => import("@/features/market"))
 const Bots = lazy(() => import("@/features/bots"))
@@ -20,6 +21,7 @@ const Settings = lazy(() => import("@/features/settings"))
 const OnboardingPage = lazy(() => import("@/features/onboarding"))
 
 export const appRoutes: RouteObject[] = [
+  { path: "/docs", element: <DocsPage /> },
   {
     element: <PublicAuthRoute />,
     children: [

@@ -3,24 +3,14 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { NormalizedApiError } from "@/lib/api-errors"
+import { API_ENDPOINTS } from "@/lib/api-contracts"
 import { installApiMock, restoreApiMock } from "@/test/api-test-utils"
 import {
-  useReportAlerts,
+  useReportAnomalies,
   useReportForecast,
   useReportSentiment,
   useReportSignals,
 } from "./use-report-data"
-
-const candleDto = {
-  symbol: "BTCUSDT",
-  provider: "binance",
-  timestamp: "2026-06-03T00:00:00.000Z",
-  open: "68000.00",
-  high: "69000.00",
-  low: "67000.00",
-  close: "68500.00",
-  volume: "120.5",
-}
 
 const alertDto = {
   alert_id: "alert-1",
@@ -64,19 +54,20 @@ function createTestClient() {
 
 function Probe({ period = "this-week" }: { period?: "this-week" | "last-week" | "this-month" | "custom" }) {
   const forecast = useReportForecast("BTCUSDT", period)
-  const alerts = useReportAlerts()
+  const anomalies = useReportAnomalies("BTCUSDT", period)
   const signals = useReportSignals()
   const sentiment = useReportSentiment()
 
   return (
     <div>
       <div data-testid="forecast-state">
-        {forecast.isError ? "error" : forecast.isLoading ? "loading" : forecast.data?.length ? "ready" : "empty"}
+        {forecast.isError ? "error" : forecast.isLoading ? "loading" : forecast.data?.data.length ? "ready" : "empty"}
       </div>
-      <div data-testid="forecast-count">{forecast.data?.length ?? 0}</div>
-      <div data-testid="alert-count">{alerts.data?.length ?? 0}</div>
+      <div data-testid="forecast-count">{forecast.data?.data.length ?? 0}</div>
+      <div data-testid="anomaly-count">{anomalies.data?.data.length ?? 0}</div>
       <div data-testid="signal-count">{signals.data?.length ?? 0}</div>
-      <div data-testid="sentiment-count">{sentiment.data?.length ?? 0}</div>
+      <div data-testid="sentiment-count">{sentiment.data?.data.length ?? 0}</div>
+      <div data-testid="sentiment-state">{sentiment.data?.status.state ?? "loading"}</div>
     </div>
   )
 }
@@ -113,7 +104,7 @@ describe("report data hooks", () => {
 
     await waitFor(() => expect(screen.getByTestId("forecast-state").textContent).toBe("ready"))
     expect(Number(screen.getByTestId("forecast-count").textContent)).toBeGreaterThan(0)
-    expect(Number(screen.getByTestId("alert-count").textContent)).toBeGreaterThan(0)
+    expect(Number(screen.getByTestId("anomaly-count").textContent)).toBeGreaterThan(0)
     expect(Number(screen.getByTestId("signal-count").textContent)).toBeGreaterThan(0)
     expect(Number(screen.getByTestId("sentiment-count").textContent)).toBeGreaterThan(0)
     expect(calls).toBe(0)
@@ -121,8 +112,66 @@ describe("report data hooks", () => {
 
   it("loads real report data through backend hooks when mock mode is disabled", async () => {
     installApiMock((config) => {
-      if (config.url?.includes("/ohlcv/")) return [candleDto]
-      if (config.url === "/monitor/alerts") return { alerts: [alertDto], total: 1, limit: 10 }
+      if (config.url === API_ENDPOINTS.mlKronosForecastHistory) {
+        return {
+          state: "available",
+          source: "ml_result_persistence",
+          count: 1,
+          limit: 1,
+          forecasts: [
+            {
+              id: "22222222-2222-4222-8222-222222222222",
+              model_run_id: "11111111-1111-4111-8111-111111111111",
+              visibility: "public_market",
+              symbol: "BTCUSDT",
+              timeframe: "4h",
+              horizon: 12,
+              forecast_points: [{ timestamp: "2026-06-03T04:00:00.000Z", close: "69000.00" }],
+              source_candle_window: { candle_count: 96 },
+              advisory: "not_trading_advice",
+              generated_at: "2026-06-03T00:02:00.000Z",
+              expires_at: "2026-06-03T04:02:00.000Z",
+              is_stale: false,
+              metadata: {},
+            },
+          ],
+        }
+      }
+      if (config.url === API_ENDPOINTS.mlIsolationForestAnomalyHistory) {
+        return {
+          state: "available",
+          source: "ml_result_persistence",
+          count: 1,
+          limit: 10,
+          anomalies: [
+            {
+              id: "44444444-4444-4444-8444-444444444444",
+              model_run_id: "11111111-1111-4111-8111-111111111111",
+              visibility: "public_market",
+              symbol: "BTCUSDT",
+              timeframe: "4h",
+              anomaly_score: "0.91",
+              threshold: "0.80",
+              is_anomaly: true,
+              severity: "high",
+              source_feature_window: { latest_close: "68500.00" },
+              generated_at: "2026-06-03T00:02:00.000Z",
+              is_stale: false,
+              metadata: {},
+            },
+          ],
+        }
+      }
+      if (config.url === API_ENDPOINTS.mlFinbertSentimentHistory) {
+        return {
+          state: "empty",
+          source: "ml_result_persistence",
+          count: 0,
+          limit: 14,
+          sentiment: [],
+          message: "No persisted sentiment.",
+        }
+      }
       if (config.url === "/bots/simulations") return [simulationDto]
       return []
     })
@@ -131,14 +180,15 @@ describe("report data hooks", () => {
 
     await waitFor(() => expect(screen.getByTestId("forecast-state").textContent).toBe("ready"))
     expect(screen.getByTestId("forecast-count").textContent).toBe("1")
-    expect(screen.getByTestId("alert-count").textContent).toBe("1")
+    expect(screen.getByTestId("anomaly-count").textContent).toBe("1")
     expect(screen.getByTestId("signal-count").textContent).toBe("1")
     expect(screen.getByTestId("sentiment-count").textContent).toBe("0")
+    expect(screen.getByTestId("sentiment-state").textContent).toBe("unavailable")
   })
 
   it("surfaces real API failures instead of silently using mocks", async () => {
     installApiMock((config) => {
-      if (config.url?.includes("/ohlcv/")) {
+      if (config.url === API_ENDPOINTS.mlKronosForecastHistory) {
         throw new NormalizedApiError({
           code: "network_error",
           message: "Backend unreachable.",

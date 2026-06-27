@@ -59,10 +59,10 @@ The following models and workflows are future/planned architecture only. They re
 
 | Future model or workflow | Planned use | Phase 3A status |
 | --- | --- | --- |
-| Kronos-Base | Future price forecasting and XAI signal inputs. | Not implemented in Phase 3A. |
-| FinBERT | Future news sentiment classification. | Not implemented in Phase 3A. |
+| Kronos-Base | Future price forecasting and XAI signal inputs. | Not implemented in Phase 3A. See [ML Service Deployment](../deployment/ml-service-deployment.md) for VPS/Docker setup. |
+| FinBERT | Future news sentiment classification. | Not implemented in Phase 3A. See [ML Service Deployment](../deployment/ml-service-deployment.md) for VPS/Docker setup. |
 | Llama-3 or other LLMs | Future explanation synthesis or behavioral coaching. | Not implemented in Phase 3A. |
-| Isolation Forest | Future anomaly detection or RiskGuard support. | Not implemented in Phase 3A. |
+| Isolation Forest | Future anomaly detection or RiskGuard support. | Not implemented in Phase 3A. See [ML Service Deployment](../deployment/ml-service-deployment.md) for VPS/Docker setup. |
 | LangChain / LangGraph orchestration | Future multi-step agent runtime. | Not implemented in Phase 3A. |
 
 ### Future LLM Reasoning / Coaching
@@ -86,10 +86,10 @@ This ensemble is planned/future context only. It must not be used as implementat
 
 Current Phase 3A model/logic tests:
 
-- `src/apps/tests/test_bot_engine.py`
-- `src/apps/tests/test_simulation_store.py`
-- `src/apps/tests/test_monitor_routes.py`
-- `src/apps/tests/test_tutor_routes.py`
+- `src/apps/tests/services/test_bot_engine.py`
+- `src/apps/tests/services/test_simulation_store.py`
+- `src/apps/tests/api/test_monitor_routes.py`
+- `src/apps/tests/api/test_tutor_routes.py`
 
 Future/planned model tests such as `test_kronos_predictor.py`, `test_finbert_sentiment.py`, `test_isolation_forest.py`, or LLM provider tests do not apply to Phase 3A.
 

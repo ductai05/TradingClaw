@@ -20,18 +20,26 @@ describe("PortfolioSummaryBar", () => {
     rerender(
       <PortfolioSummaryBar
         summary={{
-          changePercent: 1.8,
-          trend: [{ label: "Now", value: 80 }],
-          value: 125000,
+          state: "available",
+          source: "portfolio_snapshots",
+          items: [
+            {
+              exchange: "binance",
+              state: "available",
+              totalValue: 125000,
+              changePercent: 1.8,
+              trend: [{ label: "Now", value: 80 }],
+            },
+          ],
         }}
         updatedAt="2026-06-02T00:00:00.000Z"
       />,
     )
-    expect(screen.getByText("$125,000")).toBeDefined()
-    expect(screen.getByText(/1.8%/)).toBeDefined()
+    expect(screen.getAllByText("$125,000").length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/1\.80%/).length).toBeGreaterThan(0)
 
     rerender(<PortfolioSummaryBar summary={null} />)
-    expect(screen.getByText("Portfolio summary unavailable")).toBeDefined()
+    expect(screen.getByText("Portfolio value unavailable")).toBeDefined()
 
     rerender(
       <PortfolioSummaryBar
@@ -61,5 +69,23 @@ describe("PortfolioSummaryBar", () => {
     )
     await user.click(screen.getByRole("button", { name: /retry/i }))
     expect(onRetry).toHaveBeenCalledTimes(1)
+  })
+
+  it("renders zero balance layout when exchange credentials are not configured", () => {
+    render(
+      <PortfolioSummaryBar
+        summary={{
+          state: "unavailable",
+          source: "portfolio_snapshots",
+          items: [],
+          unavailableReason: "Portfolio value is unavailable because no API credentials are configured.",
+        }}
+      />
+    )
+
+    // Should display the normal layout table and padded empty rows instead of error overlays
+    expect(screen.getAllByText("$0").length).toBeGreaterThan(0)
+    expect(screen.getAllByText("-").length).toBeGreaterThan(0)
+    expect(screen.queryByText("Portfolio value unavailable")).toBeNull()
   })
 })

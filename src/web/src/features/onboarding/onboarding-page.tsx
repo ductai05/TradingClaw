@@ -1,11 +1,13 @@
 import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react"
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
 
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/hooks/use-auth"
 import { useCreateProfile } from "@/features/profile/use-profile"
+import { rotateCredential } from "@/features/settings/credentials-api"
 import { AvatarUploadStep } from "./components/avatar-upload-step"
+import { CredentialStep } from "./components/credential-step"
 import { InvestmentGoalStep } from "./components/investment-goal-step"
 import { OnboardingStepper } from "./components/onboarding-stepper"
 import { ReviewStep } from "./components/review-step"
@@ -25,6 +27,7 @@ export default function OnboardingPage() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const createProfileMutation = useCreateProfile()
+  const [credentialError, setCredentialError] = useState<string | null>(null)
   const {
     canSubmit,
     currentStep,
@@ -32,8 +35,8 @@ export default function OnboardingPage() {
     errors,
     goBack,
     goNext,
+    setCurrentStep,
     setErrors,
-    skipAvatar,
     updateDraft,
   } = useOnboarding()
 
@@ -48,7 +51,9 @@ export default function OnboardingPage() {
       draft.fullName.trim() ||
       draft.avatarPreviewUrl ||
       draft.riskLevel ||
-      draft.investmentGoal.trim()
+      draft.investmentGoal.trim() ||
+      draft.apiKey.trim() ||
+      draft.secretKey.trim()
 
     if (!hasDraft || createProfileMutation.isSuccess) return undefined
 
@@ -65,18 +70,28 @@ export default function OnboardingPage() {
     draft.fullName,
     draft.investmentGoal,
     draft.riskLevel,
+    draft.apiKey,
+    draft.secretKey,
   ])
 
   function handleNext() {
-    const moved = goNext()
-    if (!moved) focusFirstInvalidField()
+    if (currentStep === 4 && (!draft.apiKey.trim() || !draft.secretKey.trim())) {
+      updateDraft({ apiKey: "", secretKey: "" })
+      setErrors({})
+      setCurrentStep(5)
+    } else {
+      const moved = goNext()
+      if (!moved) focusFirstInvalidField()
+    }
   }
 
   async function submitProfile() {
+    setCredentialError(null)
     const allErrors = {
       ...validateStep(0, draft),
       ...validateStep(2, draft),
       ...validateStep(3, draft),
+      ...validateStep(4, draft),
     }
     setErrors(allErrors)
     if (Object.keys(allErrors).length > 0 || !draft.riskLevel) {
@@ -92,9 +107,23 @@ export default function OnboardingPage() {
         riskLevel: draft.riskLevel,
         investmentGoal: draft.investmentGoal.trim(),
       })
+
+      if (draft.apiKey.trim() && draft.secretKey.trim()) {
+        await rotateCredential({
+          apiKey: draft.apiKey.trim(),
+          secretKey: draft.secretKey.trim(),
+          exchangeName: "binance_testnet",
+          keyLabel: draft.keyLabel.trim() || "Binance Testnet API credential",
+        })
+      }
+
       navigate("/", { replace: true })
-    } catch {
-      // React Query stores the mutation error for the retryable review state.
+    } catch (err) {
+      console.error("Profile onboarding submit failed:", err)
+      if (!createProfileMutation.isError) {
+        const errorVal = err as { message?: string } | null
+        setCredentialError(errorVal?.message || "Failed to configure exchange credential.")
+      }
     }
   }
 
@@ -104,9 +133,13 @@ export default function OnboardingPage() {
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Back
       </Button>
-      {currentStep < 4 ? (
+      {currentStep < 5 ? (
         <Button type="button" onClick={handleNext}>
-          Continue
+          {currentStep === 1 && !draft.avatarPreviewUrl
+            ? "Skip"
+            : currentStep === 4 && (!draft.apiKey.trim() || !draft.secretKey.trim())
+            ? "Skip"
+            : "Continue"}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Button>
       ) : (
@@ -141,7 +174,6 @@ export default function OnboardingPage() {
                     updateDraft({ avatarPreviewUrl, avatarFileName })
                   }
                   onAvatarError={(avatar) => setErrors({ avatar })}
-                  onSkip={skipAvatar}
                 />
               ) : null}
               {currentStep === 2 ? (
@@ -159,9 +191,21 @@ export default function OnboardingPage() {
                 />
               ) : null}
               {currentStep === 4 ? (
+                <CredentialStep
+                  apiKey={draft.apiKey}
+                  secretKey={draft.secretKey}
+                  keyLabel={draft.keyLabel}
+                  apiKeyError={errors.apiKey}
+                  secretKeyError={errors.secretKey}
+                  onApiKeyChange={(apiKey) => updateDraft({ apiKey })}
+                  onSecretKeyChange={(secretKey) => updateDraft({ secretKey })}
+                  onKeyLabelChange={(keyLabel) => updateDraft({ keyLabel })}
+                />
+              ) : null}
+              {currentStep === 5 ? (
                 <ReviewStep
                   draft={draft}
-                  errorMessage={createProfileMutation.isError ? createProfileMutation.error.message : undefined}
+                  errorMessage={credentialError || (createProfileMutation.isError ? createProfileMutation.error.message : undefined)}
                   isSubmitting={createProfileMutation.isPending}
                   onRetry={() => void submitProfile()}
                 />

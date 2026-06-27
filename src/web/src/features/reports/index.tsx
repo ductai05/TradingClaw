@@ -9,7 +9,7 @@ import { PeriodSelector } from './components/period-selector'
 import type { ReportPeriodValue } from './types'
 import { getReportPeriod, isReportsMockDataEnabled, REPORT_SYMBOL } from './api/reports-api'
 import {
-  useReportAlerts,
+  useReportAnomalies,
   useReportForecast,
   useReportSentiment,
   useReportSignals,
@@ -21,7 +21,7 @@ export default function Reports() {
   const isMock = isReportsMockDataEnabled()
   const forecast = useReportForecast(REPORT_SYMBOL, period)
   const sentiment = useReportSentiment()
-  const alerts = useReportAlerts()
+  const anomalies = useReportAnomalies(REPORT_SYMBOL, period)
   const signals = useReportSignals()
 
   return (
@@ -44,26 +44,29 @@ export default function Reports() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <PriceForecastChart
-          data={forecast.data ?? []}
+          data={forecast.data?.data ?? []}
           error={forecast.error}
           isLoading={forecast.isLoading}
           isMock={isMock}
           onRetry={() => void forecast.refetch()}
           periodLabel={selectedPeriod.label}
+          status={forecast.data?.status}
         />
         <SentimentTimeline
-          data={sentiment.data ?? []}
+          data={sentiment.data?.data ?? []}
           error={sentiment.error}
           isLoading={sentiment.isLoading}
           isMock={isMock}
           onRetry={() => void sentiment.refetch()}
+          status={sentiment.data?.status}
         />
         <AnomalyDetectionPanel
-          data={alerts.data ?? []}
-          error={alerts.error}
-          isLoading={alerts.isLoading}
+          data={anomalies.data?.data ?? []}
+          error={anomalies.error}
+          isLoading={anomalies.isLoading}
           isMock={isMock}
-          onRetry={() => void alerts.refetch()}
+          onRetry={() => void anomalies.refetch()}
+          status={anomalies.data?.status}
         />
         <SignalHistoryTable
           data={signals.data ?? []}

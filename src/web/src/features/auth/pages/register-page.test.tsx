@@ -47,6 +47,16 @@ describe("RegisterPage", () => {
     expect(register).not.toHaveBeenCalled()
   }, 10000)
 
+  it("links terms to the public policy documentation", () => {
+    const register = vi.fn()
+    useAuthMock.mockReturnValue({ register })
+    renderRegisterPage()
+
+    const termsLink = screen.getByRole("link", { name: /terms/i })
+
+    expect(termsLink.getAttribute("href")).toBe("/docs#policy")
+  })
+
   it("submits valid registration values", async () => {
     const register = vi.fn().mockResolvedValue({ error: null })
     useAuthMock.mockReturnValue({ register })

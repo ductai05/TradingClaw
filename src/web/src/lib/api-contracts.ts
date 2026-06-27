@@ -1,15 +1,41 @@
 export const API_ENDPOINTS = {
   profile: "/profiles/me",
   credentials: "/credentials",
+  marketData: "/market-data",
   monitorStatus: "/monitor/status",
   monitorAlerts: "/monitor/alerts",
   botSimulations: "/bots/simulations",
   tutorExplain: "/tutor/explain",
   sandboxBalances: "/balances",
   sandboxOrders: "/orders",
+  dashboardPortfolio: "/dashboard/portfolio",
+  dashboardPortfolioHistory: "/dashboard/portfolio/history",
+  dashboardNews: "/dashboard/news",
+  dashboardMarketTrend: "/dashboard/market-trend",
+  dashboardBotStatus: "/dashboard/bot-status",
+  dashboardAlerts: "/dashboard/alerts",
+  dashboardRecentActivity: "/dashboard/recent-activity",
+  dashboardStatus: "/dashboard/status",
+  mlStatus: "/ml/status",
+  mlKronosForecast: "/ml/kronos/forecast",
+  mlFinbertSentiment: "/ml/finbert/sentiment",
+  mlIsolationForestAnomaly: "/ml/isolation-forest/anomaly",
+  mlHistoryRuns: "/ml/history/runs",
+  mlKronosForecastHistory: "/ml/kronos/forecasts",
+  mlFinbertSentimentHistory: "/ml/finbert/sentiment",
+  mlIsolationForestAnomalyHistory: "/ml/isolation-forest/anomalies",
 } as const
 
-export type ExchangeConnectionStatus = "connected" | "disconnected" | "error" | "pending"
+export type ExchangeConnectionStatus =
+  | "unknown"
+  | "connected"
+  | "invalid"
+  | "timeout"
+  | "insufficient_permission"
+  | "disabled"
+  | "error"
+  | "disconnected"
+  | "pending"
 export type RiskLevel = "low" | "medium" | "high"
 
 export interface ProfileDto {
@@ -41,6 +67,16 @@ export interface CredentialDto {
   masked_value?: string
   maskedValue?: string
   status?: ExchangeConnectionStatus
+  enabled?: boolean
+  connection_status?: ExchangeConnectionStatus
+  connectionStatus?: ExchangeConnectionStatus
+  last_checked_at?: string | null
+  lastCheckedAt?: string | null
+  last_error_code?: string | null
+  lastErrorCode?: string | null
+  last_error_message?: string | null
+  lastErrorMessage?: string | null
+  capabilities?: Record<string, unknown>
   permissions?: string[]
   metadata?: Record<string, unknown>
   created_at?: string

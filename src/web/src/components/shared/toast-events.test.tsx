@@ -8,6 +8,7 @@ import {
   notifyProfileSaved,
   notifySignOut,
   notifyStreamWarning,
+  resetStreamWarningSuppressionForTests,
 } from "./toast-events"
 
 const toastMock = vi.hoisted(() => ({
@@ -24,6 +25,7 @@ vi.mock("sonner", () => ({
 describe("toast workflow events", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    resetStreamWarningSuppressionForTests()
   })
 
   it("emits success events for signout, profile, credential, and bot workflows", () => {
@@ -41,5 +43,26 @@ describe("toast workflow events", () => {
     notifyStreamWarning("Market stream is stale")
 
     expect(toastMock.warning).toHaveBeenCalledTimes(2)
+    expect(toastMock.warning).toHaveBeenLastCalledWith(
+      "Market stream status",
+      expect.objectContaining({
+        description: "Market stream is stale",
+        id: "market-stream-status",
+      }),
+    )
+  })
+
+  it("suppresses repeated market stream connection warning spam", () => {
+    notifyStreamWarning("Market stream connection failed.")
+    notifyStreamWarning("Market stream connection failed.")
+
+    expect(toastMock.warning).toHaveBeenCalledTimes(1)
+    expect(toastMock.warning).toHaveBeenCalledWith(
+      "Market stream status",
+      expect.objectContaining({
+        description: "Market stream connection failed.",
+        id: "market-stream-status",
+      }),
+    )
   })
 })

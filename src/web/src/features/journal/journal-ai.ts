@@ -19,8 +19,7 @@ export async function getAiCoaching(entry: JournalEntry): Promise<string> {
       outcome: entry.outcome
     })
     return response.data.explanation
-  } catch (error) {
-    console.error("Failed to get AI coaching", error)
+  } catch {
     return "Tutor Analysis unavailable. Please ensure your backend is connected or enable mock mode."
   }
 }

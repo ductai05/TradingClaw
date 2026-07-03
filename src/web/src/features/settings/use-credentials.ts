@@ -59,8 +59,8 @@ export function useRotateCredential() {
       
       // Auto-validate immediately after creation/rotation
       validateCredential(credential.exchangeName)
-        .catch((error) => {
-          console.error("Auto-validation failed:", error)
+        .catch(() => {
+          // The follow-up credentials refetch surfaces the sanitized validation state.
         })
         .finally(() => {
           void queryClient.invalidateQueries({ queryKey: CREDENTIALS_QUERY_KEY })

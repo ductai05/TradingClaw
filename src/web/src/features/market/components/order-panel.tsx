@@ -99,8 +99,8 @@ export function OrderPanel({ symbol }: OrderPanelProps) {
     const timer = setTimeout(async () => {
       try {
         await validateMutation.mutateAsync(selectedExchange)
-      } catch (err) {
-        console.error("Failed to validate credential:", err)
+      } catch {
+        // Validation state is surfaced through the credential query and order form state.
       } finally {
         void refetchBalances()
       }

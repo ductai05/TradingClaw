@@ -273,6 +273,37 @@ class IsolationForestAnomalyResponse(BaseModel):
         return self
 
 
+RiskFlag = Literal["fomo", "revenge", "behavioral"]
+
+
+class RiskGuardEvaluateRequest(BaseModel):
+    """Behavioral feature-vector-in request for the RiskGuard verdict endpoint.
+
+    Deterministic and UI-independent so it is directly testable (Katalon/Bruno).
+    The vector must follow ``src.ml.features.FEATURE_ORDER`` (9 features).
+    """
+
+    features: list[float] = Field(min_length=1, max_length=200)
+
+    @field_validator("features")
+    @classmethod
+    def _validate_features(cls, values: list[float]) -> list[float]:
+        if not all(math.isfinite(value) for value in values):
+            raise ValueError("features must be finite")
+        return values
+
+
+class RiskGuardEvaluateResponse(BaseModel):
+    """RiskGuard verdict for a candidate order."""
+
+    is_anomaly: bool
+    score: str | None = None
+    severity: Literal["low", "medium", "high", "unknown"] = "unknown"
+    flag: RiskFlag | None = None
+    reasons: list[str] = Field(default_factory=list)
+    degraded: bool = False
+
+
 class MLHistoryBaseResponse(BaseModel):
     """Shared persisted ML history list metadata."""
 

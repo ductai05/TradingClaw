@@ -31,7 +31,10 @@ from src.apps.schemas.ml import (
     MLVisibility,
     MLCompositeSignalRequest,
     MLCompositeSignalResponse,
+    RiskGuardEvaluateRequest,
+    RiskGuardEvaluateResponse,
 )
+from src.apps.agents.risk_guard_agent import RiskGuardAgent
 from src.apps.services.ml_client import MLClient
 from src.apps.services.ml_history_service import MLHistoryService
 from src.apps.services.market_data_service import MarketDataService
@@ -123,6 +126,45 @@ async def detect_isolation_forest_anomaly(
 ) -> IsolationForestAnomalyResponse:
     """Return sanitized anomaly state for a validated feature vector."""
     return await client.detect_isolation_forest(payload)
+
+
+@router.post(
+    "/risk-guard/evaluate",
+    response_model=RiskGuardEvaluateResponse,
+    summary="Evaluate a behavioral feature vector for RiskGuard",
+)
+async def evaluate_risk_guard(
+    payload: RiskGuardEvaluateRequest,
+    _user_id: UUID = Depends(get_current_user),
+    client: MLClient = Depends(_get_client),
+) -> RiskGuardEvaluateResponse:
+    """Score a behavioral vector and return a RiskGuard verdict (flag + reasons).
+
+    Feature-vector-in / verdict-out — deterministic and UI-independent, so it is
+    directly testable by Katalon/Bruno without seeding order history.
+    """
+    resp = await client.evaluate_risk_guard(payload.features)
+    if resp.state != "available" or resp.is_anomaly is None:
+        return RiskGuardEvaluateResponse(
+            is_anomaly=False,
+            score=None,
+            severity="unknown",
+            flag=None,
+            reasons=["ml_unavailable"],
+            degraded=True,
+        )
+    if resp.is_anomaly:
+        flag, reasons = RiskGuardAgent._classify(payload.features)
+    else:
+        flag, reasons = None, []
+    return RiskGuardEvaluateResponse(
+        is_anomaly=bool(resp.is_anomaly),
+        score=resp.anomaly_score,
+        severity=resp.severity or "unknown",
+        flag=flag,
+        reasons=reasons,
+        degraded=False,
+    )
 
 
 @router.get(

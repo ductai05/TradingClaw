@@ -20,6 +20,7 @@ from src.apps.api.routes.market_data import router as market_data_router
 from src.apps.api.routes.ml import router as ml_router
 from src.apps.api.routes.monitor import router as monitor_router
 from src.apps.api.routes.profiles import router as profiles_router
+from src.apps.api.routes.psychology import router as psychology_router
 from src.apps.api.routes.tutor import router as tutor_router
 from src.apps.api.routes.ws_market import router as ws_market_router
 from src.apps.core.config import Settings, get_settings
@@ -155,6 +156,7 @@ def create_app() -> FastAPI:
     application.include_router(bots_router, prefix=settings.API_PREFIX)
     application.include_router(monitor_router, prefix=settings.API_PREFIX)
     application.include_router(tutor_router, prefix=settings.API_PREFIX)
+    application.include_router(psychology_router, prefix=settings.API_PREFIX)
     application.include_router(dashboard_router, prefix=settings.API_PREFIX)
     application.include_router(ml_router, prefix=settings.API_PREFIX)
 

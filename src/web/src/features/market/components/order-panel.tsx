@@ -14,7 +14,14 @@ import {
   useSandboxOrderDetail,
   useSandboxOrderHistory,
 } from "../hooks/use-sandbox"
-import type { SandboxOrderRequest } from "../types"
+import { extractRiskAlert } from "../sandbox-api"
+import type { RiskAlert, SandboxOrderRequest } from "../types"
+
+const RISK_FLAG_LABEL: Record<string, string> = {
+  fomo: "FOMO",
+  revenge: "Revenge",
+  behavioral: "Behavioral",
+}
 
 interface OrderPanelProps {
   symbol: string
@@ -128,6 +135,8 @@ export function OrderPanel({ symbol }: OrderPanelProps) {
   const [price, setPrice] = useState("")
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
+  const [riskAlert, setRiskAlert] = useState<RiskAlert | null>(null)
+  const [pendingPayload, setPendingPayload] = useState<SandboxOrderRequest | null>(null)
 
   const baseAsset = symbol.replace(/USDT$/i, "")
   const quoteBalance = balances?.find((balance) => balance.asset === "USDT")?.free ?? "0"
@@ -152,6 +161,35 @@ export function OrderPanel({ symbol }: OrderPanelProps) {
     return null
   }
 
+  function submitOrder(payload: SandboxOrderRequest) {
+    placeOrder(payload, {
+      onSuccess: (res) => {
+        notifyInfo(
+          `Sandbox order ${res.status}`,
+          `${res.side} ${res.executedQty || quantity} ${symbol} ${res.price ? `at ${res.price}` : ""}`,
+        )
+        setQuantity("")
+        setPrice("")
+        setFormError(null)
+        setRiskAlert(null)
+        setPendingPayload(null)
+      },
+      onError: (err: Error) => {
+        const alert = extractRiskAlert(err)
+        if (alert) {
+          // Behavioral risk gate — surface a confirm modal instead of an error.
+          setRiskAlert(alert)
+          setPendingPayload(payload)
+          setFormError(null)
+          return
+        }
+        const message = err.message || "Failed to place order."
+        setFormError(message)
+        notifyError("Failed to place order", message)
+      },
+    })
+  }
+
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
     const validation = validateForm()
@@ -174,22 +212,17 @@ export function OrderPanel({ symbol }: OrderPanelProps) {
       payload.quantity = quantity
     }
 
-    placeOrder(payload, {
-      onSuccess: (res) => {
-        notifyInfo(
-          `Sandbox order ${res.status}`,
-          `${res.side} ${res.executedQty || quantity} ${symbol} ${res.price ? `at ${res.price}` : ""}`,
-        )
-        setQuantity("")
-        setPrice("")
-        setFormError(null)
-      },
-      onError: (err: Error) => {
-        const message = err.message || "Failed to place order."
-        setFormError(message)
-        notifyError("Failed to place order", message)
-      },
-    })
+    submitOrder(payload)
+  }
+
+  function handleConfirmRisk() {
+    if (!pendingPayload) return
+    submitOrder({ ...pendingPayload, confirmed: true })
+  }
+
+  function handleCancelRisk() {
+    setRiskAlert(null)
+    setPendingPayload(null)
   }
 
   return (
@@ -331,6 +364,7 @@ export function OrderPanel({ symbol }: OrderPanelProps) {
 
           <Button
             type="submit"
+            data-testid="order-submit-btn"
             className={cn(
               "w-full",
               side === "BUY"
@@ -343,6 +377,15 @@ export function OrderPanel({ symbol }: OrderPanelProps) {
             {side === "BUY" ? "Buy" : "Sell"} {baseAsset}
           </Button>
         </form>
+
+        {riskAlert ? (
+          <RiskAlertModal
+            alert={riskAlert}
+            pending={isPending}
+            onConfirm={handleConfirmRisk}
+            onCancel={handleCancelRisk}
+          />
+        ) : null}
 
         <section className="mt-5 grid gap-3">
           <div className="flex items-center justify-between gap-2">
@@ -430,6 +473,76 @@ export function OrderPanel({ symbol }: OrderPanelProps) {
             </div>
           ) : null}
         </section>
+      </div>
+    </div>
+  )
+}
+
+function RiskAlertModal({
+  alert,
+  pending,
+  onConfirm,
+  onCancel,
+}: {
+  alert: RiskAlert
+  pending: boolean
+  onConfirm: () => void
+  onCancel: () => void
+}) {
+  const flagLabel = alert.flag ? RISK_FLAG_LABEL[alert.flag] ?? alert.flag : "Behavioral"
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="risk-alert-title"
+      data-testid="risk-alert-modal"
+    >
+      <div className="w-full max-w-sm rounded-xl border border-amber-500/40 bg-card p-5 shadow-xl">
+        <div className="mb-3 flex items-center gap-2">
+          <AlertTriangle className="h-5 w-5 text-amber-400" aria-hidden="true" />
+          <h3 id="risk-alert-title" className="text-sm font-semibold">
+            High-risk order detected
+          </h3>
+        </div>
+        <p className="mb-2 text-sm text-muted-foreground">
+          RiskGuard flagged this order as{" "}
+          <span data-testid="risk-alert-flag" className="font-semibold text-amber-300">
+            {flagLabel}
+          </span>
+          .
+        </p>
+        {alert.reasons.length ? (
+          <ul className="mb-4 list-disc pl-5 text-xs text-muted-foreground">
+            {alert.reasons.map((reason) => (
+              <li key={reason}>{reason}</li>
+            ))}
+          </ul>
+        ) : null}
+        <p className="mb-4 text-xs text-muted-foreground">
+          Placing trades in this state often leads to losses. Do you want to place it anyway?
+        </p>
+        <div className="flex justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            data-testid="risk-alert-cancel-btn"
+            onClick={onCancel}
+            disabled={pending}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            data-testid="risk-alert-confirm-btn"
+            className="bg-amber-500 text-white hover:bg-amber-600"
+            onClick={onConfirm}
+            disabled={pending}
+          >
+            {pending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+            Place anyway
+          </Button>
+        </div>
       </div>
     </div>
   )

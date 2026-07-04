@@ -1,6 +1,8 @@
 import { api } from "@/lib/api-client"
 import { API_ENDPOINTS } from "@/lib/api-contracts"
+import { isApiError } from "@/lib/api-errors"
 import type {
+  RiskAlert,
   SandboxBalance,
   SandboxOrderDetail,
   SandboxOrderFill,
@@ -10,6 +12,24 @@ import type {
   SandboxOrderResult,
   SandboxOrderStatusEvent,
 } from "./types"
+
+/**
+ * Extract a RiskGuard alert from a failed order response (HTTP 409 RISK_ALERT).
+ * Returns null for any other error so the caller can fall back to a plain message.
+ */
+export function extractRiskAlert(error: unknown): RiskAlert | null {
+  if (!isApiError(error) || error.status !== 409) return null
+  const payload = error.payload as { detail?: unknown } | undefined
+  const detail = payload?.detail as Record<string, unknown> | undefined
+  if (!detail || detail.code !== "RISK_ALERT") return null
+  return {
+    code: "RISK_ALERT",
+    flag: (detail.flag as RiskAlert["flag"]) ?? null,
+    severity: typeof detail.severity === "string" ? detail.severity : "unknown",
+    score: typeof detail.score === "number" ? detail.score : null,
+    reasons: Array.isArray(detail.reasons) ? (detail.reasons as string[]) : [],
+  }
+}
 
 function isMockMode() {
   return import.meta.env.VITE_ENABLE_MOCKS === "true"

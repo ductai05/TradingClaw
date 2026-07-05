@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 
 import pytest
 
+from src.apps.services.ml_persistence_service import MLResultPersistenceService
 from src.apps.schemas.ml import (
     FinBertSentimentResponse,
     IsolationForestAnomalyResponse,
@@ -14,6 +15,8 @@ from src.apps.schemas.ml import (
     MLModelAvailability,
     MLStatusResponse,
 )
+
+USER_A_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 
 
 class FakeMLClient:
@@ -133,6 +136,170 @@ def fake_ml_client(test_app) -> FakeMLClient:
     client = FakeMLClient()
     test_app.state.ml_client = client
     return client
+
+
+class FakeWriter:
+    """Capture inserted persistence rows; optionally fail the model-run insert."""
+
+    def __init__(self, *, fail: bool = False) -> None:
+        self.model_runs: list[dict] = []
+        self.forecasts: list[dict] = []
+        self.sentiment: list[dict] = []
+        self.anomalies: list[dict] = []
+        self._fail = fail
+
+    async def insert_model_run(self, row: dict) -> dict:
+        if self._fail:
+            raise RuntimeError("db unavailable")
+        self.model_runs.append(row)
+        return {"id": "11111111-1111-4111-8111-111111111111"}
+
+    async def insert_forecast(self, row: dict) -> dict:
+        self.forecasts.append(row)
+        return {"id": "forecast-row"}
+
+    async def insert_sentiment(self, row: dict) -> dict:
+        self.sentiment.append(row)
+        return {"id": "sentiment-row"}
+
+    async def insert_anomaly(self, row: dict) -> dict:
+        self.anomalies.append(row)
+        return {"id": "anomaly-row"}
+
+
+@pytest.fixture()
+def fake_persistence(test_app) -> FakeWriter:
+    writer = FakeWriter()
+    test_app.state.ml_persistence_service = MLResultPersistenceService(writer)
+    return writer
+
+
+_KRONOS_BODY = {
+    "symbol": "btcusdt",
+    "interval": "1m",
+    "horizon": 2,
+    "candles": [
+        {
+            "timestamp": "2026-06-07T10:00:00Z",
+            "open": "49900",
+            "high": "50100",
+            "low": "49850",
+            "close": "50000",
+            "volume": "10",
+        }
+    ],
+}
+
+
+@pytest.mark.asyncio
+async def test_forecast_success_persists_model_run_and_forecast(
+    async_client,
+    auth_headers,
+    fake_ml_client,
+    fake_persistence,
+):
+    response = await async_client.post(
+        "/api/v1/ml/kronos/forecast",
+        headers=auth_headers,
+        json=_KRONOS_BODY,
+    )
+
+    assert response.status_code == 200
+    assert len(fake_persistence.model_runs) == 1
+    assert fake_persistence.model_runs[0]["model_family"] == "kronos"
+    assert fake_persistence.model_runs[0]["visibility"] == "public_market"
+    assert len(fake_persistence.forecasts) == 1
+    assert fake_persistence.forecasts[0]["symbol"] == "BTCUSDT"
+    assert fake_persistence.forecasts[0]["timeframe"] == "1m"
+
+
+@pytest.mark.asyncio
+async def test_forecast_persistence_failure_does_not_break_response(
+    async_client,
+    auth_headers,
+    fake_ml_client,
+    test_app,
+):
+    test_app.state.ml_persistence_service = MLResultPersistenceService(
+        FakeWriter(fail=True)
+    )
+
+    response = await async_client.post(
+        "/api/v1/ml/kronos/forecast",
+        headers=auth_headers,
+        json=_KRONOS_BODY,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["state"] == "available"
+
+
+@pytest.mark.asyncio
+async def test_forecast_unavailable_persists_nothing(
+    async_client,
+    auth_headers,
+    fake_ml_client,
+    fake_persistence,
+):
+    fake_ml_client.mode = "unavailable"
+
+    response = await async_client.post(
+        "/api/v1/ml/kronos/forecast",
+        headers=auth_headers,
+        json=_KRONOS_BODY,
+    )
+
+    assert response.status_code == 200
+    assert fake_persistence.model_runs == []
+    assert fake_persistence.forecasts == []
+
+
+@pytest.mark.asyncio
+async def test_sentiment_success_persists_user_private_row(
+    async_client,
+    auth_headers,
+    fake_ml_client,
+    fake_persistence,
+):
+    response = await async_client.post(
+        "/api/v1/ml/finbert/sentiment",
+        headers=auth_headers,
+        json={"text": "Bitcoin gains after macro news."},
+    )
+
+    assert response.status_code == 200
+    assert len(fake_persistence.model_runs) == 1
+    assert fake_persistence.model_runs[0]["model_family"] == "finbert"
+    assert fake_persistence.model_runs[0]["visibility"] == "user_private"
+    assert fake_persistence.model_runs[0]["user_id"] == USER_A_ID
+    assert len(fake_persistence.sentiment) == 1
+    assert fake_persistence.sentiment[0]["label"] == "positive"
+    assert "Bitcoin gains" not in str(fake_persistence.sentiment)
+
+
+@pytest.mark.asyncio
+async def test_anomaly_success_persists_public_market_row(
+    async_client,
+    auth_headers,
+    fake_ml_client,
+    fake_persistence,
+):
+    response = await async_client.post(
+        "/api/v1/ml/isolation-forest/anomaly",
+        headers=auth_headers,
+        json={
+            "symbol": "BTCUSDT",
+            "interval": "1m",
+            "features": [0.05, 1200000.0, 0.85],
+        },
+    )
+
+    assert response.status_code == 200
+    assert len(fake_persistence.model_runs) == 1
+    assert fake_persistence.model_runs[0]["model_family"] == "isolation_forest"
+    assert len(fake_persistence.anomalies) == 1
+    assert fake_persistence.anomalies[0]["visibility"] == "public_market"
+    assert fake_persistence.anomalies[0]["symbol"] == "BTCUSDT"
 
 
 @pytest.mark.asyncio

@@ -49,7 +49,11 @@ export function AnomalyDetectionPanel({
           <div className="space-y-2">
             <EmptyState
               icon={AlertTriangle}
-              title={status && status.state !== "success" ? "Isolation Forest unavailable" : "No anomaly detected"}
+              title={
+                status && status.state !== "success" && status.state !== "empty"
+                  ? "Isolation Forest unavailable"
+                  : "No anomaly detected"
+              }
               description={
                 status?.message ??
                 "The latest backend market feature vector did not produce an anomaly event."

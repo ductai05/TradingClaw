@@ -314,7 +314,7 @@ describe("ml-api", () => {
     await expect(getMlKronosForecastHistory({ limit: 1 })).resolves.toMatchObject({
       forecasts: [],
       message: "No persisted forecasts.",
-      uiState: "unavailable",
+      uiState: "empty",
     })
   })
 

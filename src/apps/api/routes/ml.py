@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from typing import Annotated
 from uuid import UUID
 
@@ -35,8 +36,12 @@ from src.apps.schemas.ml import (
     RiskGuardEvaluateResponse,
 )
 from src.apps.agents.risk_guard_agent import RiskGuardAgent
+from src.apps.repositories.ml_result_writer_repository import (
+    MLResultWriterRepository,
+)
 from src.apps.services.ml_client import MLClient
 from src.apps.services.ml_history_service import MLHistoryService
+from src.apps.services.ml_persistence_service import MLResultPersistenceService
 from src.apps.services.market_data_service import MarketDataService
 
 router = APIRouter(prefix="/ml", tags=["ML Gateway"])
@@ -61,6 +66,15 @@ def _get_history_service(request: Request) -> MLHistoryService:
     repository = MLHistoryRepository()
     service = MLHistoryService(repository)
     request.app.state.ml_history_service = service
+    return service
+
+
+def _get_persistence_service(request: Request) -> MLResultPersistenceService:
+    service = getattr(request.app.state, "ml_persistence_service", None)
+    if service is not None:
+        return service
+    service = MLResultPersistenceService(MLResultWriterRepository())
+    request.app.state.ml_persistence_service = service
     return service
 
 
@@ -95,9 +109,18 @@ async def forecast_kronos(
     payload: KronosForecastRequest,
     _user_id: UUID = Depends(get_current_user),
     client: MLClient = Depends(_get_client),
+    persistence: MLResultPersistenceService = Depends(_get_persistence_service),
 ) -> KronosForecastResponse:
     """Return sanitized Kronos forecast points without trading advice."""
-    return await client.forecast_kronos(payload)
+    started = time.perf_counter()
+    result = await client.forecast_kronos(payload)
+    latency_ms = int((time.perf_counter() - started) * 1000)
+    await persistence.persist_forecast(
+        request=payload,
+        response=result,
+        latency_ms=latency_ms,
+    )
+    return result
 
 
 @router.post(
@@ -107,11 +130,21 @@ async def forecast_kronos(
 )
 async def score_finbert_sentiment(
     payload: FinBertSentimentRequest,
-    _user_id: UUID = Depends(get_current_user),
+    user_id: UUID = Depends(get_current_user),
     client: MLClient = Depends(_get_client),
+    persistence: MLResultPersistenceService = Depends(_get_persistence_service),
 ) -> FinBertSentimentResponse:
     """Return sanitized FinBERT label and scores without echoing raw text."""
-    return await client.analyze_finbert(payload)
+    started = time.perf_counter()
+    result = await client.analyze_finbert(payload)
+    latency_ms = int((time.perf_counter() - started) * 1000)
+    await persistence.persist_sentiment(
+        request=payload,
+        response=result,
+        user_id=user_id,
+        latency_ms=latency_ms,
+    )
+    return result
 
 
 @router.post(
@@ -123,9 +156,18 @@ async def detect_isolation_forest_anomaly(
     payload: IsolationForestAnomalyRequest,
     _user_id: UUID = Depends(get_current_user),
     client: MLClient = Depends(_get_client),
+    persistence: MLResultPersistenceService = Depends(_get_persistence_service),
 ) -> IsolationForestAnomalyResponse:
     """Return sanitized anomaly state for a validated feature vector."""
-    return await client.detect_isolation_forest(payload)
+    started = time.perf_counter()
+    result = await client.detect_isolation_forest(payload)
+    latency_ms = int((time.perf_counter() - started) * 1000)
+    await persistence.persist_anomaly(
+        request=payload,
+        response=result,
+        latency_ms=latency_ms,
+    )
+    return result
 
 
 @router.post(

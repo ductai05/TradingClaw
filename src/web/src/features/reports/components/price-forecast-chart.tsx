@@ -105,7 +105,11 @@ export function PriceForecastChart({
           <div className="space-y-2 px-3 pb-3">
             <EmptyState
               icon={TrendingUp}
-              title={status && status.state !== "success" ? "Kronos forecast unavailable" : "No forecast points available"}
+              title={
+                status && status.state !== "success" && status.state !== "empty"
+                  ? "Kronos forecast unavailable"
+                  : "No forecast points available"
+              }
               description={
                 status?.message ??
                 "No backend forecast points were returned for the selected report period."

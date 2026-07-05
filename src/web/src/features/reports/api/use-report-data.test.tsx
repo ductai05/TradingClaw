@@ -183,7 +183,7 @@ describe("report data hooks", () => {
     expect(screen.getByTestId("anomaly-count").textContent).toBe("1")
     expect(screen.getByTestId("signal-count").textContent).toBe("1")
     expect(screen.getByTestId("sentiment-count").textContent).toBe("0")
-    expect(screen.getByTestId("sentiment-state").textContent).toBe("unavailable")
+    expect(screen.getByTestId("sentiment-state").textContent).toBe("empty")
   })
 
   it("surfaces real API failures instead of silently using mocks", async () => {

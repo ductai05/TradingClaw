@@ -164,7 +164,7 @@ describe("Reports page", () => {
 
     expect(await screen.findByText(/Isolation Forest anomaly/i)).toBeDefined()
     expect(screen.getByText(/Simulation triggered/i)).toBeDefined()
-    expect(screen.getByText(/FinBERT sentiment unavailable/i)).toBeDefined()
+    expect(screen.getByText(/No sentiment result available/i)).toBeDefined()
     expect(screen.getByText("Stale")).toBeDefined()
     expect(screen.getAllByText(/informational only and not trading advice/i).length).toBeGreaterThan(0)
     expect(screen.getByText("Simulation Signal History")).toBeDefined()

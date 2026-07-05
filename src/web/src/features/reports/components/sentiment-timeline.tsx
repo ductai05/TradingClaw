@@ -54,7 +54,11 @@ export function SentimentTimeline({
           <div className="space-y-2">
             <EmptyState
               icon={Activity}
-              title={status && status.state !== "success" ? "FinBERT sentiment unavailable" : "No sentiment result available"}
+              title={
+                status && status.state !== "success" && status.state !== "empty"
+                  ? "FinBERT sentiment unavailable"
+                  : "No sentiment result available"
+              }
               description={
                 status?.message ??
                 "Sentiment will stay empty until a backend-approved text or news source exists."

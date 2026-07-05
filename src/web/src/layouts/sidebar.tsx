@@ -2,7 +2,7 @@ import { NavLink } from 'react-router-dom'
 import {
   LayoutDashboard,
   CandlestickChart,
-  Bot,
+  // Bot, // Temporarily unused
   Bell,
   BookOpen,
   BarChart3,

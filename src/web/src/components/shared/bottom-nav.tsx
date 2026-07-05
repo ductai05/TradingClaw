@@ -1,4 +1,4 @@
-import { Bell, Bot, CandlestickChart, LayoutDashboard, Settings } from "lucide-react"
+import { Bell, CandlestickChart, LayoutDashboard, Settings } from "lucide-react"
 import { NavLink } from "react-router-dom"
 
 import { cn } from "@/lib/utils"

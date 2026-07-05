@@ -99,6 +99,10 @@ vi.mock("./ai-signal-panel", () => ({
   AiSignalPanel: () => <div>AI Signal Panel</div>,
 }))
 
+vi.mock("./market-bots-panel", () => ({
+  MarketBotsPanel: () => <div>Market Bots Panel</div>,
+}))
+
 describe("MarketWorkspace", () => {
   beforeEach(() => {
     resetWatchlistStore(["BTCUSDT", "ETHUSDT"])
@@ -123,6 +127,7 @@ describe("MarketWorkspace", () => {
     expect(screen.getByText("stream stale")).toBeDefined()
     expect(screen.getByText("Order book")).toBeDefined()
     expect(screen.getByText("Recent trades")).toBeDefined()
+    expect(screen.getByText("Market Bots Panel")).toBeDefined()
     expect(screen.getByText("Candlestick Chart")).toBeDefined()
     expect(screen.getByText("AI Signal Panel")).toBeDefined()
     expect(screen.getByText("Chart unavailable overlay")).toBeDefined()

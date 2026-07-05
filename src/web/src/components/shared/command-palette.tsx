@@ -9,7 +9,7 @@ import { useAuth } from "@/hooks/use-auth"
 const actions = [
   { label: "Dashboard", to: "/", protected: true },
   { label: "Market", to: "/market", protected: true },
-  { label: "Bots", to: "/bots", protected: true },
+  // { label: "Bots", to: "/bots", protected: true }, // Temporarily hidden: integrated into Market panel
   { label: "Alerts", to: "/alerts", protected: true },
   { label: "Settings", to: "/settings", protected: true },
   { label: "Profile", to: "/profile", protected: true },

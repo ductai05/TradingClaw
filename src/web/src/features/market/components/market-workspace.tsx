@@ -18,6 +18,8 @@ import {
   useSelectedAssetSummary,
 } from "../hooks/use-market-data"
 import { useWatchlistStore } from "../stores/watchlist-store"
+import { BotCreationWizard } from "../../bots/components/bot-creation-wizard"
+import { MarketBotsPanel } from "./market-bots-panel"
 import type {
   MarketAssetSummary,
   OrderBookLevel,
@@ -502,6 +504,8 @@ function ContextState({ text, tone = "muted" }: { text: string; tone?: "error" |
 export function MarketWorkspace({ symbol }: MarketWorkspaceProps) {
   const navigate = useNavigate()
   const [timeframe, setTimeframe] = useState<Timeframe>("1h")
+  const [botWizardPrice, setBotWizardPrice] = useState<number | null>(null)
+  const [isBotWizardOpen, setIsBotWizardOpen] = useState(false)
   const addSymbol = useWatchlistStore((state) => state.addSymbol)
   const removeSymbol = useWatchlistStore((state) => state.removeSymbol)
   const symbols = useWatchlistStore((state) => state.symbols)
@@ -534,6 +538,11 @@ export function MarketWorkspace({ symbol }: MarketWorkspaceProps) {
     navigate(`/market/${nextSymbol.toUpperCase()}`)
   }
 
+  function handleCreateBot(price?: number) {
+    setBotWizardPrice(price ?? null)
+    setIsBotWizardOpen(true)
+  }
+
   return (
     <div className="min-w-0 bg-background text-foreground">
       <div className="grid min-w-0 overflow-hidden rounded-lg border border-border/70 bg-card/30">
@@ -563,6 +572,7 @@ export function MarketWorkspace({ symbol }: MarketWorkspaceProps) {
                 </Badge>
               </div>
               <CandlestickChart
+                onCreateBot={handleCreateBot}
                 onStreamRetry={selectedStream.retry}
                 streamStatus={selectedStream.status}
                 symbol={symbol}
@@ -577,11 +587,14 @@ export function MarketWorkspace({ symbol }: MarketWorkspaceProps) {
                 error={orderBook.isError ? "Order book unavailable from backend." : null}
                 isLoading={orderBook.isLoading}
               />
-              <RecentTradesPanel
-                error={recentTrades.isError ? "Recent trades unavailable from backend." : null}
-                isLoading={recentTrades.isLoading}
-                trades={recentTrades.data?.trades ?? []}
-              />
+              <div className="grid gap-4">
+                <RecentTradesPanel
+                  error={recentTrades.isError ? "Recent trades unavailable from backend." : null}
+                  isLoading={recentTrades.isLoading}
+                  trades={recentTrades.data?.trades ?? []}
+                />
+                <MarketBotsPanel symbol={symbol} onCreateBot={() => handleCreateBot()} />
+              </div>
             </div>
           </main>
 
@@ -592,6 +605,15 @@ export function MarketWorkspace({ symbol }: MarketWorkspaceProps) {
           </aside>
         </div>
       </div>
+      
+      {isBotWizardOpen && (
+        <BotCreationWizard
+          open={isBotWizardOpen}
+          onOpenChange={setIsBotWizardOpen}
+          initialDraft={{ symbol, entryPrice: botWizardPrice ? String(botWizardPrice) : undefined }}
+          onCreated={() => setIsBotWizardOpen(false)}
+        />
+      )}
     </div>
   )
 }

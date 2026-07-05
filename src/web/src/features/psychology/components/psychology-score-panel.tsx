@@ -18,7 +18,7 @@ function scoreTone(score: number) {
 }
 
 export function PsychologyScorePanel() {
-  const { data, isLoading, isError, refetch } = usePsychologyScore()
+  const { data, isLoading, isError, error, refetch } = usePsychologyScore()
 
   return (
     <Card>
@@ -29,7 +29,7 @@ export function PsychologyScorePanel() {
         {isLoading ? (
           <TableSkeleton rows={2} />
         ) : isError ? (
-          <ErrorState onRetry={() => void refetch()} />
+          <ErrorState error={error} onRetry={() => void refetch()} />
         ) : (
           <div className="grid gap-3">
             <div className="flex items-baseline gap-2">

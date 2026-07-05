@@ -12,6 +12,7 @@ import { useMlStatus } from "../hooks/use-ml"
 const stateClasses: Record<MlUiState, string> = {
   idle: "border-border bg-muted text-muted-foreground",
   loading: "border-border bg-muted text-muted-foreground",
+  empty: "border-border bg-muted text-muted-foreground",
   success: "border-emerald-500/30 bg-emerald-500/10 text-emerald-500",
   unavailable: "border-border bg-muted text-muted-foreground",
   timeout: "border-amber-500/30 bg-amber-500/10 text-amber-500",

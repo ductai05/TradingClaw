@@ -32,8 +32,8 @@ describe("CommandPalette", () => {
     await user.keyboard("{Control>}k{/Control}")
     expect(screen.getByText("Command Palette")).toBeDefined()
 
-    await user.click(screen.getByRole("button", { name: "Bots" }))
+    await user.click(screen.getByRole("button", { name: "Market" }))
 
-    expect(screen.getByText("path /bots")).toBeDefined()
+    expect(screen.getByText("path /market")).toBeDefined()
   }, 10000)
 })

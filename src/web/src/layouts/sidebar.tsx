@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils'
 const navItems = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/market', label: 'Market', icon: CandlestickChart },
-  { to: '/bots', label: 'Bots', icon: Bot },
+  // { to: '/bots', label: 'Bots', icon: Bot }, // Temporarily hidden: integrated into Market panel
   { to: '/alerts', label: 'Alerts', icon: Bell },
   { to: '/journal', label: 'Journal', icon: BookOpen },
   { to: '/reports', label: 'Reports', icon: BarChart3 },

@@ -119,7 +119,6 @@ export default function OnboardingPage() {
 
       navigate("/", { replace: true })
     } catch (err) {
-      console.error("Profile onboarding submit failed:", err)
       if (!createProfileMutation.isError) {
         const errorVal = err as { message?: string } | null
         setCredentialError(errorVal?.message || "Failed to configure exchange credential.")

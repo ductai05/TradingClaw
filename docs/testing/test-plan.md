@@ -334,3 +334,67 @@ Secret variables must never be committed to the repository.
 | Audit runtime not implemented | NFR-SEC-06 | P0 | Create audit service/repository in a future feature, then add `test_audit_logs.py` |
 | Rate limiting tests | NFR-SEC-08 | P1 | After `slowapi` middleware is implemented |
 | LLM chaos/fallback tests | NFR-A-03 | P0 | After LLM provider abstraction is built |
+
+## 11. RiskGuard Behavioral Anomaly (PA5)
+
+Tests for the Isolation Forest behavioral gate (FOMO / revenge / overtrading),
+the pre-order alert, and the Psychology Score.
+
+### 11.1 Automated layers (pytest — run in `backend.yml`)
+
+| Layer | File |
+| --- | --- |
+| Feature contract (numpy-free) | `src/apps/tests/test_features_contract.py` |
+| FeatureExtractor helpers | `src/apps/tests/services/test_feature_extractor.py` |
+| RiskGuardAgent classify / fail-open | `src/apps/tests/services/test_risk_guard_agent.py` |
+| `/ml/risk-guard/evaluate` route | `src/apps/tests/api/test_risk_guard_route.py` |
+| Order gate 409 / confirm / fail-open | `src/apps/tests/api/test_sandbox_risk_gate.py` |
+| Psychology logs + score | `src/apps/tests/api/test_psychology_routes.py` |
+| Migration 008 static checks | `src/apps/tests/db/test_user_psychology_logs_migration.py` |
+
+> The model training / evaluation (`src/ml/*`, `notebooks/evaluate_model.ipynb`)
+> runs locally only (`conda activate DeepML`); it is **not** part of backend CI,
+> which never installs `src/requirements-ml.txt`. The shared feature contract
+> `src/ml/features.py` is numpy-free precisely so the backend layers above import
+> it without those deps.
+
+### 11.2 Deterministic fixtures
+
+`docs/testing/riskguard-fixture-vectors.csv` — feature vectors with known labels,
+used as both the Katalon data file and the Bruno bodies (`12_RiskGuard`):
+
+- `fomo_vector` = `[1,120,0,0.0,1.0,4.5,0.90,1,21]` → `is_anomaly:1, flag:"fomo"`
+- `revenge_vector` = `[9,45,3,-8.4,2.7,0.2,0.85,0,2]` → `is_anomaly:1, flag:"revenge"`
+- `normal_vector` = `[1,3600,0,1.2,1.0,0.3,0.10,0,14]` → `is_anomaly:0`
+
+Verified against the deployed `isolation_forest.joblib`.
+
+### 11.3 Use-case A — Place Order with Anomaly Alert (Katalon)
+
+| ID | Scenario | Pass criteria |
+| --- | --- | --- |
+| A1 | FOMO detected, user cancels | `409 RISK_ALERT`; `risk-alert-modal` shows `FOMO`; order NOT created |
+| A2 | FOMO detected, user confirms | `risk-alert-confirm-btn` → `confirmed:true` → `201`; `user_psychology_logs` row with `overridden` |
+| A3 | Revenge trade detected | `409`, flag `revenge` |
+| A4 | Normal order passes | `201` directly, NO modal |
+| A5 | ML service down → fail-open | `201` (degraded), no block, degraded event logged |
+
+Katalon frontend selectors (in `order-panel.tsx`): `order-submit-btn`,
+`risk-alert-modal`, `risk-alert-flag`, `risk-alert-confirm-btn`,
+`risk-alert-cancel-btn`.
+
+### 11.4 Use-case B — View Psychology Score (Katalon)
+
+| ID | Scenario | Pass criteria |
+| --- | --- | --- |
+| B1 | Clean history | `GET /psychology/score` ≥ 80; `psychology-score-value` rendered |
+| B2 | Score drops after flags | Lower than B1; flags include `fomo`, `revenge` |
+| B3 | Empty state | `state:"empty"`, `score:75`, no crash |
+| B4 | Auth required | `401` without JWT |
+
+Katalon selector: `psychology-score-value` (Reports page).
+
+### 11.5 Bruno smoke (`bruno/TradingClaw API/12_RiskGuard/`)
+
+`Evaluate FOMO / Revenge / Normal Vector`, `Get Psychology Score`,
+`Sync Psychology Log` — backend Web Service objects for Katalon.

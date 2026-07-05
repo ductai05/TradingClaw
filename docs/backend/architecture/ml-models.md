@@ -62,7 +62,7 @@ The following models and workflows are future/planned architecture only. They re
 | Kronos-Base | Future price forecasting and XAI signal inputs. | Not implemented in Phase 3A. See [ML Service Deployment](../deployment/ml-service-deployment.md) for VPS/Docker setup. |
 | FinBERT | Future news sentiment classification. | Not implemented in Phase 3A. See [ML Service Deployment](../deployment/ml-service-deployment.md) for VPS/Docker setup. |
 | Llama-3 or other LLMs | Future explanation synthesis or behavioral coaching. | Not implemented in Phase 3A. |
-| Isolation Forest | Future anomaly detection or RiskGuard support. | Not implemented in Phase 3A. See [ML Service Deployment](../deployment/ml-service-deployment.md) for VPS/Docker setup. |
+| Isolation Forest | Behavioral anomaly detection (FOMO / revenge / overtrading) powering RiskGuard. | **Implemented** — see the [Model Evaluation doc](../../document/SE4AI%20Model%20Evaluation%20-%20Isolation%20Forest.docx) (PA4) and figures under [`docs/evaluation/isolation-forest/`](../../evaluation/isolation-forest/). Static-weight model trained by `src/ml/train_isolation_forest.py`, served via the ML micro-service; gated pre-order in `binance_sandbox.py`. |
 | LangChain / LangGraph orchestration | Future multi-step agent runtime. | Not implemented in Phase 3A. |
 
 ### Future LLM Reasoning / Coaching

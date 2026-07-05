@@ -24,6 +24,9 @@ export const API_ENDPOINTS = {
   mlKronosForecastHistory: "/ml/kronos/forecasts",
   mlFinbertSentimentHistory: "/ml/finbert/sentiment",
   mlIsolationForestAnomalyHistory: "/ml/isolation-forest/anomalies",
+  mlRiskGuardEvaluate: "/ml/risk-guard/evaluate",
+  psychologyLogs: "/psychology/logs",
+  psychologyScore: "/psychology/score",
 } as const
 
 export type ExchangeConnectionStatus =

@@ -33,6 +33,7 @@ import { BotReviewStep } from "./bot-review-step"
 import { BotStrategyStep } from "./bot-strategy-step"
 
 interface BotCreationWizardProps {
+  initialDraft?: Partial<BotDraft>
   onCreated: (bot: Bot) => void
   onOpenChange?: (open: boolean) => void
   open?: boolean
@@ -93,8 +94,8 @@ function BotWizardStepper({ step }: { step: BotWizardStep }) {
   )
 }
 
-export function BotCreationWizard({ onCreated, onOpenChange, open }: BotCreationWizardProps) {
-  const [draft, setDraft] = useState<BotDraft>(defaultBotDraft)
+export function BotCreationWizard({ initialDraft, onCreated, onOpenChange, open }: BotCreationWizardProps) {
+  const [draft, setDraft] = useState<BotDraft>({ ...defaultBotDraft, ...initialDraft })
   const [step, setStep] = useState<BotWizardStep>("strategy")
   const [strategyError, setStrategyError] = useState<string | null>(null)
   const [parameterErrors, setParameterErrors] = useState<Record<string, string>>({})

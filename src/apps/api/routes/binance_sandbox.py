@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+import logging
+from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -10,7 +12,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import ValidationError
 from starlette.responses import JSONResponse
 
+from src.apps.agents.risk_guard_agent import RiskGuardAgent
 from src.apps.dependencies.auth import get_current_user
+from src.apps.services.feature_extractor import FeatureExtractor, OrderAttempt
 from src.apps.schemas.binance_sandbox import (
     ApiError,
     BalanceResponse,
@@ -30,9 +34,66 @@ from src.apps.services.binance_sandbox_service import (
 router = APIRouter(prefix="", tags=["Binance Sandbox"])
 
 
+logger = logging.getLogger(__name__)
+
+
 def _get_service(request: Request) -> BinanceSandboxService:
     """Resolve the sandbox service from app state."""
     return request.app.state.binance_sandbox_service
+
+
+class _NullRiskGuard:
+    """Fail-open stand-in used when the RiskGuard agent cannot be built.
+
+    Returns a degraded, non-anomalous verdict so a misconfigured dependency
+    (e.g. Supabase/ML unavailable) never blocks a placement.
+    """
+
+    async def enforce(self, user_id, attempt, confirmed: bool):
+        from src.apps.agents.risk_guard_agent import RiskVerdict
+
+        return RiskVerdict(
+            is_anomaly=False,
+            score=None,
+            severity="unknown",
+            flag=None,
+            reasons=["risk_guard_unavailable"],
+            degraded=True,
+        )
+
+
+def _get_risk_guard(request: Request):
+    """Resolve (lazily building + caching) the RiskGuard agent from app state.
+
+    Fails open: any construction error yields a null agent that never blocks.
+    """
+    agent = getattr(request.app.state, "risk_guard_agent", None)
+    if agent is not None:
+        return agent
+
+    try:
+        from src.apps.dependencies.supabase import get_supabase_client
+        from src.apps.repositories.order_repository import OrderRepository
+        from src.apps.repositories.psychology_repository import PsychologyRepository
+
+        client = get_supabase_client()
+        psychology_repo = PsychologyRepository(client)
+        extractor = FeatureExtractor(
+            order_repo=OrderRepository(client),
+            psychology_repo=psychology_repo,
+            market_data_service=request.app.state.market_data_service,
+        )
+        agent = RiskGuardAgent(
+            feature_extractor=extractor,
+            ml_client=request.app.state.ml_client,
+            psychology_repo=psychology_repo,
+        )
+    except Exception:
+        logger.warning("RiskGuard agent unavailable — failing open", exc_info=True)
+        agent = _NullRiskGuard()
+
+    request.app.state.risk_guard_agent = agent
+    return agent
 
 
 def _json_error(
@@ -225,11 +286,77 @@ async def get_order_detail(
 )
 async def post_order(
     body: SandboxOrderRequest,
+    request: Request,
     user_id=Depends(get_current_user),
     service: BinanceSandboxService = Depends(_get_service),
+    risk_guard: RiskGuardAgent = Depends(_get_risk_guard),
 ):
-    """Place a sandbox-only Market or Limit order."""
+    """Place a sandbox-only Market or Limit order.
+
+    A RiskGuard behavioral pre-check runs first: an anomalous order that is not
+    confirmed is blocked with 409 ``RISK_ALERT``; a confirmed override is allowed
+    and logged. RiskGuard fails open (never blocks) when the ML service is down.
+    """
+    attempt = await _build_attempt(body, request)
+    if attempt is not None:
+        verdict = await risk_guard.enforce(user_id, attempt, confirmed=body.confirmed)
+        if verdict.is_anomaly and not body.confirmed:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "code": "RISK_ALERT",
+                    "flag": verdict.flag,
+                    "severity": verdict.severity,
+                    "score": verdict.score,
+                    "reasons": verdict.reasons,
+                },
+            )
+
     try:
         return await service.create_sandbox_order(user_id, body)
     except SandboxServiceError as exc:
         return _service_error(exc)
+
+
+async def _build_attempt(
+    body: SandboxOrderRequest, request: Request
+) -> OrderAttempt | None:
+    """Assemble an OrderAttempt, resolving mark price when the body omits it.
+
+    Returns None if price cannot be resolved (RiskGuard is then skipped rather
+    than blocking a placement on a market-data hiccup — fail-open).
+    """
+    price = _decimal_or_none(body.price)
+    if price is None:
+        try:
+            ticker = await request.app.state.market_data_service.get_ticker(
+                "binance", body.symbol
+            )
+            price = _decimal_or_none(ticker.price)
+        except Exception:
+            logger.warning("RiskGuard: mark price unavailable for %s", body.symbol, exc_info=True)
+            return None
+    if price is None or price <= 0:
+        return None
+
+    quantity = _decimal_or_none(body.quantity)
+    if quantity is None:
+        quote = _decimal_or_none(body.quote_order_qty)
+        quantity = (quote / price) if (quote is not None and price > 0) else Decimal("0")
+
+    return OrderAttempt(
+        symbol=body.symbol,
+        side=body.side.value.lower() if hasattr(body.side, "value") else str(body.side).lower(),
+        quantity=quantity,
+        price=price,
+        now=datetime.now(timezone.utc),
+    )
+
+
+def _decimal_or_none(value: Any) -> Decimal | None:
+    if value is None:
+        return None
+    try:
+        return Decimal(str(value))
+    except (InvalidOperation, ValueError, TypeError):
+        return None

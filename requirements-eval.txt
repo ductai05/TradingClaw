@@ -1,0 +1,11 @@
+# PA4 evaluation-notebook-only dependencies (conda env: DeepML).
+# The model + data deps (scikit-learn, numpy, pandas, joblib) live in
+# src/requirements-ml.txt. These add the notebook + plotting stack.
+matplotlib==3.9.2
+seaborn==0.13.2
+jupyter-core==5.7.2
+nbconvert==7.16.4
+nbformat==5.10.4
+notebook==7.2.2
+ipykernel==6.28.0
+python-docx==1.1.2

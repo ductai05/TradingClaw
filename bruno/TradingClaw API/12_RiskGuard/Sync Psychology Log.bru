@@ -1,0 +1,35 @@
+meta {
+  name: Sync Psychology Log
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{base_url}}{{api_prefix}}/psychology/logs
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jwt}}
+}
+
+body:json {
+  {
+    "emotion": "greedy",
+    "flag": "fomo"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.emotion: eq greedy
+  res.body.emotion_score: eq 0.9
+}
+
+docs {
+  # Sync journal emotion to the server
+
+  Persists an emotion / flag row so `recent_emotion_score` is real server-side.
+  `emotion_score` is derived from the emotion (`greedy` -> 0.90).
+}

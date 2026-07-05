@@ -387,7 +387,7 @@ describe("reports-api", () => {
     await expect(getReportSignals()).resolves.toHaveLength(1)
     await expect(getReportSentiment()).resolves.toMatchObject({
       data: [],
-      status: { state: "unavailable" },
+      status: { state: "empty" },
     })
 
     expect(seenRequests).toEqual([

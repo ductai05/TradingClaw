@@ -1,4 +1,4 @@
-import { Bell, Bot, CandlestickChart, LayoutDashboard, Settings } from "lucide-react"
+import { Bell, CandlestickChart, LayoutDashboard, Settings } from "lucide-react"
 import { NavLink } from "react-router-dom"
 
 import { cn } from "@/lib/utils"
@@ -7,7 +7,7 @@ import { LogoutControl } from "./logout-control"
 const items = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/market", label: "Market", icon: CandlestickChart },
-  { to: "/bots", label: "Bots", icon: Bot },
+  // { to: "/bots", label: "Bots", icon: Bot }, // Temporarily hidden: integrated into Market panel
   { to: "/alerts", label: "Alerts", icon: Bell },
   { to: "/settings", label: "Settings", icon: Settings },
 ]

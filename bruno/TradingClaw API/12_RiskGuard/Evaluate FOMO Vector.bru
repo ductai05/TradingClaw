@@ -1,0 +1,37 @@
+meta {
+  name: Evaluate FOMO Vector
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}{{api_prefix}}/ml/risk-guard/evaluate
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jwt}}
+}
+
+body:json {
+  {
+    "features": [1, 120, 0, 0.0, 1.0, 4.5, 0.90, 1, 21]
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.is_anomaly: eq true
+  res.body.flag: eq fomo
+}
+
+docs {
+  # RiskGuard — FOMO vector
+
+  Deterministic feature-vector-in / verdict-out. The FOMO fixture (buy into a
+  pump, greedy emotion) must be flagged `is_anomaly: true`, `flag: "fomo"`.
+
+  Requires the Isolation Forest model uploaded to the ML service
+  (`06_Upload_Isolation_Forest.bru`).
+}

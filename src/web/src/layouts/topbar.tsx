@@ -112,7 +112,7 @@ export function Topbar() {
       <div className="flex h-full items-center gap-2 sm:gap-3 px-4 md:px-6">
         {isAuthenticated && hasBotsData && (
           <Link
-            to="/bots"
+            to="/market" // Changed from /bots since Bots panel is now integrated into Market
             className="hidden sm:inline-flex items-center gap-2 rounded-full border border-border/80 bg-background/60 px-3 py-1 text-xs text-muted-foreground shadow-sm transition-all hover:bg-muted/70 hover:border-primary/30 group"
             title="Bots status summary"
           >

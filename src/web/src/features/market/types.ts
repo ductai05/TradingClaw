@@ -32,6 +32,18 @@ export interface SandboxOrderRequest {
   price?: string
   time_in_force?: 'GTC' | 'IOC' | 'FOK'
   client_order_id?: string
+  /** Set true to override a RiskGuard behavioral alert and place the order anyway. */
+  confirmed?: boolean
+}
+
+export type RiskFlag = 'fomo' | 'revenge' | 'behavioral'
+
+export interface RiskAlert {
+  code: 'RISK_ALERT'
+  flag: RiskFlag | null
+  severity: string
+  score: number | null
+  reasons: string[]
 }
 
 export interface SandboxOrderResult {

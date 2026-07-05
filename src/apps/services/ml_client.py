@@ -214,6 +214,21 @@ class MLClient:
             )
         return self._parse_isolation_response(request, response["payload"])
 
+    async def evaluate_risk_guard(
+        self,
+        features: list[float],
+    ) -> IsolationForestAnomalyResponse:
+        """Score a behavioral feature vector for the RiskGuard agent.
+
+        Thin wrapper over the existing ``/anomaly/isolation-forest`` call — the
+        behavioral model reuses the generic anomaly endpoint. Returns the same
+        sanitized response (``state``/``is_anomaly``/``anomaly_score``/``severity``)
+        the agent needs; never raises for ML downtime (state carries the failure).
+        """
+        return await self.detect_isolation_forest(
+            IsolationForestAnomalyRequest(features=features)
+        )
+
     async def _post_json(
         self,
         path: str,

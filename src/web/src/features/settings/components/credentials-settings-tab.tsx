@@ -70,8 +70,8 @@ export function CredentialsSettingsTab() {
       setSecretKey("")
       notifySuccess("Credentials updated", "Your Binance Testnet credentials have been successfully updated.")
       await credentialsQuery.refetch()
-    } catch (err) {
-      console.error("Failed to update credentials:", err)
+    } catch {
+      // useRotateCredential already emits the sanitized failure toast.
     }
   }
 

@@ -1,0 +1,28 @@
+meta {
+  name: Get Psychology Score
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{base_url}}{{api_prefix}}/psychology/score
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jwt}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.score: gte 0
+  res.body.score: lte 100
+}
+
+docs {
+  # Psychology Score (use-case 2)
+
+  Returns the current user's 0-100 behavioral health score plus a flag
+  breakdown. A brand-new user returns `state: "empty"`, `score: 75`.
+}

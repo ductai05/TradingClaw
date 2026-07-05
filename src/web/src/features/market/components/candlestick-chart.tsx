@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { useCandles } from '../hooks/use-candles'
 
 interface CandlestickChartProps {
+  onCreateBot?: (price: number) => void
   onStreamRetry?: () => void
   symbol: string
   streamStatus?: string
@@ -36,6 +37,7 @@ type PriceLineCapableSeries = ISeriesApi<'Candlestick'> & {
 }
 
 export function CandlestickChart({
+  onCreateBot,
   onStreamRetry,
   streamStatus = 'idle',
   symbol,
@@ -199,6 +201,12 @@ export function CandlestickChart({
     setContextMenu(null)
   }
 
+  function handleCreateBot() {
+    if (contextMenu?.price === null || contextMenu?.price === undefined) return
+    addHorizontalLine()
+    onCreateBot?.(contextMenu.price)
+  }
+
   function clearHorizontalLine() {
     const series = candleSeriesRef.current as PriceLineCapableSeries | null
     if (priceLineRef.current && series?.removePriceLine) {
@@ -254,6 +262,16 @@ export function CandlestickChart({
             variant="ghost"
           >
             Place sandbox order
+          </Button>
+          <Button
+            className="w-full justify-start text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10"
+            disabled={contextMenu.price === null}
+            size="sm"
+            type="button"
+            variant="ghost"
+            onClick={handleCreateBot}
+          >
+            Create bot at price
           </Button>
           <Button
             className="w-full justify-start"

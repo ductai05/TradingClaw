@@ -51,6 +51,7 @@ export type MlUiState =
   | "idle"
   | "loading"
   | "success"
+  | "empty"
   | "unavailable"
   | "timeout"
   | "invalid_request"
@@ -563,6 +564,7 @@ export function mlStateLabel(state: MlUiState) {
     idle: "Idle",
     loading: "Loading",
     success: "Available",
+    empty: "No data yet",
     unavailable: "Unavailable",
     timeout: "Timeout",
     invalid_request: "Invalid request",
@@ -579,6 +581,7 @@ export function mlStateMessage(
   fallback = "ML gateway data is unavailable from the backend.",
 ) {
   if (message) return message
+  if (state === "empty") return "No persisted results yet."
   if (state === "timeout") return "The ML gateway request timed out."
   if (state === "invalid_request") return "The ML gateway rejected the request values."
   if (state === "model_error") return "The upstream model could not produce a safe result."
@@ -589,6 +592,7 @@ export function mlStateMessage(
 
 export function mlUiStateFromHistory(state: MlHistoryState): MlUiState {
   if (state === "available") return "success"
+  if (state === "empty") return "empty"
   return "unavailable"
 }
 

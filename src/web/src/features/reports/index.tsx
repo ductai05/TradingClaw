@@ -6,6 +6,7 @@ import { SentimentTimeline } from './components/sentiment-timeline'
 import { AnomalyDetectionPanel } from './components/anomaly-detection-panel'
 import { SignalHistoryTable } from './components/signal-history-table'
 import { PeriodSelector } from './components/period-selector'
+import { PsychologyScorePanel } from '@/features/psychology/components/psychology-score-panel'
 import type { ReportPeriodValue } from './types'
 import { getReportPeriod, isReportsMockDataEnabled, REPORT_SYMBOL } from './api/reports-api'
 import {
@@ -75,6 +76,7 @@ export default function Reports() {
           isMock={isMock}
           onRetry={() => void signals.refetch()}
         />
+        <PsychologyScorePanel />
       </div>
     </div>
   )

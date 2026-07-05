@@ -203,6 +203,13 @@ class SandboxOrderRequest(BaseModel):
     price: str | None = None
     time_in_force: TimeInForce | None = None
     client_order_id: str | None = Field(default=None, max_length=36)
+    confirmed: bool = Field(
+        default=False,
+        description=(
+            "Set true to override a RiskGuard behavioral alert and place the order "
+            "anyway. The override is logged for the Psychology Score."
+        ),
+    )
 
     @field_validator("symbol")
     @classmethod

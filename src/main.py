@@ -306,10 +306,20 @@ async def predict_anomaly(request: AnomalyRequest, api_key: str = Security(get_a
         prediction = isolation_forest_model.predict(features_np)[0]
         is_anomaly = 1 if prediction == -1 else 0
         score = float(isolation_forest_model.decision_function(features_np)[0])
-        
+
+        # Severity from the decision_function margin (more negative = more anomalous).
+        # Non-breaking: the gateway already tolerates an absent severity.
+        if score < -0.15:
+            severity = "high"
+        elif score < -0.05:
+            severity = "medium"
+        else:
+            severity = "low"
+
         return {
             "is_anomaly": is_anomaly,
-            "score": score
+            "score": score,
+            "severity": severity,
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Isolation Forest inference failed: {str(e)}")

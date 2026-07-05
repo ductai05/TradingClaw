@@ -15,12 +15,15 @@ export interface ApiErrorDetails {
   message: string
   status?: number
   retryable: boolean
+  /** Raw response body, preserved so callers can read structured details (e.g. a 409 RISK_ALERT). */
+  payload?: unknown
 }
 
 export class NormalizedApiError extends Error implements ApiErrorDetails {
   code: ApiErrorCode
   status?: number
   retryable: boolean
+  payload?: unknown
 
   constructor(details: ApiErrorDetails) {
     super(details.message)
@@ -28,6 +31,7 @@ export class NormalizedApiError extends Error implements ApiErrorDetails {
     this.code = details.code
     this.status = details.status
     this.retryable = details.retryable
+    this.payload = details.payload
   }
 }
 
@@ -114,9 +118,10 @@ export function normalizeApiError(error: unknown): NormalizedApiError {
       })
     }
     if (axiosError.response) {
-      return new NormalizedApiError(
-        detailsForStatus(axiosError.response.status, axiosError.response.data),
-      )
+      return new NormalizedApiError({
+        ...detailsForStatus(axiosError.response.status, axiosError.response.data),
+        payload: axiosError.response.data,
+      })
     }
     return new NormalizedApiError({
       code: 'network_error',

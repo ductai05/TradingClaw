@@ -155,7 +155,7 @@ function AlertCard({ alert, unread }: { alert: AlertRecord; unread: boolean }) {
                   <div>
                     <h4 className="text-sm font-semibold mb-1">Recommendations</h4>
                     <ul className="list-disc pl-4 space-y-1 text-sm text-muted-foreground">
-                      {explanation.recommendations.map((rec, i) => (
+                      {explanation.recommendations?.map((rec, i) => (
                         <li key={i}>{rec}</li>
                       ))}
                     </ul>

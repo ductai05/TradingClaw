@@ -59,7 +59,25 @@ export function PriceForecastChart({
     })
     chartRef.current = chart
 
-    // Actual price line
+    // Forecast points carry no realized (ground-truth) price, encoded as price === 0.
+    const forecastPoints = data.filter(d => d.price === 0)
+
+    // Kronos uncertainty band (upper/lower) — only meaningful over the forecast window.
+    const bandColor = isDark ? "rgba(139, 92, 246, 0.35)" : "rgba(139, 92, 246, 0.30)"
+    if (forecastPoints.some(d => d.upperBand !== d.lowerBand)) {
+      const upperSeries = chart.addSeries(LineSeries, {
+        color: bandColor, lineWidth: 1, lineStyle: 1,
+        lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false,
+      })
+      upperSeries.setData(forecastPoints.map(d => ({ time: d.time as Time, value: d.upperBand })))
+      const lowerSeries = chart.addSeries(LineSeries, {
+        color: bandColor, lineWidth: 1, lineStyle: 1,
+        lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false,
+      })
+      lowerSeries.setData(forecastPoints.map(d => ({ time: d.time as Time, value: d.lowerBand })))
+    }
+
+    // Actual (ground-truth) price line
     const actualSeries = chart.addSeries(LineSeries, { color: "#3b82f6", lineWidth: 2 })
     actualSeries.setData(data.filter(d => d.price > 0).map(d => ({ time: d.time as Time, value: d.price })))
 
@@ -121,6 +139,11 @@ export function PriceForecastChart({
           </div>
         ) : (
           <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 text-[11px] text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-4 rounded bg-[#3b82f6]" />Actual</span>
+              <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-4 rounded border-t border-dashed border-[#8b5cf6]" />Predicted (Kronos)</span>
+              <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-4 rounded bg-[#8b5cf6]/40" />Forecast range</span>
+            </div>
             <div ref={chartContainerRef} className="w-full h-[300px]" />
             {status?.generatedAt || status?.expiresAt ? (
               <p className="px-3 text-[11px] text-muted-foreground">

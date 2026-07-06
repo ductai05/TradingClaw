@@ -51,6 +51,7 @@ Phase 3A `/bots`, `/monitor/status`, `/monitor/alerts`, and `/tutor/explain` end
 | `GET /api/v1/monitor/status` | Supabase JWT | Return Phase 3A simulation counts and deterministic component health. | ✅ Phase 3A |
 | `GET /api/v1/monitor/alerts` | Supabase JWT | Return current-user simulation alerts, newest first. | ✅ Phase 3A |
 | `POST /api/v1/tutor/explain` | Supabase JWT | Return deterministic rule-based explanations; alert explanations are owner-scoped. | ✅ Phase 3A |
+| `POST /api/v1/tutor/feedback` | Supabase JWT | LLM-backed tutor feedback for `journal_feedback` and `market_analysis` contexts (OpenRouter/Composite LLM). Falls back to deterministic guidance when no LLM is configured or the call fails. Raw journal notes are never echoed or logged. | ✅ Phase 3B |
 | `GET /api/v1/dashboard/portfolio` | Supabase JWT | Return current-user portfolio summary from existing snapshots, or explicit unavailable state. | Phase E0 |
 | `GET /api/v1/dashboard/portfolio/history` | Supabase JWT | Return current-user portfolio value points from existing snapshots, or explicit unavailable state. | Phase E0 |
 | `GET /api/v1/dashboard/market-trend/{symbol}` | Supabase JWT | Return Binance ticker/OHLCV trend with AI/news/ML fields explicitly unavailable. | Phase E0 |

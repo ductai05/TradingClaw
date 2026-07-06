@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import logging
+
 from src.apps.external.registry import ConnectorRegistry
 from datetime import datetime, timezone
 
 from src.apps.external.errors import NotSupported
+
+logger = logging.getLogger(__name__)
 from src.apps.schemas.binance_sandbox import SUPPORTED_KLINE_INTERVALS
 from src.apps.schemas.market_data import (
     Asset,
@@ -48,24 +52,39 @@ class MarketDataService:
         limit: int = 24,
     ) -> list[OHLCV]:
         if provider.lower() == "binance" and self._binance_sandbox_service is not None:
-            response = await self._binance_sandbox_service.get_candles(
-                symbol=symbol,
-                interval=interval,
-                limit=limit,
+            from src.apps.services.binance_sandbox_service import (
+                SandboxProviderUnavailable,
             )
-            return [
-                OHLCV(
-                    symbol=candle.symbol,
-                    provider=candle.source,
-                    timestamp=candle.open_time,
-                    open=candle.open,
-                    high=candle.high,
-                    low=candle.low,
-                    close=candle.close,
-                    volume=candle.volume,
+
+            try:
+                response = await self._binance_sandbox_service.get_candles(
+                    symbol=symbol,
+                    interval=interval,
+                    limit=limit,
                 )
-                for candle in response.candles
-            ]
+                return [
+                    OHLCV(
+                        symbol=candle.symbol,
+                        provider=candle.source,
+                        timestamp=candle.open_time,
+                        open=candle.open,
+                        high=candle.high,
+                        low=candle.low,
+                        close=candle.close,
+                        volume=candle.volume,
+                    )
+                    for candle in response.candles
+                ]
+            except SandboxProviderUnavailable:
+                # The sandbox provider (python-binance) may be unavailable — e.g. the
+                # dependency is not installed in the running interpreter. Fall back to
+                # the public Binance REST connector so market data keeps flowing.
+                logger.warning(
+                    "Sandbox OHLCV unavailable for %s %s; falling back to public "
+                    "Binance REST connector.",
+                    symbol,
+                    interval,
+                )
         client = self._registry.get(provider)
         return await client.get_ohlcv(symbol, interval=interval, limit=limit)
 

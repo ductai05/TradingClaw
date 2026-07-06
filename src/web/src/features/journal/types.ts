@@ -5,6 +5,13 @@ export interface JournalAttachment {
   type: "bot" | "alert" | "report" | "signal"
 }
 
+export interface TutorFeedback {
+  feedback: string
+  recommendations: string[]
+  signal?: "Bullish" | "Bearish" | "Neutral" | null
+  generatedVia?: "llm" | "fallback"
+}
+
 export interface JournalEntry {
   aiCoaching: string | null
   attachments: JournalAttachment[]

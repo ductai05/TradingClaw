@@ -69,6 +69,69 @@ Implementation modules:
 - `src/apps/services/tutor_service.py`
 - `src/apps/api/routes/tutor.py`
 
-## Demo Procedure
+## Phase 3B: LLM-Backed Tutor Feedback
+
+`POST /api/v1/tutor/feedback` extends the tutor with an LLM-backed surface for two
+frontend features that previously (incorrectly) posted to `/tutor/explain`:
+
+- `journal_feedback` — behavioral coaching for a journal trade note.
+- `market_analysis` — a lightweight AI read on a symbol's current context.
+
+Request (Supabase JWT required):
+
+```json
+{
+  "context": "journal_feedback",
+  "symbol": "BTCUSDT",
+  "emotion": "greedy",
+  "outcome": "loss",
+  "trade_type": "long",
+  "notes": "Chased the pump after the breakout.",
+  "pnl": -120.5
+}
+```
+
+```json
+{ "context": "market_analysis", "symbol": "BTCUSDT" }
+```
+
+Behavior and contract:
+
+- LLM transport reuses the shared `COMPOSITE_LLM_*` configuration (OpenRouter /
+  OpenAI-compatible), falling back to `OPENROUTER_API_KEY` then `GEMINI_API_KEY`.
+- When no LLM key is configured, or the upstream call fails/times out, the
+  endpoint returns a deterministic fallback with `generated_via: "fallback"`.
+- Raw journal `notes` are used only to build the outbound prompt. They are never
+  logged and never echoed back in the response.
+- `market_analysis` responses include a sanitized `signal`
+  (`Bullish` | `Bearish` | `Neutral`).
+- Every response carries `advisory: "not_trading_advice"`.
+
+Implementation modules:
+
+- `src/apps/schemas/tutor.py`
+- `src/apps/services/tutor_feedback_service.py`
+- `src/apps/api/routes/tutor.py`
+
+Test references:
+
+- `src/apps/tests/services/test_tutor_feedback_service.py`
+- `src/apps/tests/api/test_tutor_feedback_routes.py`
+
+### Demo (curl)
+
+```bash
+# Journal coaching (falls back to deterministic guidance without an LLM key)
+curl -sX POST http://127.0.0.1:8000/api/v1/tutor/feedback \
+  -H "Authorization: Bearer $SUPABASE_JWT" -H "Content-Type: application/json" \
+  -d '{"context":"journal_feedback","symbol":"BTCUSDT","emotion":"greedy","outcome":"loss","notes":"Chased the pump."}'
+
+# Market analysis for a symbol
+curl -sX POST http://127.0.0.1:8000/api/v1/tutor/feedback \
+  -H "Authorization: Bearer $SUPABASE_JWT" -H "Content-Type: application/json" \
+  -d '{"context":"market_analysis","symbol":"BTCUSDT"}'
+```
+
+## Demo Procedure (Phase 3A)
 
 Use Demo 9 in `docs/backend/testing/demo-guide.md` to request topic explanations and an alert-specific explanation.

@@ -37,7 +37,7 @@ describe("TutorPanel", () => {
     renderPanel()
 
     expect(screen.getByText("Tutor Coaching")).toBeDefined()
-    expect(screen.getByText(/Get personalized trading advice/i)).toBeDefined()
+    expect(screen.getByText(/Get an AI read on the current market context/i)).toBeDefined()
 
     fireEvent.click(screen.getByRole("button", { name: /analyze market/i }))
     expect(screen.queryByRole("button", { name: /analyze market/i })).toBeNull()
@@ -57,9 +57,11 @@ describe("TutorPanel", () => {
     installApiMock((config) => {
       seenRequests.push({ data: config.data, url: config.url })
       return {
-        explanation: "Backend tutor explanation for BTCUSDT.",
+        context: "market_analysis",
+        feedback: "Backend tutor analysis for BTCUSDT.",
         recommendations: ["Review risk before placing a sandbox order."],
-        severity: "info",
+        signal: "Neutral",
+        generated_via: "llm",
       }
     })
 
@@ -67,15 +69,15 @@ describe("TutorPanel", () => {
 
     await user.click(screen.getByRole("button", { name: /analyze market/i }))
 
-    expect(await screen.findByText("Backend tutor explanation for BTCUSDT.")).toBeDefined()
+    expect(await screen.findByText("Backend tutor analysis for BTCUSDT.")).toBeDefined()
     expect(screen.getByText("Review risk before placing a sandbox order.")).toBeDefined()
     expect(seenRequests).toHaveLength(1)
-    expect(seenRequests[0].url).toBe(API_ENDPOINTS.tutorExplain)
+    expect(seenRequests[0].url).toBe(API_ENDPOINTS.tutorFeedback)
     expect(
       typeof seenRequests[0].data === "string"
         ? JSON.parse(seenRequests[0].data)
         : seenRequests[0].data,
-    ).toEqual({ context: "market_view", symbol: "BTCUSDT" })
+    ).toEqual({ context: "market_analysis", symbol: "BTCUSDT" })
   })
 
   it("renders backend errors without showing mock advice", async () => {

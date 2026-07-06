@@ -48,7 +48,47 @@ class FakeSandboxCandleService:
         )
 
 
+class FakeSandboxUnavailableService:
+    """Sandbox candle service that always reports the provider as unavailable."""
+
+    async def get_candles(self, symbol: str, interval: str = "1h", limit: int = 24, **kwargs):
+        from src.apps.services.binance_sandbox_service import SandboxProviderUnavailable
+
+        raise SandboxProviderUnavailable("Binance Testnet unavailable")
+
+
+class FakeBinanceRestClient(FakeExchangeClient):
+    """Public REST fallback client registered under the 'binance' provider."""
+
+    PROVIDER = "binance"
+
+
 # ── Core dispatch tests ──────────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_ohlcv_falls_back_to_rest_when_sandbox_unavailable():
+    """If the sandbox provider is unavailable, OHLCV uses the public REST client."""
+    reg = ConnectorRegistry()
+    reg.register("binance", FakeBinanceRestClient())
+    svc = MarketDataService(reg, binance_sandbox_service=FakeSandboxUnavailableService())
+
+    candles = await svc.get_ohlcv("binance", "BTCUSDT", interval="1h", limit=24)
+
+    assert candles, "expected fallback REST candles"
+    assert candles[0].symbol == "BTCUSDT"
+
+
+@pytest.mark.asyncio
+async def test_ohlcv_prefers_sandbox_when_available():
+    """When the sandbox provider works, OHLCV comes from it (no REST fallback)."""
+    reg = ConnectorRegistry()
+    svc = MarketDataService(reg, binance_sandbox_service=FakeSandboxCandleService())
+
+    candles = await svc.get_ohlcv("binance", "BTCUSDT", interval="1h", limit=24)
+
+    assert len(candles) == 1
+    assert candles[0].close == "50000.00"
 
 @pytest.mark.asyncio
 async def test_dispatch_to_fake():

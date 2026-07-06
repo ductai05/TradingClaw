@@ -2,7 +2,7 @@ import { apiClient } from "@/lib/api-client"
 import { API_ENDPOINTS } from "@/lib/api-contracts"
 import type { TutorExplanation, TutorExplainResponse } from "./types"
 
-export async function explainAlert(alertId: string, _simulationId?: string): Promise<TutorExplanation> {
+export async function explainAlert(alertId: string): Promise<TutorExplanation> {
   const isMock = import.meta.env.VITE_ENABLE_MOCKS === "true"
 
   if (isMock) {

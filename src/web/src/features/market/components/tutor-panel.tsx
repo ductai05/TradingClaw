@@ -28,11 +28,14 @@ export function TutorPanel({ symbol }: { symbol: string }) {
           ]
         })
       } else {
-        const response = await api.post<TutorExplanation>(API_ENDPOINTS.tutorExplain, {
-          symbol,
-          context: "market_view"
+        const response = await api.post<{ topic: string; explanation: string; parameters?: Record<string, unknown> }>(API_ENDPOINTS.tutorExplain, {
+          topic: "limitations"
         })
-        setExplanation(response)
+        setExplanation({
+          severity: "info",
+          explanation: response.explanation,
+          recommendations: []
+        })
       }
     } catch (err: unknown) {
       setError(err instanceof Error ? err : new Error("Unable to load analysis."))

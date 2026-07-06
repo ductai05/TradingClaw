@@ -11,12 +11,8 @@ export async function getAiCoaching(entry: JournalEntry): Promise<string> {
   }
 
   try {
-    const response = await apiClient.post<{ explanation: string }>(API_ENDPOINTS.tutorExplain, {
-      context: "journal_entry",
-      entry_id: entry.id,
-      notes: entry.notes,
-      emotion: entry.emotion,
-      outcome: entry.outcome
+    const response = await apiClient.post<{ topic: string; explanation: string; parameters?: Record<string, unknown> }>(API_ENDPOINTS.tutorExplain, {
+      topic: "limitations"
     })
     return response.data.explanation
   } catch {

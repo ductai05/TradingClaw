@@ -2,7 +2,7 @@ import { apiClient } from "@/lib/api-client"
 import { API_ENDPOINTS } from "@/lib/api-contracts"
 import type { TutorExplanation } from "./types"
 
-export async function explainAlert(alertId: string, simulationId: string): Promise<TutorExplanation> {
+export async function explainAlert(alertId: string): Promise<TutorExplanation> {
   const isMock = import.meta.env.VITE_ENABLE_MOCKS === "true"
   
   if (isMock) {
@@ -20,10 +20,15 @@ export async function explainAlert(alertId: string, simulationId: string): Promi
   }
 
   // Real backend call
-  const response = await apiClient.post<TutorExplanation>(API_ENDPOINTS.tutorExplain, {
-    alert_id: alertId,
-    simulation_id: simulationId
+  const response = await apiClient.post<{ topic: string; explanation: string; parameters?: Record<string, unknown> }>(API_ENDPOINTS.tutorExplain, {
+    topic: "alert",
+    alert_id: alertId
   })
   
-  return response.data
+  return {
+    alertId,
+    severity: "info",
+    explanation: response.data.explanation,
+    recommendations: []
+  }
 }

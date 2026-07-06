@@ -3,13 +3,10 @@
 from __future__ import annotations
 
 import logging
-
-from src.apps.external.registry import ConnectorRegistry
 from datetime import datetime, timezone
 
 from src.apps.external.errors import NotSupported
-
-logger = logging.getLogger(__name__)
+from src.apps.external.registry import ConnectorRegistry
 from src.apps.schemas.binance_sandbox import SUPPORTED_KLINE_INTERVALS
 from src.apps.schemas.market_data import (
     Asset,
@@ -22,6 +19,8 @@ from src.apps.schemas.market_data import (
     Ticker,
     TradingRules,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class MarketDataService:

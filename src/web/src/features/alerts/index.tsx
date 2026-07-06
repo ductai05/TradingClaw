@@ -94,7 +94,7 @@ function AlertCard({ alert, unread }: { alert: AlertRecord; unread: boolean }) {
     try {
       setLoading(true)
       setError(null)
-      const data = await explainAlert(alert.alert_id, alert.simulation_id)
+      const data = await explainAlert(alert.alert_id)
       setExplanation(data)
       setExpanded(true)
     } catch (err: unknown) {

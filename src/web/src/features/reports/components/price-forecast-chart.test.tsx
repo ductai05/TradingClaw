@@ -6,6 +6,8 @@ import { NormalizedApiError } from "@/lib/api-errors"
 import { PriceForecastChart } from "./price-forecast-chart"
 
 const createChartMock = vi.hoisted(() => vi.fn())
+const setUpperDataMock = vi.hoisted(() => vi.fn())
+const setLowerDataMock = vi.hoisted(() => vi.fn())
 const setActualDataMock = vi.hoisted(() => vi.fn())
 const setPredictedDataMock = vi.hoisted(() => vi.fn())
 const applyOptionsMock = vi.hoisted(() => vi.fn())
@@ -42,8 +44,11 @@ const forecast = [
 describe("PriceForecastChart", () => {
   beforeEach(() => {
     createChartMock.mockReturnValue({
+      // Component adds band (upper, lower) series before the actual/predicted lines.
       addSeries: vi
         .fn()
+        .mockReturnValueOnce({ setData: setUpperDataMock })
+        .mockReturnValueOnce({ setData: setLowerDataMock })
         .mockReturnValueOnce({ setData: setActualDataMock })
         .mockReturnValueOnce({ setData: setPredictedDataMock }),
       applyOptions: applyOptionsMock,
@@ -137,6 +142,9 @@ describe("PriceForecastChart", () => {
     expect(screen.getByText(/Expires /)).toBeDefined()
     expect(screen.getByText(/informational only and not trading advice/i)).toBeDefined()
     expect(createChartMock).toHaveBeenCalledTimes(1)
+    // Uncertainty band is drawn over the forecast window (price === 0 points).
+    expect(setUpperDataMock).toHaveBeenCalledWith([{ time: 1780448400, value: 69400 }])
+    expect(setLowerDataMock).toHaveBeenCalledWith([{ time: 1780448400, value: 68400 }])
     expect(setActualDataMock).toHaveBeenCalledWith([{ time: 1780444800, value: 68500 }])
     expect(setPredictedDataMock).toHaveBeenCalledWith([
       { time: 1780444800, value: 68500 },

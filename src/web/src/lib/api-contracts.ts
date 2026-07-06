@@ -6,6 +6,7 @@ export const API_ENDPOINTS = {
   monitorAlerts: "/monitor/alerts",
   botSimulations: "/bots/simulations",
   tutorExplain: "/tutor/explain",
+  tutorFeedback: "/tutor/feedback",
   sandboxBalances: "/balances",
   sandboxOrders: "/orders",
   dashboardPortfolio: "/dashboard/portfolio",

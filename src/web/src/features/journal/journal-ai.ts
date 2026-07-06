@@ -1,25 +1,58 @@
-import { apiClient } from "@/lib/api-client"
+import { api } from "@/lib/api-client"
 import { API_ENDPOINTS } from "@/lib/api-contracts"
-import type { JournalEntry } from "./types"
+import type { JournalEntry, TutorFeedback } from "./types"
 
-export async function getAiCoaching(entry: JournalEntry): Promise<string> {
+interface TutorFeedbackResponse {
+  context: string
+  feedback: string
+  recommendations: string[]
+  signal?: "Bullish" | "Bearish" | "Neutral" | null
+  generated_via?: "llm" | "fallback"
+}
+
+/**
+ * Request LLM-backed tutor coaching for a journal entry.
+ * Falls back to a deterministic message if the backend is unreachable.
+ */
+export async function getTutorFeedback(entry: JournalEntry): Promise<TutorFeedback> {
   const isMock = import.meta.env.VITE_ENABLE_MOCKS === "true"
-  
+
   if (isMock) {
-    await new Promise(r => setTimeout(r, 2000))
-    return `Tutor Analysis: Your notes express feeling "${entry.emotion}", which often precedes impulsive decisions. Your outcome is "${entry.outcome}". Given your attachments, this looks like a classic case of emotional overtrading. I recommend stepping back and setting stricter trailing stops for your next session.`
+    await new Promise((r) => setTimeout(r, 1200))
+    return {
+      feedback: `You logged a ${entry.outcome} outcome on ${entry.symbol} while feeling "${entry.emotion}". Emotions like this often precede impulsive decisions — focus on whether you followed your plan, not just the result.`,
+      recommendations: [
+        "Write down the exact rule you followed or broke on this trade.",
+        "Set a predefined stop and target before your next entry.",
+      ],
+      generatedVia: "fallback",
+    }
   }
 
+  const data = await api.post<TutorFeedbackResponse>(API_ENDPOINTS.tutorFeedback, {
+    context: "journal_feedback",
+    symbol: entry.symbol || null,
+    emotion: entry.emotion,
+    outcome: entry.outcome,
+    trade_type: entry.tradeType,
+    notes: entry.notes,
+    pnl: entry.pnl,
+  })
+
+  return {
+    feedback: data.feedback,
+    recommendations: data.recommendations ?? [],
+    signal: data.signal ?? null,
+    generatedVia: data.generated_via,
+  }
+}
+
+/** Backwards-compatible helper returning only the coaching text. */
+export async function getAiCoaching(entry: JournalEntry): Promise<string> {
   try {
-    const response = await apiClient.post<{ explanation: string }>(API_ENDPOINTS.tutorExplain, {
-      context: "journal_entry",
-      entry_id: entry.id,
-      notes: entry.notes,
-      emotion: entry.emotion,
-      outcome: entry.outcome
-    })
-    return response.data.explanation
+    const result = await getTutorFeedback(entry)
+    return result.feedback
   } catch {
-    return "Tutor Analysis unavailable. Please ensure your backend is connected or enable mock mode."
+    return "Tutor feedback is unavailable. Please ensure your backend is connected or enable mock mode."
   }
 }

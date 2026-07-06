@@ -1,8 +1,10 @@
+import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { GraduationCap, Trash2 } from "lucide-react"
+import { GraduationCap, Loader2, RefreshCw, Sparkles, Trash2 } from "lucide-react"
 
-import type { JournalEntry } from "../types"
+import { getTutorFeedback } from "../journal-ai"
+import type { JournalEntry, TutorFeedback } from "../types"
 
 interface JournalEntryCardProps {
   entry: JournalEntry
@@ -22,11 +24,30 @@ function formatNumber(value: number | null) {
   return value.toLocaleString(undefined, { maximumFractionDigits: 2 })
 }
 
-function tutorFeedback(entry: JournalEntry) {
-  return entry.aiCoaching ?? `Review ${entry.symbol} ${entry.tradeType} against the original plan. Tags: ${entry.tags.length > 0 ? entry.tags.join(", ") : "none"}.`
-}
+export function JournalEntryCard({ entry, onDelete, onUpdate }: JournalEntryCardProps) {
+  const [feedback, setFeedback] = useState<TutorFeedback | null>(
+    entry.aiCoaching ? { feedback: entry.aiCoaching, recommendations: [] } : null,
+  )
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-export function JournalEntryCard({ entry, onDelete }: JournalEntryCardProps) {
+  const placeholder = `Review ${entry.symbol || "this trade"} ${entry.tradeType} against the original plan. Tags: ${entry.tags.length > 0 ? entry.tags.join(", ") : "none"}.`
+
+  async function handleGenerate() {
+    try {
+      setLoading(true)
+      setError(null)
+      const result = await getTutorFeedback(entry)
+      setFeedback(result)
+      // Persist the coaching text so it survives reloads (local journal store).
+      onUpdate({ ...entry, aiCoaching: result.feedback })
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Unable to load tutor feedback.")
+    } finally {
+      setLoading(false)
+    }
+  }
+
   return (
     <Card className="border border-glass-border bg-card/80 shadow-sm transition-colors hover:border-primary/25">
       <CardContent className="space-y-4 p-5">
@@ -70,13 +91,47 @@ export function JournalEntryCard({ entry, onDelete }: JournalEntryCardProps) {
         ) : null}
 
         <div className="rounded-lg border border-border bg-muted/30 p-4">
-          <div className="flex items-start gap-3">
-            <GraduationCap className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-            <div className="space-y-1">
-              <h4 className="text-sm font-semibold">Tutor Feedback</h4>
-              <p className="text-sm leading-relaxed text-muted-foreground">{tutorFeedback(entry)}</p>
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <GraduationCap className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+              <div className="space-y-1">
+                <h4 className="text-sm font-semibold">Tutor Feedback</h4>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  {feedback ? feedback.feedback : placeholder}
+                </p>
+              </div>
             </div>
+            <Button
+              aria-label={feedback ? "Regenerate tutor feedback" : "Get tutor feedback"}
+              className="shrink-0 gap-1.5"
+              disabled={loading}
+              onClick={handleGenerate}
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              {loading ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : feedback ? (
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {feedback ? "Regenerate" : "Get feedback"}
+            </Button>
           </div>
+
+          {feedback && feedback.recommendations.length > 0 ? (
+            <ul className="mt-3 list-disc space-y-1 pl-9 text-sm text-muted-foreground">
+              {feedback.recommendations.map((rec, i) => (
+                <li key={i}>{rec}</li>
+              ))}
+            </ul>
+          ) : null}
+
+          {error ? (
+            <p className="mt-3 pl-9 text-sm text-rose-500">Failed to load feedback: {error}</p>
+          ) : null}
         </div>
       </CardContent>
     </Card>

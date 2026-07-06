@@ -1,7 +1,6 @@
 import { z } from "zod"
 
 import {
-  getMlFinBertSentimentHistory,
   getMlIsolationForestAnomalyHistory,
   getMlKronosForecastHistory,
   mlStateMessage,
@@ -15,6 +14,7 @@ import {
   type IsolationForestAnomaly,
   type KronosForecast,
 } from "@/features/ml/ml-api"
+import { getDashboardNews } from "@/features/dashboard/dashboard-api"
 import { api } from "@/lib/api-client"
 import { mapBackendCandle } from "@/lib/api-mappers"
 import { API_ENDPOINTS } from "@/lib/api-contracts"
@@ -476,7 +476,36 @@ export async function getReportKronosForecast(
     symbol,
     timeframe: selectedPeriod.interval,
   })
-  return mapKronosHistoryToReportData(response)
+  const forecast = mapKronosHistoryToReportData(response)
+
+  // Without a forecast there is nothing to overlay history against.
+  if (forecast.data.length === 0) {
+    return forecast
+  }
+
+  // Prepend the actual (ground-truth) price history so the chart shows the
+  // realized price leading up to the forecast, not just the predicted path.
+  let history: PriceForecast[] = []
+  try {
+    history = await getReportCandles(symbol, period)
+  } catch {
+    history = []
+  }
+
+  const firstForecastTime = forecast.data[0]?.time ?? Number.POSITIVE_INFINITY
+  const historyBeforeForecast = history
+    .filter((point) => point.time < firstForecastTime)
+    .map((point) => ({
+      ...point,
+      // Actual price is known; keep the predicted line flush with reality over
+      // the historical window so divergence is only visible in the forecast zone.
+      predictedPrice: point.price,
+    }))
+
+  return {
+    data: [...historyBeforeForecast, ...forecast.data],
+    status: forecast.status,
+  }
 }
 
 export async function getReportIsolationAnomaly(
@@ -503,11 +532,75 @@ export async function getReportSignals() {
   return mapSimulationsToSignals(raw)
 }
 
+const SENTIMENT_TIMELINE_LIMIT = 14
+
+/**
+ * Market sentiment for the report symbol, derived from the FinBERT-scored news
+ * feed (the same source the dashboard uses). The user-private ML sentiment
+ * history is not populated by the background news pipeline, so the report reads
+ * the shared news sentiment instead of that empty table.
+ */
 export async function getReportSentiment(symbol = REPORT_SYMBOL): Promise<ReportPanelData<SentimentPoint>> {
-  const response = await getMlFinBertSentimentHistory({
-    includeExpired: true,
-    limit: 14,
-    symbol,
+  const news = await getDashboardNews(50)
+
+  const unavailableStatus = (state: ReportPanelStatus["state"], message: string): ReportPanelData<SentimentPoint> => ({
+    data: [],
+    status: {
+      state,
+      message,
+      modelName: "FinBERT (news)",
+      source: "dashboard_news",
+      advisory: "not_trading_advice",
+    },
   })
-  return mapFinBertHistoryToReportData(response)
+
+  if (news.state === "unavailable") {
+    return unavailableStatus("unavailable", news.message ?? "News-derived sentiment is unavailable.")
+  }
+
+  const target = symbol.toUpperCase()
+  const baseAsset = target.replace(/USDT$/i, "")
+  const relevant = news.articles.filter((article) => {
+    const assets = article.mentionedAssets.map((asset) => asset.toUpperCase())
+    return assets.includes(target) || assets.includes(baseAsset)
+  })
+
+  const data: SentimentPoint[] = relevant
+    .filter((article) => article.sentiment !== "unknown")
+    .map((article) => {
+      const confidence = article.confidence ?? 0.6
+      const signedScore =
+        article.sentiment === "positive"
+          ? confidence
+          : article.sentiment === "negative"
+            ? -confidence
+            : 0
+      const label: SentimentPoint["label"] =
+        article.sentiment === "positive" ? "Bullish" : article.sentiment === "negative" ? "Bearish" : "Neutral"
+      return {
+        time: timestampSeconds(article.publishedAt),
+        score: clamp(signedScore, -1, 1),
+        label,
+        fearGreedIndex: Math.round(clamp(50 + signedScore * 50, 0, 100)),
+        sourceLabel: article.title || article.source,
+      }
+    })
+    .filter((point) => point.time > 0)
+    .sort((a, b) => a.time - b.time)
+    .slice(-SENTIMENT_TIMELINE_LIMIT)
+
+  if (data.length === 0) {
+    return unavailableStatus("empty", `No scored ${symbol} news sentiment is available yet.`)
+  }
+
+  return {
+    data,
+    status: {
+      state: "success",
+      modelName: "FinBERT (news)",
+      source: "dashboard_news",
+      generatedAt: new Date(data[data.length - 1].time * 1000).toISOString(),
+      advisory: "not_trading_advice",
+    },
+  }
 }

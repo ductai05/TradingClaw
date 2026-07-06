@@ -94,7 +94,7 @@ function AlertCard({ alert, unread }: { alert: AlertRecord; unread: boolean }) {
     try {
       setLoading(true)
       setError(null)
-      const data = await explainAlert(alert.alert_id, alert.simulation_id)
+      const data = await explainAlert(alert.alert_id)
       setExplanation(data)
       setExpanded(true)
     } catch (err: unknown) {
@@ -151,11 +151,11 @@ function AlertCard({ alert, unread }: { alert: AlertRecord; unread: boolean }) {
                   <h4 className="text-sm font-semibold mb-1">Tutor Analysis</h4>
                   <p className="text-sm text-muted-foreground leading-relaxed">{explanation.explanation}</p>
                 </div>
-                {explanation.recommendations.length > 0 && (
+                {(explanation.recommendations?.length ?? 0) > 0 && (
                   <div>
                     <h4 className="text-sm font-semibold mb-1">Recommendations</h4>
                     <ul className="list-disc pl-4 space-y-1 text-sm text-muted-foreground">
-                      {explanation.recommendations.map((rec, i) => (
+                      {explanation.recommendations?.map((rec, i) => (
                         <li key={i}>{rec}</li>
                       ))}
                     </ul>

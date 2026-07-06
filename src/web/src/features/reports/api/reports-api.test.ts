@@ -70,6 +70,18 @@ const simulationDto = {
   user_id: "user-1",
 }
 
+const newsArticleDto = {
+  id: "news-1",
+  title: "Bitcoin rallies on ETF inflows",
+  snippet: "BTC up",
+  source: "TestWire",
+  url: "https://example.com/a",
+  publishedAt: "2026-06-03T00:00:00.000Z",
+  sentiment: "positive",
+  confidence: 0.8,
+  mentionedAssets: ["BTCUSDT"],
+}
+
 const kronosHistoryResponse = {
   state: "available",
   source: "ml_result_persistence",
@@ -364,13 +376,9 @@ describe("reports-api", () => {
       if (config.url === "/monitor/alerts") return { alerts: [alertDto], total: 1, limit: 10 }
       if (config.url === API_ENDPOINTS.mlKronosForecastHistory) return kronosHistoryResponse
       if (config.url === API_ENDPOINTS.mlIsolationForestAnomalyHistory) return anomalyHistoryResponse
-      if (config.url === API_ENDPOINTS.mlFinbertSentimentHistory) return {
-        state: "empty",
-        source: "ml_result_persistence",
-        count: 0,
-        limit: 14,
-        sentiment: [],
-        message: "No persisted sentiment.",
+      if (config.url === API_ENDPOINTS.dashboardNews) return {
+        state: "available",
+        articles: [newsArticleDto],
       }
       if (config.url === "/bots/simulations") return [simulationDto]
       return []
@@ -386,8 +394,7 @@ describe("reports-api", () => {
     await expect(getReportAlerts()).resolves.toHaveLength(1)
     await expect(getReportSignals()).resolves.toHaveLength(1)
     await expect(getReportSentiment()).resolves.toMatchObject({
-      data: [],
-      status: { state: "empty" },
+      status: { state: "success", source: "dashboard_news" },
     })
 
     expect(seenRequests).toEqual([
@@ -402,6 +409,12 @@ describe("reports-api", () => {
         url: API_ENDPOINTS.mlKronosForecastHistory,
       },
       {
+        // Forecast now overlays realized price history for ground-truth context.
+        method: "get",
+        params: { interval: "1h", limit: 168 },
+        url: "/market-data/binance/ohlcv/BTCUSDT",
+      },
+      {
         method: "get",
         params: { include_expired: true, limit: 10, symbol: "BTCUSDT", timeframe: "1h" },
         url: API_ENDPOINTS.mlIsolationForestAnomalyHistory,
@@ -410,8 +423,8 @@ describe("reports-api", () => {
       { method: "get", params: undefined, url: "/bots/simulations" },
       {
         method: "get",
-        params: { include_expired: true, limit: 14, symbol: "BTCUSDT" },
-        url: API_ENDPOINTS.mlFinbertSentimentHistory,
+        params: { limit: 50 },
+        url: API_ENDPOINTS.dashboardNews,
       },
     ])
     expect(apiClient.defaults.adapter).not.toBeNull()

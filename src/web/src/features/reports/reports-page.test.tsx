@@ -146,15 +146,8 @@ describe("Reports page", () => {
           ],
         }
       }
-      if (config.url === API_ENDPOINTS.mlFinbertSentimentHistory) {
-        return {
-          state: "empty",
-          source: "ml_result_persistence",
-          count: 0,
-          limit: 14,
-          sentiment: [],
-          message: "No persisted sentiment.",
-        }
+      if (config.url === API_ENDPOINTS.dashboardNews) {
+        return { state: "available", articles: [] }
       }
       if (config.url === "/bots/simulations") return [simulationDto]
       return []
@@ -196,14 +189,8 @@ describe("Reports page", () => {
           retryable: true,
         })
       }
-      if (config.url === API_ENDPOINTS.mlFinbertSentimentHistory) {
-        return {
-          state: "empty",
-          source: "ml_result_persistence",
-          count: 0,
-          limit: 14,
-          sentiment: [],
-        }
+      if (config.url === API_ENDPOINTS.dashboardNews) {
+        return { state: "available", articles: [] }
       }
       if (config.url === "/bots/simulations") return []
       return []

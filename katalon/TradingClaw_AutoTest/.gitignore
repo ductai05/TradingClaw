@@ -16,3 +16,6 @@ build
 .project
 
 .cache
+
+# Local Profiles
+Profiles/local.glbl

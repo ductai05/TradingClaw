@@ -270,6 +270,22 @@ class BinanceSandboxService:
             raw_balances = await client.get_account_balances()
         except BinanceSandboxProviderError as exc:
             binance_exc = exc.__cause__
+            if binance_exc and hasattr(binance_exc, "status_code"):
+                if binance_exc.status_code == 403:
+                    class SandboxInsufficientPermission(SandboxServiceError):
+                        status_code = 403
+                        code = "insufficient_permission"
+                    raise SandboxInsufficientPermission(f"Binance Testnet error: {getattr(binance_exc, 'message', 'Permission denied')}") from exc
+                if binance_exc.status_code in (401, 422):
+                    class SandboxInvalidCredential(SandboxServiceError):
+                        status_code = 401
+                        code = "invalid_credential"
+                    raise SandboxInvalidCredential(f"Binance Testnet error: {getattr(binance_exc, 'message', 'Invalid credential')}") from exc
+                if binance_exc.status_code == 409:
+                    class SandboxConflict(SandboxServiceError):
+                        status_code = 409
+                        code = "conflict"
+                    raise SandboxConflict(f"Binance Testnet error: {getattr(binance_exc, 'message', 'Conflict')}") from exc
             if binance_exc and hasattr(binance_exc, "message"):
                 raise SandboxProviderUnavailable(f"Binance Testnet error: {binance_exc.message}") from exc
             raise SandboxProviderUnavailable("Binance Testnet is unavailable") from exc

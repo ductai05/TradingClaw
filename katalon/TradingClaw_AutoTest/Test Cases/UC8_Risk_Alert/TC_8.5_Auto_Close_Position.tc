@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description></description>
+   <name>TC_8.5_Auto_Close_Position</name>
+   <tag></tag>
+   <comment></comment>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>2a14a4f0-82a8-4d63-9a8a-fea63bf5bdd3</testCaseGuid>
+</TestCaseEntity>

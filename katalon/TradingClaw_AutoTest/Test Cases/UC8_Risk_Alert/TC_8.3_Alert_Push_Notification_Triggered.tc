@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description></description>
+   <name>TC_8.3_Alert_Push_Notification_Triggered</name>
+   <tag></tag>
+   <comment></comment>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>53d4d92e-4222-4ca8-a9b0-4b592501e9d6</testCaseGuid>
+</TestCaseEntity>

@@ -5,9 +5,20 @@ import { GlassSurface } from "@/components/shared/glass-surface"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { useCredentials, useRotateCredential, useValidateCredential } from "../use-credentials"
+import { useCredentials, useRotateCredential, useValidateCredential, useDeleteCredential } from "../use-credentials"
 import { notifyWarning, notifySuccess } from "@/components/shared/toast-events"
 import { cn } from "@/lib/utils"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 
 const statusClass: Record<string, string> = {
   unknown: "border-muted-foreground/30 bg-muted/40 text-muted-foreground",
@@ -46,6 +57,18 @@ export function CredentialsSettingsTab() {
   const [keyLabel, setKeyLabel] = useState<string | null>(null)
 
   const isSaving = rotateMutation.isPending
+  const deleteMutation = useDeleteCredential()
+
+  async function handleDisconnect() {
+    if (!binanceCredential) return
+    try {
+      await deleteMutation.mutateAsync(binanceCredential.exchangeName)
+      notifySuccess("Credential deleted", "Your Binance Testnet credentials have been successfully disconnected.")
+      await credentialsQuery.refetch()
+    } catch {
+      // useDeleteCredential already emits the failure toast.
+    }
+  }
 
   async function handleUpdateCredentials() {
     const apiVal = apiKey.trim()
@@ -139,14 +162,47 @@ export function CredentialsSettingsTab() {
         <p className="text-xs text-muted-foreground">
           API keys are securely transmitted to the credential backend and only masked values are kept in storage.
         </p>
-        <Button
-          type="button"
-          className="interactive-lift w-fit"
-          disabled={isSaving}
-          onClick={handleUpdateCredentials}
-        >
-          {isSaving ? "Updating..." : "Update credentials"}
-        </Button>
+        <div className="flex gap-2">
+          {binanceCredential && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  className="interactive-lift w-fit"
+                  disabled={deleteMutation.isPending}
+                >
+                  {deleteMutation.isPending ? "Disconnecting..." : "Disconnect"}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent className="glass-surface glass-surface-strong border-white/15 bg-background/85 shadow-2xl glass-surface-danger border-destructive/30">
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Disconnect credential</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Are you sure you want to disconnect your Binance Testnet API credentials? This action will permanently remove the credentials.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter className="bg-background/60">
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    variant="destructive"
+                    onClick={handleDisconnect}
+                  >
+                    Confirm
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+          <Button
+            type="button"
+            className="interactive-lift w-fit"
+            disabled={isSaving}
+            onClick={handleUpdateCredentials}
+          >
+            {isSaving ? "Updating..." : "Update credentials"}
+          </Button>
+        </div>
       </div>
     </GlassSurface>
   )

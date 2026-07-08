@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description></description>
+   <name>TC_8.2_Create_Alert_Invalid_Threshold</name>
+   <tag></tag>
+   <comment></comment>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>daccf1b7-aff9-4e69-8d4c-bf2cd293f0e0</testCaseGuid>
+</TestCaseEntity>

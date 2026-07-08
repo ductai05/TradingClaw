@@ -94,6 +94,7 @@ async def get_current_user(
                         "require": ["sub", "exp"],
                         "verify_iss": bool(issuer),
                     },
+                    leeway=30,
                 )
             except Exception as e:
                 last_exception = e
@@ -110,6 +111,7 @@ async def get_current_user(
                             "require": ["sub", "exp"],
                             "verify_iss": bool(issuer),
                         },
+                        leeway=30,
                     )
                     break
                 except Exception as e:

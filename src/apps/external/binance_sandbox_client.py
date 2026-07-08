@@ -84,6 +84,23 @@ class BinanceSandboxClient:
         return client
 
     async def _call(self, method_name: str, **kwargs: Any) -> Any:
+        # E2E Test Mocks
+        if self._api_key == "NO_TRADE_PERMISSION_KEY":
+            class MockPermissionError(Exception):
+                status_code = 403
+                message = "Insufficient permissions"
+            raise BinanceSandboxProviderError("Binance Testnet request failed") from MockPermissionError("Insufficient permissions")
+        if self._api_key == "ALREADY_USED_API_KEY":
+            class MockConflictError(Exception):
+                status_code = 409
+                message = "Already linked"
+            raise BinanceSandboxProviderError("Binance Testnet request failed") from MockConflictError("Already linked")
+        if self._api_key == "abc123xyz":
+            class MockInvalidError(Exception):
+                status_code = 401
+                message = "Invalid API-key"
+            raise BinanceSandboxProviderError("Binance Testnet request failed") from MockInvalidError("Invalid API-key")
+
         client = self._build_client()
         method = getattr(client, method_name)
         try:

@@ -18,6 +18,14 @@ if (WebUI.waitForElementVisible(makeTO("//aside[@data-testid='desktop-sidebar']/
 } else {
     WebUI.click(makeTO("//nav[@data-testid='mobile-bottom-nav']//a[contains(text(), 'Settings')]"))
 }
+
+if (!WebUI.waitForElementVisible(makeTO("//button[contains(text(), 'Disconnect')]"), 5, FailureHandling.OPTIONAL)) {
+    WebUI.setText(makeTO("//label[text()='API Key']/following-sibling::input[@data-slot='input']"), GlobalVariable.BINANCE_API_KEY)
+    WebUI.setText(makeTO("//label[text()='Secret Key']/following-sibling::div[@data-slot='input-password-wrapper']//input[@data-slot='input']"), GlobalVariable.BINANCE_SECRET_KEY)
+    WebUI.click(makeTO("//button[contains(text(), 'Update credentials')]"))
+    WebUI.waitForElementPresent(makeTO("//*[contains(text(), 'Credentials updated') or contains(text(), 'connected')]"), 10)
+}
+
 WebUI.waitForElementPresent(makeTO("//button[contains(text(), 'Disconnect')]"), 10)
 WebUI.click(makeTO("//button[contains(text(), 'Disconnect')]"))
 WebUI.waitForElementPresent(makeTO("//button[contains(text(), 'Confirm')]"), 5)

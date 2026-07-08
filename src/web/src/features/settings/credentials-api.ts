@@ -62,7 +62,7 @@ function mapProviderLabel(exchangeName: string) {
   return providerLabels[exchangeName] ?? exchangeName.replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase())
 }
 
-function mapStatus(value: unknown): CredentialStatus {
+export function mapStatus(value: unknown): CredentialStatus {
   if (value === "unknown") return "unknown"
   if (value === "invalid") return "invalid"
   if (value === "timeout") return "timeout"

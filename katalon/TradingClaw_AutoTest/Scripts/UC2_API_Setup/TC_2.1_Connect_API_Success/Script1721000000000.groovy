@@ -20,8 +20,8 @@ if (WebUI.waitForElementVisible(makeTO("//aside[@data-testid='desktop-sidebar']/
 }
 
 WebUI.waitForElementVisible(makeTO("//label[text()='API Key']/following-sibling::input[@data-slot='input']"), 10)
-WebUI.setText(makeTO("//label[text()='API Key']/following-sibling::input[@data-slot='input']"), 'VALID_API_KEY_123')
-WebUI.setText(makeTO("//label[text()='Secret Key']/following-sibling::div[@data-slot='input-password-wrapper']//input[@data-slot='input']"), 'VALID_SECRET_KEY_123')
+WebUI.setText(makeTO("//label[text()='API Key']/following-sibling::input[@data-slot='input']"), GlobalVariable.BINANCE_API_KEY)
+WebUI.setText(makeTO("//label[text()='Secret Key']/following-sibling::div[@data-slot='input-password-wrapper']//input[@data-slot='input']"), GlobalVariable.BINANCE_SECRET_KEY)
 WebUI.click(makeTO("//button[contains(text(), 'Update credentials')]"))
 
 WebUI.waitForElementPresent(makeTO("//*[contains(text(), 'Credentials updated') or contains(text(), 'connected')]"), 10)

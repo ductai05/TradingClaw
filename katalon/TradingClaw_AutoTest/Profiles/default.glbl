@@ -19,4 +19,14 @@
       <initValue>''</initValue>
       <name>E2E_LOGIN_PASSWORD</name>
    </GlobalVariableEntity>
+   <GlobalVariableEntity>
+      <description></description>
+      <initValue>''</initValue>
+      <name>BINANCE_API_KEY</name>
+   </GlobalVariableEntity>
+   <GlobalVariableEntity>
+      <description></description>
+      <initValue>''</initValue>
+      <name>BINANCE_SECRET_KEY</name>
+   </GlobalVariableEntity>
 </GlobalVariableEntities>

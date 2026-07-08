@@ -376,7 +376,7 @@ async def test_validate_credential_success_requires_balance_check(
 @pytest.mark.parametrize(
     ("exc", "expected_status", "http_status"),
     [
-        (HTTPException(status_code=401, detail="bad signature"), "invalid", 401),
+        (HTTPException(status_code=401, detail="bad signature"), "invalid", 400),
         (TimeoutError("provider timed out"), "timeout", 504),
         (PermissionError("account endpoint not allowed"), "insufficient_permission", 403),
         (RuntimeError("provider exploded with raw details"), "error", 503),

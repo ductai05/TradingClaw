@@ -159,16 +159,18 @@ export function CredentialsSettingsTab() {
         <div className="flex items-center gap-2">
           {binanceCredential && status === "connected" && (
             <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button
-                  type="button"
-                  variant="destructive"
-                  className="interactive-lift w-fit"
-                  disabled={isSaving}
-                >
-                  Disconnect
-                </Button>
-              </AlertDialogTrigger>
+              <AlertDialogTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    className="interactive-lift w-fit"
+                    disabled={isSaving}
+                  >
+                    Disconnect
+                  </Button>
+                }
+              />
               <AlertDialogContent className="glass-surface glass-surface-strong border-white/15 bg-background/85 shadow-2xl">
                 <AlertDialogHeader>
                   <AlertDialogTitle>Disconnect API credentials</AlertDialogTitle>

@@ -9,9 +9,11 @@ import {
 import {
   deleteCredential,
   listCredentials,
+  mapStatus,
   rotateCredential,
   validateCredential,
   type CredentialRecord,
+  type CredentialStatus,
   type RotateCredentialInput,
 } from "./credentials-api"
 
@@ -59,10 +61,26 @@ export function useRotateCredential() {
       
       // Auto-validate immediately after creation/rotation
       validateCredential(credential.exchangeName)
-        .catch(() => {
-          // The follow-up credentials refetch surfaces the sanitized validation state.
+        .then(() => {
+          void queryClient.invalidateQueries({ queryKey: CREDENTIALS_QUERY_KEY })
         })
-        .finally(() => {
+        .catch((error) => {
+          let status: CredentialStatus = "invalid"
+          if (
+            error &&
+            typeof error === "object" &&
+            "payload" in error &&
+            error.payload &&
+            typeof error.payload === "object" &&
+            "status" in error.payload
+          ) {
+            status = mapStatus(error.payload.status)
+          }
+          queryClient.setQueryData<CredentialRecord[]>(CREDENTIALS_QUERY_KEY, (current) =>
+            (current ?? []).map((item) =>
+              item.exchangeName === credential.exchangeName ? { ...item, status } : item,
+            ),
+          )
           void queryClient.invalidateQueries({ queryKey: CREDENTIALS_QUERY_KEY })
         })
 

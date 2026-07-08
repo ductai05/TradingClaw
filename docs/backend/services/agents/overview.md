@@ -29,6 +29,10 @@ Detailed current contracts:
 
 - [Monitor Agent](monitor-agent.md)
 - [Tutor Agent](tutor-agent.md)
+- [Backtest Agent](backtest-agent.md) — deterministic strategy simulation over
+  historical candles, isolated from live/simulation trading (arch §5.1/§5.4).
+  Not part of the Phase 3A Monitor/Tutor set; adds its own `backtest_results`
+  migration.
 
 ## Phase 3A Request Flow
 

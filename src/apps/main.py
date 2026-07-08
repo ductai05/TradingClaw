@@ -11,6 +11,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from src.apps.api.routes.agent_results import router as agent_results_router
+from src.apps.api.routes.backtest import router as backtest_router
 from src.apps.api.routes.binance_sandbox import router as binance_sandbox_router
 from src.apps.api.routes.bots import router as bots_router
 from src.apps.api.routes.credentials import router as credentials_router
@@ -159,6 +160,7 @@ def create_app() -> FastAPI:
     application.include_router(psychology_router, prefix=settings.API_PREFIX)
     application.include_router(dashboard_router, prefix=settings.API_PREFIX)
     application.include_router(ml_router, prefix=settings.API_PREFIX)
+    application.include_router(backtest_router, prefix=settings.API_PREFIX)
 
     logger.info(
         "TradingClaw backend started, env=%s, live_trading=%s",

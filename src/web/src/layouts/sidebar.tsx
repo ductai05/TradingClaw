@@ -6,6 +6,7 @@ import {
   Bell,
   BookOpen,
   BarChart3,
+  FlaskConical,
   Settings,
 } from 'lucide-react'
 import { LogoutControl } from '@/components/shared/logout-control'
@@ -18,6 +19,7 @@ const navItems = [
   { to: '/alerts', label: 'Alerts', icon: Bell },
   { to: '/journal', label: 'Journal', icon: BookOpen },
   { to: '/reports', label: 'Reports', icon: BarChart3 },
+  { to: '/backtest', label: 'Backtest', icon: FlaskConical },
   { to: '/settings', label: 'Settings', icon: Settings },
 ]
 

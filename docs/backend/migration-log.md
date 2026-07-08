@@ -32,3 +32,4 @@
 | 2026-05-23 | — | `docs/backend/testing/demo-guide.md` | NEW | 8 per-feature demo scripts |
 | 2026-05-23 | — | `docs/backend/migration-log.md` | NEW | This file |
 | 2026-05-23 | — | `docs/backend-legacy/README.md` | NEW | Archive directory notice |
+| 2026-07-08 | — | `docs/backend/services/agents/backtest-agent.md` | NEW | Backtest Agent — strategy simulation over historical candles, `backtest_results` migration 009, `/api/v1/backtest` endpoints |

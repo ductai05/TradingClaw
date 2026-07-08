@@ -90,6 +90,7 @@ async def get_current_user(
                     algorithms=algorithms,
                     audience=settings.SUPABASE_JWT_AUDIENCE,
                     issuer=issuer,
+                    leeway=60,
                     options={
                         "require": ["sub", "exp"],
                         "verify_iss": bool(issuer),
@@ -107,6 +108,7 @@ async def get_current_user(
                         algorithms=algorithms,
                         audience=settings.SUPABASE_JWT_AUDIENCE,
                         issuer=issuer,
+                        leeway=60,
                         options={
                             "require": ["sub", "exp"],
                             "verify_iss": bool(issuer),

@@ -1,11 +1,11 @@
-import { useEffect, useId, useState } from "react"
+import { useId, useState } from "react"
 import { Database } from "lucide-react"
 
 import { GlassSurface } from "@/components/shared/glass-surface"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { useCredentials, useRotateCredential, useValidateCredential, useDeleteCredential } from "../use-credentials"
+import { useCredentials, useRotateCredential, useDeleteCredential } from "../use-credentials"
 import { notifyWarning, notifySuccess } from "@/components/shared/toast-events"
 import { cn } from "@/lib/utils"
 import {
@@ -35,7 +35,6 @@ const statusClass: Record<string, string> = {
 export function CredentialsSettingsTab() {
   const credentialsQuery = useCredentials()
   const rotateMutation = useRotateCredential()
-  const validateMutation = useValidateCredential()
   const deleteMutation = useDeleteCredential()
 
   const binanceCredential = credentialsQuery.data?.find(

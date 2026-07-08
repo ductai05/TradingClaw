@@ -17,6 +17,7 @@ const Bots = lazy(() => import("@/features/bots"))
 const Alerts = lazy(() => import("@/features/alerts"))
 const Journal = lazy(() => import("@/features/journal"))
 const Reports = lazy(() => import("@/features/reports"))
+const Backtest = lazy(() => import("@/features/backtest"))
 const Settings = lazy(() => import("@/features/settings"))
 const OnboardingPage = lazy(() => import("@/features/onboarding"))
 
@@ -46,6 +47,7 @@ export const appRoutes: RouteObject[] = [
           { path: "alerts", element: <Alerts /> },
           { path: "journal", element: <Journal /> },
           { path: "reports", element: <Reports /> },
+          { path: "backtest", element: <Backtest /> },
           { path: "settings", element: <Settings /> },
           { path: "profile", element: <Navigate to="/settings?tab=profile" replace /> },
         ],

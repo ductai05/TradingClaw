@@ -236,7 +236,14 @@ def test_phase3a_does_not_add_db_migrations():
     if not db_dir.exists():
         return
     for sql_file in db_dir.glob("**/*.sql"):
-        if sql_file.name in ("001_backend_tables.sql", "002_v1_schema.sql"):
+        # 001/002 are the base schema. 009 is the Backtest feature (a separate,
+        # isolated agent — arch §5.1/§5.4); its strategy_type values legitimately
+        # include 'trailing_stop'/'oco' and are unrelated to Phase 3A bot sims.
+        if sql_file.name in (
+            "001_backend_tables.sql",
+            "002_v1_schema.sql",
+            "009_backtest_results.sql",
+        ):
             continue
         content = sql_file.read_text(encoding="utf-8").lower()
         name = sql_file.name.lower()

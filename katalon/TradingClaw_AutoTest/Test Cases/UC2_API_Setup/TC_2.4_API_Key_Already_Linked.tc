@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description></description>
+   <name>TC_2.4_API_Key_Already_Linked</name>
+   <tag></tag>
+   <comment></comment>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>e2fdab61-cb35-4044-9628-1ce84558082e</testCaseGuid>
+</TestCaseEntity>

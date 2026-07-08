@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description></description>
+   <name>TC_2.2_API_Key_Missing_Permissions</name>
+   <tag></tag>
+   <comment></comment>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>22b492ce-f012-4b0d-af42-1f448585161e</testCaseGuid>
+</TestCaseEntity>

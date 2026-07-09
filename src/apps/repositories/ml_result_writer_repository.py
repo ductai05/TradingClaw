@@ -8,7 +8,6 @@ read endpoints — and therefore the web Report panels — surface.
 
 from __future__ import annotations
 
-import asyncio
 from typing import Any
 
 from supabase import AsyncClient

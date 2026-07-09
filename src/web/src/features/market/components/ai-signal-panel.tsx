@@ -231,11 +231,13 @@ export function AiSignalPanel({ symbol, timeframe }: { symbol: string; timeframe
                   message={
                     displayForecast.isLive && (!signal.candles.isSuccess || !signal.hasSafeMarketWindow)
                       ? "No safe candle window is available for Live Kronos requests."
-                      : mlStateMessage(
-                          displayForecast.state,
-                          displayForecast.message,
-                          "Kronos forecast is unavailable from the ML gateway.",
-                        )
+                      : displayForecast.state === "success" && !displayForecast.message
+                        ? (displayForecast.isLive ? "Live Kronos forecast generated successfully." : "Using latest persisted historical result.")
+                        : mlStateMessage(
+                            displayForecast.state,
+                            displayForecast.message,
+                            "Kronos forecast is unavailable from the ML gateway.",
+                          )
                   }
                   state={displayForecast.isLive && (!signal.candles.isSuccess || !signal.hasSafeMarketWindow) ? "unavailable" : displayForecast.state}
                   title={displayForecast.isLive ? "Live Kronos gateway check" : "Persisted Kronos history"}
@@ -256,11 +258,13 @@ export function AiSignalPanel({ symbol, timeframe }: { symbol: string; timeframe
                   message={
                     displayAnomaly.isLive && (!signal.candles.isSuccess || !signal.hasSafeMarketWindow)
                       ? "No safe candle window is available for Live Isolation Forest requests."
-                      : mlStateMessage(
-                          displayAnomaly.state,
-                          displayAnomaly.message,
-                          "Isolation Forest anomaly result is unavailable from the ML gateway.",
-                        )
+                      : displayAnomaly.state === "success" && !displayAnomaly.message
+                        ? (displayAnomaly.isLive ? "Live Isolation Forest anomaly result generated successfully." : "Using latest persisted historical result.")
+                        : mlStateMessage(
+                            displayAnomaly.state,
+                            displayAnomaly.message,
+                            "Isolation Forest anomaly result is unavailable from the ML gateway.",
+                          )
                   }
                   state={displayAnomaly.isLive && (!signal.candles.isSuccess || !signal.hasSafeMarketWindow) ? "unavailable" : displayAnomaly.state}
                   title={displayAnomaly.isLive ? "Live Isolation gateway check" : "Persisted Isolation history"}

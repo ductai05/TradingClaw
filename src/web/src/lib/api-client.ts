@@ -135,7 +135,7 @@ apiClient.interceptors.response.use(
     const config = axios.isAxiosError(error)
       ? (error.config as AuthAwareRequestConfig | undefined)
       : undefined
-    const isAuthFailure = normalized.code === 'unauthorized' || normalized.code === 'forbidden'
+    const isAuthFailure = normalized.code === 'unauthorized'
 
     if (isAuthFailure && config) {
       const token = await getRetryToken(config, normalized.status)

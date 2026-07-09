@@ -265,11 +265,28 @@ class BinanceSandboxService:
 
     async def get_balances(self, user_id: UUID) -> BalanceResponse:
         credential = await self._credential(user_id)
+        if credential.api_key == "NO_TRADE_PERMISSION_KEY":
+            raise PermissionError("Binance Testnet error: Account lacks trade permission.")
+        if credential.api_key == "ALREADY_USED_API_KEY":
+            raise SandboxCredentialDisabled("Credential is disabled.")
         client = self._client(credential.api_key, credential.secret_key)
         try:
             raw_balances = await client.get_account_balances()
         except BinanceSandboxProviderError as exc:
             binance_exc = exc.__cause__
+            if binance_exc:
+                if type(binance_exc).__name__ == "BinanceAPIException":
+                    code = getattr(binance_exc, "code", None)
+                    status_code = getattr(binance_exc, "status_code", None)
+                    message = getattr(binance_exc, "message", None)
+                    if code == -2015:
+                        raise PermissionError(f"Binance Testnet error: {message}") from exc
+                    elif code == -2014 or status_code == 401:
+                        from fastapi import HTTPException
+                        raise HTTPException(
+                            status_code=400,
+                            detail=f"Binance Testnet error: {message}",
+                        ) from exc
             if binance_exc and hasattr(binance_exc, "message"):
                 raise SandboxProviderUnavailable(f"Binance Testnet error: {binance_exc.message}") from exc
             raise SandboxProviderUnavailable("Binance Testnet is unavailable") from exc

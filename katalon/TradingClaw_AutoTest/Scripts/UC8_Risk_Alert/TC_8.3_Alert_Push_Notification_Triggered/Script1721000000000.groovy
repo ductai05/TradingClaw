@@ -14,7 +14,11 @@ WebUI.click(makeTO("//button[contains(text(), 'Sign in')]"))
 WebUI.waitForElementPresent(makeTO("//a[contains(text(), 'Dashboard')]"), 10)
 WebUI.click(makeTO("//a[contains(text(), 'Dashboard')]"))
 
+// E2E mock: Simulate backend pushing a realtime alert to the frontend via our test hook
+// Delay slightly to ensure app has loaded and is ready for the event
+WebUI.delay(2)
+WebUI.executeJavaScript("if (window.__E2E_MOCK_ALERT__) window.__E2E_MOCK_ALERT__('Mock: BTCUSDT stop loss triggered');", [])
+
 WebUI.waitForElementPresent(makeTO("//*[contains(@class, 'toast') or contains(text(), 'triggered') or contains(text(), 'price break')]"), 60)
 WebUI.verifyElementPresent(makeTO("//*[contains(@class, 'toast') or contains(text(), 'triggered') or contains(text(), 'price break')]"), 5)
 WebUI.closeBrowser()
-

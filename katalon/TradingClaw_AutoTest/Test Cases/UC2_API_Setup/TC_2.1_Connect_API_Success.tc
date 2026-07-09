@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description></description>
+   <name>TC_2.1_Connect_API_Success</name>
+   <tag></tag>
+   <comment></comment>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>807784a7-17e2-4c5e-8f91-522c195da1e2</testCaseGuid>
+</TestCaseEntity>

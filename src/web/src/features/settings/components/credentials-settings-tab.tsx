@@ -1,13 +1,24 @@
-import { useEffect, useId, useState } from "react"
+import { useId, useState } from "react"
 import { Database } from "lucide-react"
 
 import { GlassSurface } from "@/components/shared/glass-surface"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { useCredentials, useRotateCredential, useValidateCredential } from "../use-credentials"
+import { useCredentials, useRotateCredential, useDeleteCredential } from "../use-credentials"
 import { notifyWarning, notifySuccess } from "@/components/shared/toast-events"
 import { cn } from "@/lib/utils"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 
 const statusClass: Record<string, string> = {
   unknown: "border-muted-foreground/30 bg-muted/40 text-muted-foreground",
@@ -24,18 +35,13 @@ const statusClass: Record<string, string> = {
 export function CredentialsSettingsTab() {
   const credentialsQuery = useCredentials()
   const rotateMutation = useRotateCredential()
-  const validateMutation = useValidateCredential()
+  const deleteMutation = useDeleteCredential()
 
   const binanceCredential = credentialsQuery.data?.find(
     (c) => c.exchangeName === "binance_testnet"
   )
 
-  useEffect(() => {
-    if (binanceCredential?.enabled) {
-      validateMutation.mutate(binanceCredential.exchangeName)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [binanceCredential?.exchangeName, binanceCredential?.enabled])
+
 
   const apiKeyId = useId()
   const secretKeyId = useId()
@@ -45,7 +51,18 @@ export function CredentialsSettingsTab() {
   const [secretKey, setSecretKey] = useState("")
   const [keyLabel, setKeyLabel] = useState<string | null>(null)
 
-  const isSaving = rotateMutation.isPending
+  const isSaving = rotateMutation.isPending || deleteMutation.isPending
+
+  async function handleDisconnect() {
+    try {
+      await deleteMutation.mutateAsync("binance_testnet")
+      setApiKey("")
+      setSecretKey("")
+      setKeyLabel(null)
+    } catch {
+      // useDeleteCredential already emits failure toast
+    }
+  }
 
   async function handleUpdateCredentials() {
     const apiVal = apiKey.trim()
@@ -139,14 +156,49 @@ export function CredentialsSettingsTab() {
         <p className="text-xs text-muted-foreground">
           API keys are securely transmitted to the credential backend and only masked values are kept in storage.
         </p>
-        <Button
-          type="button"
-          className="interactive-lift w-fit"
-          disabled={isSaving}
-          onClick={handleUpdateCredentials}
-        >
-          {isSaving ? "Updating..." : "Update credentials"}
-        </Button>
+        <div className="flex items-center gap-2">
+          {binanceCredential && status === "connected" && (
+            <AlertDialog>
+              <AlertDialogTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    className="interactive-lift w-fit"
+                    disabled={isSaving}
+                  >
+                    Disconnect
+                  </Button>
+                }
+              />
+              <AlertDialogContent className="glass-surface glass-surface-strong border-white/15 bg-background/85 shadow-2xl">
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Disconnect API credentials</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Are you sure you want to disconnect your Binance Testnet API credentials? This action will permanently remove the saved keys.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter className="bg-background/60">
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    variant="destructive"
+                    onClick={handleDisconnect}
+                  >
+                    Confirm
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+          <Button
+            type="button"
+            className="interactive-lift w-fit"
+            disabled={isSaving}
+            onClick={handleUpdateCredentials}
+          >
+            {isSaving ? "Updating..." : "Update credentials"}
+          </Button>
+        </div>
       </div>
     </GlassSurface>
   )

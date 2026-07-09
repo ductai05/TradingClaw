@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description></description>
+   <name>TC_2.5_Disconnect_API</name>
+   <tag></tag>
+   <comment></comment>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>c192bf72-bd13-436f-b005-fbc8e2edbd6d</testCaseGuid>
+</TestCaseEntity>

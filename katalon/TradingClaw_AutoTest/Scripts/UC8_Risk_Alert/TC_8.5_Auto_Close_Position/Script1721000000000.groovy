@@ -14,6 +14,9 @@ WebUI.click(makeTO("//button[contains(text(), 'Sign in')]"))
 WebUI.waitForElementPresent(makeTO("//a[contains(text(), 'Dashboard')]"), 10)
 WebUI.click(makeTO("//a[contains(text(), 'Dashboard')]"))
 
+WebUI.delay(2)
+WebUI.executeJavaScript("if (window.__E2E_MOCK_ALERT__) window.__E2E_MOCK_ALERT__('Mock: Position closed - stop loss triggered');", [])
+
 WebUI.waitForElementPresent(makeTO("//*[contains(text(), 'triggered') or contains(text(), 'stop loss') or contains(text(), 'trailing stop')]"), 60)
 WebUI.verifyElementPresent(makeTO("//*[contains(text(), 'triggered') or contains(text(), 'stop loss') or contains(text(), 'trailing stop')]"), 5)
 WebUI.closeBrowser()

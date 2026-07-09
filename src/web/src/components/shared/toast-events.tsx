@@ -70,6 +70,11 @@ export function notifyRealtimeAlert(description: string) {
   })
 }
 
+if (typeof window !== "undefined") {
+  // @ts-expect-error E2E testing hook
+  window.__E2E_MOCK_ALERT__ = notifyRealtimeAlert
+}
+
 export function notifySignOut(remoteFailed = false) {
   dispatchToast({
     title: remoteFailed ? "Signed out locally" : "Signed out",

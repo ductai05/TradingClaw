@@ -10,6 +10,7 @@ WebUI.maximizeWindow()
 WebUI.setText(makeTO("//input[@name='email']"), GlobalVariable.E2E_LOGIN_EMAIL)
 WebUI.setText(makeTO("//input[@name='password']"), GlobalVariable.E2E_LOGIN_PASSWORD)
 WebUI.click(makeTO("//button[contains(text(), 'Sign in')]"))
+WebUI.waitForElementPresent(makeTO("//a[contains(text(), 'Dashboard')]"), 10)
 WebUI.navigateToUrl(GlobalVariable.BASE_URL + '/bots')
 
 WebUI.waitForElementPresent(makeTO("//button[contains(., 'Create Bot')]"), 10)
@@ -23,8 +24,8 @@ WebUI.setText(makeTO("//input[@aria-label='Entry price']"), '50000')
 WebUI.setText(makeTO("//input[@aria-label='Trailing distance']"), '2000')
 WebUI.click(makeTO("//button[contains(text(), 'Continue')]"))
 
-WebUI.waitForElementPresent(makeTO("//button[contains(text(), 'Create bot') or contains(text(), 'Create Bot')]"), 10)
-WebUI.click(makeTO("//button[contains(text(), 'Create bot') or contains(text(), 'Create Bot')]"))
+WebUI.waitForElementPresent(makeTO("//*[@data-slot='dialog-content']//button[contains(text(), 'Create bot') or contains(text(), 'Create Bot')]"), 10)
+WebUI.click(makeTO("//*[@data-slot='dialog-content']//button[contains(text(), 'Create bot') or contains(text(), 'Create Bot')]"))
 
 WebUI.waitForElementPresent(makeTO("//*[contains(text(), 'created') or contains(text(), 'active') or contains(text(), 'success')]"), 15)
 WebUI.verifyElementPresent(makeTO("//*[contains(text(), 'created') or contains(text(), 'active') or contains(text(), 'success')]"), 5)

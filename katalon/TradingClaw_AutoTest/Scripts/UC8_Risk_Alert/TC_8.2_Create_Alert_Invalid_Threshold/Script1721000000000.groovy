@@ -10,6 +10,7 @@ WebUI.maximizeWindow()
 WebUI.setText(makeTO("//input[@name='email']"), GlobalVariable.E2E_LOGIN_EMAIL)
 WebUI.setText(makeTO("//input[@name='password']"), GlobalVariable.E2E_LOGIN_PASSWORD)
 WebUI.click(makeTO("//button[contains(text(), 'Sign in')]"))
+WebUI.waitForElementPresent(makeTO("//a[contains(text(), 'Dashboard')]"), 10)
 WebUI.navigateToUrl(GlobalVariable.BASE_URL + '/bots')
 
 WebUI.waitForElementPresent(makeTO("//button[contains(., 'Create Bot')]"), 10)

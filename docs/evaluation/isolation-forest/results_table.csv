@@ -1,0 +1,4 @@
+Model,Precision,Recall,F1 (anomaly),Accuracy,FPR,Business cost,Latency (ms)
+Rule threshold,0.598,0.623,0.61,0.917,0.049,900,0.0
+Z-score,0.594,0.94,0.728,0.926,0.075,268,0.0001
+Isolation Forest,0.677,0.8,0.733,0.939,0.045,512,0.019

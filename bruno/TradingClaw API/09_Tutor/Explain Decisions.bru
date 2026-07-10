@@ -1,0 +1,38 @@
+meta {
+  name: Explain Decisions
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}{{api_prefix}}/tutor/explain
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jwt}}
+}
+
+body:json {
+  {
+    "topic": "trailing_stop"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.topic: eq "trailing_stop"
+  res.body.explanation: isString
+}
+
+docs {
+  # AI Tutor - Explain Trading Decisions
+  
+  Asks the deterministic AI Tutor engine to explain a concept or a specific triggered alert event.
+  
+  * To explain a general strategy topic, pass: `{"topic": "trailing_stop"}`
+  * To explain a specific simulation alert, pass: `{"topic": "alert", "alert_id": "{{alert_id}}"}`
+  
+  Requires a valid JWT token.
+}

@@ -1,0 +1,33 @@
+meta {
+  name: List Order History
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{base_url}}{{api_prefix}}/orders?symbol={{symbol}}&limit=10
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jwt}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.orders: isDefined
+}
+
+docs {
+  # List Sandbox Order History
+
+  Returns the authenticated user's persisted Binance Testnet sandbox
+  orders, newest first. Raw credentials and provider payloads are never returned.
+
+  **Query parameters**:
+  - `symbol` — Optional symbol filter (e.g. `BTCUSDT`)
+  - `status` — Optional order status filter (e.g. `FILLED`)
+  - `limit` — Page size (1–100, default 50)
+  - `cursor` — Opaque pagination cursor
+}

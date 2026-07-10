@@ -1,0 +1,32 @@
+meta {
+  name: Get Candles
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{base_url}}{{api_prefix}}/candles?symbol={{symbol}}&interval={{interval}}&limit={{limit}}
+  body: none
+  auth: none
+}
+
+params:query {
+  symbol: {{symbol}}
+  interval: {{interval}}
+  limit: {{limit}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.symbol: eq {{symbol}}
+  res.body.interval: eq {{interval}}
+}
+
+docs {
+  # Get Candles
+  
+  Fetches historical candlestick data from the Binance Testnet.
+  No authentication required.
+  
+  **Sandbox only** — this endpoint cannot route to live Binance or VN Direct.
+}

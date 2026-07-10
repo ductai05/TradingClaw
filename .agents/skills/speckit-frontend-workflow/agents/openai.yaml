@@ -1,0 +1,3 @@
+interface:
+  display_name: "Speckit Frontend Workflow"
+  short_description: "Run Spec Kit specify, clarify, plan, tasks, analyze, implement, and frontend QA."

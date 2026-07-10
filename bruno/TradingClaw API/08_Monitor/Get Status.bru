@@ -1,0 +1,27 @@
+meta {
+  name: Get Status
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{base_url}}{{api_prefix}}/monitor/status
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jwt}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.total_simulations: isNumber
+}
+
+docs {
+  # Get Monitor Status
+  
+  Returns real-time aggregated metrics of active simulations, broken down by status state.
+  Requires a valid JWT token.
+}

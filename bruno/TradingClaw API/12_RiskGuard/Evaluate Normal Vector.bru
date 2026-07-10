@@ -1,0 +1,32 @@
+meta {
+  name: Evaluate Normal Vector
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{base_url}}{{api_prefix}}/ml/risk-guard/evaluate
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jwt}}
+}
+
+body:json {
+  {
+    "features": [1, 3600, 0, 1.2, 1.0, 0.3, 0.10, 0, 14]
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.is_anomaly: eq false
+}
+
+docs {
+  # RiskGuard — Normal vector
+
+  A calm, low-frequency order must pass: `is_anomaly: false`, no flag.
+}

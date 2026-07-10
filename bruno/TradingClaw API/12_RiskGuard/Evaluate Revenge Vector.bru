@@ -1,0 +1,34 @@
+meta {
+  name: Evaluate Revenge Vector
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{base_url}}{{api_prefix}}/ml/risk-guard/evaluate
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jwt}}
+}
+
+body:json {
+  {
+    "features": [9, 45, 3, -8.4, 2.7, 0.2, 0.85, 0, 2]
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.is_anomaly: eq true
+  res.body.flag: eq revenge
+}
+
+docs {
+  # RiskGuard — Revenge vector
+
+  Rapid re-entry after a loss streak with oversizing. Must be flagged
+  `is_anomaly: true`, `flag: "revenge"`.
+}

@@ -1,0 +1,3 @@
+interface:
+  display_name: "Browser Visual Qa"
+  short_description: "Validate local UI with browser viewports, interactions, console, network, and screenshots."

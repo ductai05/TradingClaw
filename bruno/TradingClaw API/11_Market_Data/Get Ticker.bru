@@ -1,0 +1,23 @@
+meta {
+  name: Get Ticker
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{base_url}}{{api_prefix}}/market-data/binance/ticker/{{symbol}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.symbol: eq BTCUSDT
+}
+
+docs {
+  # Get Ticker
+
+  Returns a real-time ticker snapshot for a symbol on a provider.
+  No authentication required.
+}

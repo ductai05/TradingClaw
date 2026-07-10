@@ -1,0 +1,16 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+## [Unreleased]
+
+### Added
+- Scaffolding for the React web frontend (`src/web`) using Vite, TypeScript, and Tailwind CSS v4.
+- Integrated `shadcn/ui` for UI components and standard design system.
+- Setup Mock Service Worker (MSW v2) for seamless frontend development and fake REST API matching.
+- Implemented foundational layouts (root, sidebar, topbar).
+- Setup skeleton domain features (Dashboard, Markets, Bots, Alerts, Journal, Reports) and components.
+- Integrated core libraries: React Router v6, TanStack Query v5, Zustand, Axios, and Zod.
+
+### Deploy
+Deploy: 1

@@ -1,0 +1,22 @@
+meta {
+  name: Get Assets
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{base_url}}{{api_prefix}}/market-data/binance/assets
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  # Get Assets
+
+  Returns a list of tradable assets from a provider.
+  No authentication required.
+}

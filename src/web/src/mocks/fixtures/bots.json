@@ -1,0 +1,46 @@
+[
+  {
+    "id": "bot-1",
+    "name": "BTC Momentum",
+    "symbol": "BTCUSDT",
+    "strategy": "RSI + MACD Crossover",
+    "status": "active",
+    "pnl": 3240.50,
+    "pnlPct": 8.42,
+    "trades": 47,
+    "createdAt": "2024-11-01T00:00:00Z"
+  },
+  {
+    "id": "bot-2",
+    "name": "ETH Mean Revert",
+    "symbol": "ETHUSDT",
+    "strategy": "Bollinger Band Reversion",
+    "status": "active",
+    "pnl": 1180.20,
+    "pnlPct": 4.73,
+    "trades": 31,
+    "createdAt": "2024-11-15T00:00:00Z"
+  },
+  {
+    "id": "bot-3",
+    "name": "SOL Scalper",
+    "symbol": "SOLUSDT",
+    "strategy": "Order Flow Imbalance",
+    "status": "paused",
+    "pnl": -240.00,
+    "pnlPct": -1.92,
+    "trades": 120,
+    "createdAt": "2024-10-20T00:00:00Z"
+  },
+  {
+    "id": "bot-4",
+    "name": "Multi-Asset AI",
+    "symbol": "PORTFOLIO",
+    "strategy": "AI Signal Aggregator",
+    "status": "active",
+    "pnl": 5600.00,
+    "pnlPct": 14.28,
+    "trades": 18,
+    "createdAt": "2024-12-01T00:00:00Z"
+  }
+]

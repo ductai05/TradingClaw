@@ -408,8 +408,9 @@ export function MarketWorkspace({ symbol }: MarketWorkspaceProps) {
     navigate(`/market/${nextSymbol.toUpperCase()}`)
   }
 
-  function handleCreateBot(price?: number) {
-    setBotWizardPrice(price ?? null)
+  function handleCreateBot(price?: unknown) {
+    const numericPrice = typeof price === 'number' ? price : null
+    setBotWizardPrice(numericPrice)
     setIsBotWizardOpen(true)
   }
 

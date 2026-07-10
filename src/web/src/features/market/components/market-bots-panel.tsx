@@ -65,7 +65,7 @@ export function MarketBotsPanel({ symbol, onCreateBot }: { symbol: string, onCre
     <section className="rounded-lg border border-border/70 bg-card/50 p-3">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-foreground">Bots</h2>
-        <Button variant="outline" size="sm" className="h-7 text-xs" onClick={onCreateBot} aria-label="Create Bot">
+        <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => onCreateBot()} aria-label="Create Bot">
           <Plus className="mr-1 h-3 w-3" />
           Create
         </Button>

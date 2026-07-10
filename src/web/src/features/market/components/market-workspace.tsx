@@ -12,18 +12,12 @@ import { CandlestickChart } from "./candlestick-chart"
 import { defaultSymbols, AssetLogo } from "./symbol-search"
 import { TimeframeSelector } from "./timeframe-selector"
 import { useMarketDataStatus, useMarketStream } from "../hooks/use-market-stream"
-import {
-  useOrderBook,
-  useRecentTrades,
-  useSelectedAssetSummary,
-} from "../hooks/use-market-data"
+import { useSelectedAssetSummary } from "../hooks/use-market-data"
 import { useWatchlistStore } from "../stores/watchlist-store"
 import { useMlSignal } from "../hooks/use-signal"
 import { BotCreationWizard } from "../../bots/components/bot-creation-wizard"
 import type {
   MarketAssetSummary,
-  OrderBookLevel,
-  RecentTrade,
   SymbolSearchItem,
   Timeframe,
 } from "../types"
@@ -37,11 +31,7 @@ function formatPrice(value: number | null | undefined) {
   return `$${value.toLocaleString("en-US", { maximumFractionDigits: 2 })}`
 }
 
-function formatDecimal(value: string | number | null | undefined, digits = 4) {
-  const parsed = Number(value ?? 0)
-  if (!Number.isFinite(parsed)) return "--"
-  return parsed.toLocaleString("en-US", { maximumFractionDigits: digits })
-}
+
 
 function formatCompact(value: number | null | undefined) {
   if (value === null || value === undefined) return "--"
@@ -70,7 +60,7 @@ function statusClass(status: string) {
 
 
 function toSelectorItems(assets: MarketAssetSummary[] | undefined): SymbolSearchItem[] {
-  const ALLOWED_SYSTEM_SYMBOLS = ["BNBUSDT", "BTCUSDT", "ETHUSDT", "LTCUSDT", "TRXUSDT", "XRPUSDT", "ADAUSDT"]
+  const ALLOWED_SYSTEM_SYMBOLS = ["BNBUSDT", "BTCUSDT", "ETHUSDT", "LTCUSDT", "TRXUSDT", "XRPUSDT", "ADAUSDT", "SOLUSDT"]
   if (!assets?.length) return defaultSymbols
   return assets
     .filter((asset) => ALLOWED_SYSTEM_SYMBOLS.includes(asset.symbol.toUpperCase()))
@@ -378,124 +368,9 @@ function Metric({
   )
 }
 
-function OrderBookPanel({
-  asks,
-  bids,
-  error,
-  isLoading,
-}: {
-  asks: OrderBookLevel[]
-  bids: OrderBookLevel[]
-  error?: string | null
-  isLoading?: boolean
-}) {
-  return (
-    <section className="min-h-[260px] rounded-lg border border-border/70 bg-card/50 p-3">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold">Order book</h2>
-        <Badge variant="outline" className="text-[10px] uppercase text-muted-foreground">
-          read only
-        </Badge>
-      </div>
-      {isLoading ? <ContextState text="Loading order book..." /> : null}
-      {error ? <ContextState text={error} tone="error" /> : null}
-      {!isLoading && !error ? (
-        <div className="grid gap-2">
-          <OrderBookSide levels={asks.slice(0, 6).reverse()} side="ask" />
-          <div className="h-px bg-border/70" />
-          <OrderBookSide levels={bids.slice(0, 6)} side="bid" />
-        </div>
-      ) : null}
-    </section>
-  )
-}
 
-function OrderBookSide({ levels, side }: { levels: OrderBookLevel[]; side: "ask" | "bid" }) {
-  if (!levels.length) return <ContextState text="No depth available." />
-  return (
-    <div className="grid gap-1">
-      {levels.map((level) => (
-        <div
-          key={`${side}-${level.price}-${level.quantity}`}
-          className="grid grid-cols-2 gap-3 text-xs tabular-nums"
-        >
-          <span className={side === "ask" ? "text-rose-400" : "text-emerald-400"}>
-            {formatDecimal(level.price, 2)}
-          </span>
-          <span className="text-right text-muted-foreground">
-            {formatDecimal(level.quantity, 6)}
-          </span>
-        </div>
-      ))}
-    </div>
-  )
-}
 
-function RecentTradesPanel({
-  error,
-  isLoading,
-  trades,
-}: {
-  error?: string | null
-  isLoading?: boolean
-  trades: RecentTrade[]
-}) {
-  return (
-    <section className="min-h-[260px] rounded-lg border border-border/70 bg-card/50 p-3">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold">Recent trades</h2>
-        <Badge variant="outline" className="text-[10px] uppercase text-muted-foreground">
-          read only
-        </Badge>
-      </div>
-      {isLoading ? <ContextState text="Loading recent trades..." /> : null}
-      {error ? <ContextState text={error} tone="error" /> : null}
-      {!isLoading && !error ? (
-        <div className="grid gap-1">
-          {trades.length ? (
-            trades.slice(0, 12).map((trade, index) => (
-              <div
-                key={`${trade.tradeId ?? index}-${trade.timestamp}`}
-                className="grid grid-cols-[1fr_auto_auto] items-center gap-3 text-xs tabular-nums"
-              >
-                <span
-                  className={cn(
-                    trade.side === "buy"
-                      ? "text-emerald-400"
-                      : trade.side === "sell"
-                        ? "text-rose-400"
-                        : "text-muted-foreground",
-                  )}
-                >
-                  {formatDecimal(trade.price, 2)}
-                </span>
-                <span className="text-muted-foreground">{formatDecimal(trade.quantity, 6)}</span>
-                <span className="capitalize text-muted-foreground">{trade.side}</span>
-              </div>
-            ))
-          ) : (
-            <ContextState text="No trades available." />
-          )}
-        </div>
-      ) : null}
-    </section>
-  )
-}
 
-function ContextState({ text, tone = "muted" }: { text: string; tone?: "error" | "muted" }) {
-  return (
-    <div
-      className={cn(
-        "rounded-lg border px-3 py-4 text-sm",
-        tone === "error"
-          ? "border-destructive/30 bg-destructive/10 text-destructive"
-          : "border-border bg-muted/30 text-muted-foreground",
-      )}
-    >
-      {text}
-    </div>
-  )
-}
 
 export function MarketWorkspace({ symbol }: MarketWorkspaceProps) {
   const navigate = useNavigate()
@@ -508,8 +383,6 @@ export function MarketWorkspace({ symbol }: MarketWorkspaceProps) {
   const selectedStream = useMarketStream(symbol)
   const marketDataStatus = useMarketDataStatus(selectedStream.status)
   const assetQuery = useSelectedAssetSummary(symbol)
-  const orderBook = useOrderBook(symbol, "binance", 20)
-  const recentTrades = useRecentTrades(symbol, "binance", 30)
   const signal = useMlSignal(symbol, timeframe)
 
   const isFavorite = symbols.includes(symbol)
@@ -576,19 +449,6 @@ export function MarketWorkspace({ symbol }: MarketWorkspaceProps) {
               />
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-2">
-              <OrderBookPanel
-                asks={orderBook.data?.asks ?? []}
-                bids={orderBook.data?.bids ?? []}
-                error={orderBook.isError ? "Order book unavailable from backend." : null}
-                isLoading={orderBook.isLoading}
-              />
-              <RecentTradesPanel
-                error={recentTrades.isError ? "Recent trades unavailable from backend." : null}
-                isLoading={recentTrades.isLoading}
-                trades={recentTrades.data?.trades ?? []}
-              />
-            </div>
           </main>
 
           <aside className="min-w-0">

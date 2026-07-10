@@ -28,21 +28,41 @@ const statusStyle: Record<Bot['status'], string> = {
   stopped: 'bg-muted text-muted-foreground border-border',
 }
 
+function getPriceValue(val: unknown): string {
+  if (val === null || val === undefined) return 'n/a'
+  if (typeof val === 'object') {
+    const obj = val as Record<string, unknown>
+    if ('entry_price' in obj && obj.entry_price !== undefined) {
+      return getPriceValue(obj.entry_price)
+    }
+    if ('value' in obj && obj.value !== undefined) {
+      return getPriceValue(obj.value)
+    }
+    const values = Object.values(obj)
+    if (values.length === 1) {
+      return getPriceValue(values[0])
+    }
+    return JSON.stringify(val)
+  }
+  return String(val)
+}
+
 function priceLevelsFromBot(bot: Bot): PriceLevel[] {
   const config = bot.simulation.config as Record<string, unknown>
-  const entry = String(config.entry_price ?? 'n/a')
+  const entry = getPriceValue(config.entry_price)
   if (bot.simulation.simulation_type === 'trailing_stop') {
     return [
       { label: 'Entry', value: entry, tone: 'entry' },
-      { label: 'Trail', value: String(config.trailing_distance ?? 'n/a'), tone: 'risk' },
+      { label: 'Trail', value: getPriceValue(config.trailing_distance), tone: 'risk' },
     ]
   }
   return [
     { label: 'Entry', value: entry, tone: 'entry' },
-    { label: 'Take profit', value: String(config.take_profit_price ?? 'n/a'), tone: 'profit' },
-    { label: 'Stop loss', value: String(config.stop_loss_price ?? 'n/a'), tone: 'risk' },
+    { label: 'Take profit', value: getPriceValue(config.take_profit_price), tone: 'profit' },
+    { label: 'Stop loss', value: getPriceValue(config.stop_loss_price), tone: 'risk' },
   ]
 }
+
 
 export function BotDetailDrawer({ bot, onClose }: BotDetailDrawerProps) {
   const [tickPrice, setTickPrice] = useState('53000.00')

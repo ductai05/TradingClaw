@@ -82,13 +82,13 @@ export function AnomalyDetectionPanel({
                   <div className="col-span-1 text-right font-medium">
                     {anomaly.price === null ? "Unavailable" : `$${anomaly.price.toLocaleString()}`}
                   </div>
-                  <div className="col-span-2 pl-4 flex items-center gap-2">
+                  <div className="col-span-2 pl-4 flex items-center gap-2 min-w-0">
                     <span className={cn(
                       "h-2 w-2 rounded-full flex-shrink-0",
                       anomaly.severity === "high" ? "bg-rose-500" : 
                       anomaly.severity === "medium" ? "bg-amber-500" : "bg-blue-500"
                     )} />
-                    <span className="truncate" title={anomaly.description}>
+                    <span className="overflow-x-auto whitespace-nowrap custom-scrollbar-visible-hover pb-1 flex-1 min-w-0" title={anomaly.description}>
                       {anomaly.description}
                     </span>
                   </div>

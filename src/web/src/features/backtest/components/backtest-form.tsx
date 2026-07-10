@@ -86,7 +86,7 @@ export function BacktestForm({ onRun, isRunning }: BacktestFormProps) {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4" aria-label="Backtest configuration">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-1.5">
               <Label htmlFor="bt-symbol">Symbol</Label>
               <Input
@@ -151,7 +151,7 @@ export function BacktestForm({ onRun, isRunning }: BacktestFormProps) {
           </div>
 
           {strategy === "sma_crossover" && (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="bt-fast">Fast SMA period</Label>
                 <Input id="bt-fast" type="number" value={fastPeriod} onChange={(e) => setFastPeriod(e.target.value)} min={1} />
@@ -171,7 +171,7 @@ export function BacktestForm({ onRun, isRunning }: BacktestFormProps) {
           )}
 
           {strategy === "oco" && (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="bt-tp">Take profit (%)</Label>
                 <Input id="bt-tp" type="number" step="0.1" value={takeProfitPct} onChange={(e) => setTakeProfitPct(e.target.value)} min={0} />

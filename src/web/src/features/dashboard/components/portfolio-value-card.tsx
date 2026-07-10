@@ -10,6 +10,8 @@ import type { PortfolioValueSummary } from "../types"
 import type { SandboxBalance } from "../../market/types"
 import { cn } from "@/lib/utils"
 
+import { AssetAllocationChart } from "./asset-allocation-chart"
+
 interface PortfolioValueCardProps {
   error?: NormalizedApiError | Error | null
   loading?: boolean
@@ -205,6 +207,10 @@ export function PortfolioValueCard({
                 {usdtTotal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span className="text-xs text-muted-foreground font-medium">USDT</span>
               </div>
             </div>
+
+            {balances && balances.length > 0 && (
+              <AssetAllocationChart balances={balances} />
+            )}
           </>
         )}
       </CardContent>

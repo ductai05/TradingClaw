@@ -1,0 +1,4 @@
+Model,Accuracy,MacroPrecision,MacroRecall,MacroF1,Latency_ms
+Majority class,0.594,0.198,0.333,0.248,
+TF-IDF + LogReg,0.76,0.752,0.675,0.705,
+FinBERT (ProsusAI),0.872,0.837,0.902,0.863,31.032

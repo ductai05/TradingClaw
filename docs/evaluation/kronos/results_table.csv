@@ -1,0 +1,5 @@
+,MDA_horizon,MDA_perstep,Latency_ms_cpu
+Kronos-base,0.5889,0.4735,2483.6
+Momentum (last-return),0.5222,0.4846,
+Always-up drift,0.3889,0.4707,
+Random (theoretical),0.5,0.5,

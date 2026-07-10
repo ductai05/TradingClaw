@@ -1,0 +1,202 @@
+[
+  {
+    "q": "as of september 30 , 2005 , what percentage of employees that had received termination notices were actually terminated?",
+    "gold": "90%",
+    "pred": "90%",
+    "correct": 1,
+    "faith": 5.0,
+    "clar": 5.0
+  },
+  {
+    "q": "as of december 31 , 2010 , what was the ratio of collateral pledged to the bank by its derivatives counterparties to overnight and other short-term borrowings",
+    "gold": "4.6",
+    "pred": "38.6",
+    "correct": 0,
+    "faith": 1.0,
+    "clar": 5.0
+  },
+  {
+    "q": "what percentage of total minimum lease payments are due after 2015?",
+    "gold": "50%",
+    "pred": "50.2%",
+    "correct": 1,
+    "faith": 5.0,
+    "clar": 5.0
+  },
+  {
+    "q": "what percentage of net undeveloped acres expiring were located in the u.s in 2014?",
+    "gold": "24.7%",
+    "pred": "24.74%",
+    "correct": 1,
+    "faith": 5.0,
+    "clar": 5.0
+  },
+  {
+    "q": "what portion of the total full-time employees of mainline operations are pilots and flight crew instructors?",
+    "gold": "13.2%",
+    "pred": "13.2%",
+    "correct": 1,
+    "faith": 5.0,
+    "clar": 5.0
+  },
+  {
+    "q": "what is the percentage change in aggregate rent expense from 2013 to 2014?",
+    "gold": "32.3%",
+    "pred": "32.27%",
+    "correct": 1,
+    "faith": 5.0,
+    "clar": 5.0
+  },
+  {
+    "q": "what was the percentage change in non-interest revenue from 2007 to 2008?",
+    "gold": "251%",
+    "pred": "250.52%",
+    "correct": 1,
+    "faith": 1.0,
+    "clar": 5.0
+  },
+  {
+    "q": "what was the cumulative rental expense from 2014 to 2016 in millions",
+    "gold": "528.4",
+    "pred": "528.4",
+    "correct": 1,
+    "faith": 5.0,
+    "clar": 5.0
+  },
+  {
+    "q": "what were total distillates sales in millions for the three year period ? 365 346 345",
+    "gold": "1056",
+    "pred": "1056",
+    "correct": 1,
+    "faith": 5.0,
+    "clar": 2.0
+  },
+  {
+    "q": "what is the percentage in total assets in 2014?",
+    "gold": "-6.1%",
+    "pred": "21.37%",
+    "correct": 0,
+    "faith": 1.0,
+    "clar": 4.0
+  },
+  {
+    "q": "did compensation expense related to the company 2019s employee stock purchase plan grow from 2004 to 2005?",
+    "gold": "yes",
+    "pred": "2004",
+    "correct": 0,
+    "faith": 5.0,
+    "clar": 5.0
+  },
+  {
+    "q": "in the adoption of the prospective method what was the ratio of the other comprehensive income to the net income reclassifying certain separate accounts to general account",
+    "gold": "9.8",
+    "pred": "9.8",
+    "correct": 1,
+    "faith": 5.0,
+    "clar": 5.0
+  },
+  {
+    "q": "considering the average exercise price of options , what is the increase in the total value of stock options observed during 2016 and 2017 , in millions of dollars?",
+    "gold": "16.43",
+    "pred": "$17.43",
+    "correct": 0,
+    "faith": 4.0,
+    "clar": 5.0
+  },
+  {
+    "q": "what was the 2004 rate of decrease in development costs?",
+    "gold": "11.3%",
+    "pred": "-11.34%",
+    "correct": 0,
+    "faith": 5.0,
+    "clar": 5.0
+  },
+  {
+    "q": "what percentage of contractual obligations for future payments under existing debt and lease commitments and purchase obligations at december 31 , 2009 due in 2011 are maturities of long-term debt?",
+    "gold": "41%",
+    "pred": "40.8%",
+    "correct": 1,
+    "faith": 5.0,
+    "clar": 5.0
+  },
+  {
+    "q": "what is the percentage change in total financial liabilities at fair value in 2012?",
+    "gold": "-2.8%",
+    "pred": "-2.83%",
+    "correct": 1,
+    "faith": 5.0,
+    "clar": 5.0
+  },
+  {
+    "q": "what is the growth rate in net revenue for entergy mississippi , inc . in 2003?",
+    "gold": "12.2%",
+    "pred": "12.2%",
+    "correct": 1,
+    "faith": 5.0,
+    "clar": 5.0
+  },
+  {
+    "q": "what was the change in millions of company contributions to the employee benefit plans retirement plan between 2007 and 2008?",
+    "gold": "1.2",
+    "pred": "$1.2",
+    "correct": 1,
+    "faith": 5.0,
+    "clar": 5.0
+  },
+  {
+    "q": "what is the percentage change in the after-tax share-based compensation cost from 2009 to 2010?",
+    "gold": "25.5%",
+    "pred": "25.53%",
+    "correct": 1,
+    "faith": 5.0,
+    "clar": 5.0
+  },
+  {
+    "q": "what portion of the total bankruptcy settlement obligations are related to labor deemed claims?",
+    "gold": "15.7%",
+    "pred": "15.65%",
+    "correct": 1,
+    "faith": 5.0,
+    "clar": 4.0
+  },
+  {
+    "q": "by what percentage did the average price of wti crude oil increase from 2011 to 2013?",
+    "gold": "3.1%",
+    "pred": "3.09%",
+    "correct": 1,
+    "faith": 5.0,
+    "clar": 5.0
+  },
+  {
+    "q": "what was the percent of the total number of securities to be issued upon exercise of outstanding options that was securities to be issued upon exercise of outstanding options",
+    "gold": "99.5%",
+    "pred": "99.5%",
+    "correct": 1,
+    "faith": 5.0,
+    "clar": 5.0
+  },
+  {
+    "q": "was the five year total return of the 2019 peer group greater than the 2018 peer group?",
+    "gold": "no",
+    "pred": "2018",
+    "correct": 0,
+    "faith": 5.0,
+    "clar": 5.0
+  },
+  {
+    "q": "what is the ratio of the respirator mask/asbestos receivables to respirator mask/asbestos liabilities in 2007",
+    "gold": "2.74",
+    "pred": "2.74",
+    "correct": 1,
+    "faith": 5.0,
+    "clar": 5.0
+  },
+  {
+    "q": "what percentage of net revenue of 2015 is attributed to the growth from to retail electric price?",
+    "gold": "3.2%",
+    "pred": "3.21%",
+    "correct": 1,
+    "faith": 5.0,
+    "clar": 5.0
+  }
+]

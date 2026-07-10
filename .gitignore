@@ -466,3 +466,7 @@ __marimo__/
 /.cursor
 /output
 /.worktrees
+
+# ML evaluation caches / cloned upstream (large, regenerable)
+.hf_cache/
+eval_workspace/Kronos/

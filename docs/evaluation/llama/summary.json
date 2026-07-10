@@ -1,0 +1,10 @@
+{
+  "judge": "llama-3.3-70b-versatile",
+  "target": "llama-3.1-8b-instant",
+  "baseline": "meta-llama/llama-4-scout-17b-16e-instruct",
+  "n": 25,
+  "thresholds": {
+    "faithfulness": 3.5,
+    "clarity": 4.0
+  }
+}

@@ -99,21 +99,13 @@ describe("SettingsPage states", () => {
     expect(screen.queryByText(oldCredentialLabel)).toBeNull()
   })
 
-  it("opens the AI / LLM settings tab from navigation and query params", async () => {
-    const user = userEvent.setup()
-    renderSettings("/settings")
-
-    const llmTab = await screen.findByRole("button", { name: /ai \/ llm/i })
-    expect(llmTab.querySelector("svg")).not.toBeNull()
-
-    await user.click(llmTab)
-
-    expect(await screen.findByRole("heading", { name: /ai \/ llm settings/i })).toBeDefined()
-
-    cleanup()
+  it("does not expose user-facing AI or LLM provider settings", async () => {
     renderSettings("/settings?tab=llm")
 
-    expect(await screen.findByRole("heading", { name: /ai \/ llm settings/i })).toBeDefined()
+    const navigation = await screen.findByRole("navigation", { name: /settings sections/i })
+    expect(within(navigation).queryByRole("button", { name: /ai \/ llm/i })).toBeNull()
+    expect(screen.queryByRole("heading", { name: /ai \/ llm settings/i })).toBeNull()
+    expect(await screen.findByLabelText(/edit name/i)).toBeDefined()
   })
 
   it("hydrates and persists notification preferences through localStorage", async () => {
@@ -176,7 +168,7 @@ describe("SettingsPage states", () => {
     const navigation = await screen.findByRole("navigation", { name: /settings sections/i })
     expect(within(navigation).getByRole("button", { name: /^profile$/i })).toBeDefined()
     expect(within(navigation).queryByRole("button", { name: /api credentials/i })).toBeNull()
-    expect(within(navigation).getByRole("button", { name: /ai \/ llm/i })).toBeDefined()
+    expect(within(navigation).queryByRole("button", { name: /ai \/ llm/i })).toBeNull()
     expect(within(navigation).getByRole("button", { name: /notifications/i })).toBeDefined()
 
     expect(await screen.findByLabelText(/edit name/i)).toBeDefined()
@@ -186,9 +178,6 @@ describe("SettingsPage states", () => {
     expect(await screen.findByDisplayValue("Binance testnet key")).toBeDefined()
     expect(screen.getByLabelText("API Key")).toBeDefined()
     expect(screen.getByLabelText("Secret Key")).toBeDefined()
-
-    await user.click(within(navigation).getByRole("button", { name: /ai \/ llm/i }))
-    expect(await screen.findByRole("heading", { name: /ai \/ llm settings/i })).toBeDefined()
 
     await user.click(within(navigation).getByRole("button", { name: /notifications/i }))
     expect(screen.getByText("Delivery channels")).toBeDefined()

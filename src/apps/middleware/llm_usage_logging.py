@@ -24,7 +24,7 @@ _collector_var: ContextVar["LLMUsageCollector | None"] = ContextVar(
 
 
 class LLMUsageCollector:
-    """Collect usage events emitted by provider adapters during one request."""
+    """Collect usage events emitted by Gemini calls during one request."""
 
     def __init__(self) -> None:
         self.records: list[LLMUsageRecord] = []
@@ -56,7 +56,7 @@ def record_llm_usage(
     prompt_tokens: int,
     completion_tokens: int,
 ) -> None:
-    """Record provider usage for the active request."""
+    """Record Gemini usage for the active request."""
     collector = get_llm_usage_collector()
     if collector is None:
         return

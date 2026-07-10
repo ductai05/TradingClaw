@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { type Bot } from '@/types/bot'
 import { cn } from '@/lib/utils'
 import { isApiError } from '@/lib/api-errors'
-import { useProcessBotTick, useStopBotSimulation } from '../hooks/use-bots'
+import { useProcessBotTick, useStopBotSimulation, useStartBotSimulation, useDeleteBotSimulation } from '../hooks/use-bots'
 import { simulationEventsFromAlerts } from '../bot-wizard'
 import type { PriceLevel } from '../types'
 import { BotPriceLevels } from './bot-price-levels'
@@ -48,6 +48,8 @@ export function BotDetailDrawer({ bot, onClose }: BotDetailDrawerProps) {
   const [tickPrice, setTickPrice] = useState('53000.00')
   const tickMutation = useProcessBotTick(bot?.id ?? '')
   const stopMutation = useStopBotSimulation(bot?.id ?? '')
+  const startMutation = useStartBotSimulation(bot?.id ?? '')
+  const deleteMutation = useDeleteBotSimulation()
 
   function handleTick(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -59,7 +61,7 @@ export function BotDetailDrawer({ bot, onClose }: BotDetailDrawerProps) {
     })
   }
 
-  const mutationError = tickMutation.error ?? stopMutation.error
+  const mutationError = tickMutation.error ?? stopMutation.error ?? startMutation.error ?? deleteMutation.error
   const message = mutationError
     ? isApiError(mutationError)
       ? mutationError.message
@@ -118,13 +120,41 @@ export function BotDetailDrawer({ bot, onClose }: BotDetailDrawerProps) {
                 </div>
               )}
 
+              {bot.status === 'active' && (
+                <Button
+                  className="w-full"
+                  variant="outline"
+                  disabled={stopMutation.isPending}
+                  onClick={() => stopMutation.mutate()}
+                >
+                  {stopMutation.isPending ? 'Stopping' : 'Stop simulation'}
+                </Button>
+              )}
+
+              {bot.status === 'stopped' && (
+                <Button
+                  className="w-full"
+                  variant="outline"
+                  disabled={startMutation.isPending}
+                  onClick={() => startMutation.mutate()}
+                >
+                  {startMutation.isPending ? 'Starting' : 'Start simulation'}
+                </Button>
+              )}
+
               <Button
                 className="w-full"
-                variant="outline"
-                disabled={bot.status !== 'active' || stopMutation.isPending}
-                onClick={() => stopMutation.mutate()}
+                variant="destructive"
+                disabled={deleteMutation.isPending}
+                onClick={() => {
+                  if (confirm("Are you sure you want to delete this bot?")) {
+                    deleteMutation.mutate(bot.id, {
+                      onSuccess: () => onClose(),
+                    })
+                  }
+                }}
               >
-                {stopMutation.isPending ? 'Stopping' : 'Stop simulation'}
+                {deleteMutation.isPending ? 'Deleting...' : 'Delete Bot'}
               </Button>
 
               {message && <p className="text-sm text-destructive">{message}</p>}

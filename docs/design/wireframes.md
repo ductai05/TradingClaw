@@ -244,9 +244,11 @@ Components: `SentimentTimelineChart`, `NewsTable`, `FactScoreBadge` (`⚠` when 
 
 ## 7. Admin Cost Dashboard (`/admin/llm-costs`, role gated) — SC‑10
 
-**Purpose**: Visibility into LLM spend and provider health.
+**Purpose**: Visibility into Gemini spend and backend LLM health.
 
-**Consumes**: `GET /api/v1/admin/llm-usage/summary?period=month`, `GET /api/v1/admin/providers/health`, `GET /api/v1/admin/quota-config`, `PUT /api/v1/admin/quota-config/{agent}`.
+**Consumes**: planned `GET /api/v1/admin/llm-usage/summary?period=month`,
+`GET /api/v1/admin/gemini/health`, `GET /api/v1/admin/quota-config`, and
+`PUT /api/v1/admin/quota-config/{agent}`.
 
 ```
 +----------------------------------------------------------------------------------+
@@ -254,28 +256,28 @@ Components: `SentimentTimelineChart`, `NewsTable`, `FactScoreBadge` (`⚠` when 
 | Bars: warn at 80% (orange), block at 100% (red)                                  |
 +----------------------------------------------------------------------------------+
 | LEFT (6 cols)                                       | RIGHT (6 cols)            |
-| Stacked bar: spend per day, segmented by agent      | Provider health           |
-|  insight | tutor | monitor | news                   |  groq        99.2% uptime  |
+| Stacked bar: spend per day, segmented by agent      | Gemini health             |
+|  insight | tutor | monitor | news                   |  gemini      99.9% uptime  |
 |                                                     |              0.8% fallback |
-| Top users (table)                                   |  openrouter  98.7%         |
-|  user@x.com    $12.40   42% cache hit               |  gemini      99.9%         |
-|  user@y.com    $8.10    51% cache hit               |  openai      99.5%         |
+| Top users (table)                                   |  fallback    0.8%          |
+|  user@x.com    $12.40   42% cache hit               |  no browser LLM keys      |
+|  user@y.com    $8.10    51% cache hit               |  backend-managed only     |
 +----------------------------------------------------------------------------------+
 | Quota config (per agent)                                                         |
 |  Agent    Monthly budget   Soft%   Hard%   Cache TTL    Default model            |
-|  insight  $80              80      100     1h           llama-3.1-70b            |
-|  tutor    $40              80      100     24h          llama-3.1-70b            |
-|  news     $40              80      100     6h           llama-3.1-70b            |
-|  monitor  $40              80      100     1h           llama-3.1-70b            |
+|  insight  $80              80      100     1h           gemini-2.5-flash         |
+|  tutor    $40              80      100     24h          gemini-2.5-flash         |
+|  news     $40              80      100     6h           gemini-2.5-flash         |
+|  monitor  $40              80      100     1h           gemini-2.5-flash         |
 |                                                                       [Save]     |
 +----------------------------------------------------------------------------------+
-| System log fallback events (last 50)                                             |
-|  [12:31] insight  groq -> openrouter   HTTP_429   resolved_by=openrouter         |
-|  [11:02] tutor    groq -> rule_based   QUOTA_BLOCK  resolved_by=rule_based       |
+| Gemini fallback events (last 50)                                                 |
+|  [12:31] insight  gemini -> rule_based   HTTP_429   resolved_by=rule_based       |
+|  [11:02] tutor    gemini -> rule_based   TIMEOUT    resolved_by=rule_based       |
 +----------------------------------------------------------------------------------+
 ```
 
-Components: `BudgetProgressBar`, `SpendStackedBar`, `ProviderHealthCard`, `QuotaConfigForm`, `SystemLogTable`.
+Components: `BudgetProgressBar`, `SpendStackedBar`, `GeminiHealthCard`, `QuotaConfigForm`, `SystemLogTable`.
 
 ## 8. Authentication screens (`/login`, `/signup`) — prerequisite
 

@@ -104,7 +104,22 @@ export function TutorPanel({ symbol }: { symbol: string }) {
         <div className="flex-1 overflow-y-auto space-y-4 pr-1">
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Analysis</h4>
+              <div className="flex items-center gap-2">
+                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Analysis</h4>
+                {analysis.generatedVia ? (
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "uppercase",
+                      analysis.generatedVia === "llm"
+                        ? "border-primary/30 bg-primary/10 text-primary"
+                        : "border-border bg-muted text-muted-foreground",
+                    )}
+                  >
+                    {analysis.generatedVia === "llm" ? "AI" : "Fallback"}
+                  </Badge>
+                ) : null}
+              </div>
               {analysis.signal ? (
                 <Badge variant="outline" className={cn("uppercase", signalColors[analysis.signal] ?? signalColors.Neutral)}>
                   {analysis.signal}
@@ -129,10 +144,19 @@ export function TutorPanel({ symbol }: { symbol: string }) {
           )}
 
           <div className="pt-4 border-t border-border mt-auto">
-            <Link to="/journal">
+            <Link
+              to="/journal"
+              state={{
+                journalPrefill: {
+                  symbol,
+                  notes: `Tutor analysis (${symbol}): ${analysis.feedback}`,
+                  tags: ["tutor"],
+                },
+              }}
+            >
               <Button variant="outline" size="sm" className="w-full gap-2">
                 <BookOpen className="h-4 w-4" />
-                Open in Journal
+                Log in Journal
               </Button>
             </Link>
           </div>

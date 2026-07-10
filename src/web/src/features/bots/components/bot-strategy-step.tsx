@@ -17,7 +17,7 @@ const strategies: { value: BotStrategy; label: string; icon: typeof Bot }[] = [
   { value: "oco", label: "OCO", icon: Shield },
 ]
 
-const ALL_SYSTEM_SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "ADAUSDT", "BNBUSDT"]
+const ALL_SYSTEM_SYMBOLS = ["BNBUSDT", "BTCUSDT", "ETHUSDT", "LTCUSDT", "TRXUSDT", "XRPUSDT", "ADAUSDT"]
 
 const riskOptions = [
   {

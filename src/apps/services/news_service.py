@@ -2,7 +2,7 @@
 
 Sources:
   - RSS: CoinTelegraph, Yahoo Finance, Blog
-  - API: GNews, CryptoPanic, Alpha Vantage (require API keys in .env)
+  - API: GNews, CryptoPanic, Alpha Vantage, TinyFish (keys in .env)
 
 Labeling: FinBERT ONLY — articles that cannot be scored are skipped.
 Retention: Max NEWS_MAX_ARTICLES rows in DB (default 1000). Oldest deleted.
@@ -10,9 +10,7 @@ Retention: Max NEWS_MAX_ARTICLES rows in DB (default 1000). Oldest deleted.
 
 from __future__ import annotations
 
-import json
 import logging
-import random
 import re
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
@@ -22,8 +20,9 @@ import httpx
 
 from src.apps.core.config import Settings, get_settings
 from src.apps.repositories.news_repository import NewsRepository
-from src.apps.services.ml_client import MLClient
 from src.apps.schemas.ml import FinBertSentimentRequest
+from src.apps.services.gemini_llm_client import GeminiLLMClient
+from src.apps.services.ml_client import MLClient
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +48,8 @@ _HTTP_HEADERS = {
     ),
 }
 
+_TINYFISH_MAX_FETCH_BATCH = 10
+
 
 class NewsService:
     """Service to load, process, score, and query news articles."""
@@ -58,10 +59,12 @@ class NewsService:
         repository: NewsRepository,
         ml_client: MLClient | None = None,
         settings: Settings | None = None,
+        gemini_client: GeminiLLMClient | None = None,
     ) -> None:
         self._repository = repository
         self._ml_client = ml_client
         self._settings = settings or get_settings()
+        self._gemini_client = gemini_client
 
     # ── Public API ────────────────────────────────────────────────
 
@@ -127,6 +130,24 @@ class NewsService:
                 symbols.append(symbol)
         return symbols
 
+    @staticmethod
+    def _normalize_asset_symbols(values: list[Any]) -> list[str]:
+        """Normalize base tickers or pair symbols to TradingClaw symbols."""
+        base_to_pair = {
+            symbol.removesuffix("USDT"): symbol
+            for symbol in SUPPORTED_ASSETS_MAP
+            if symbol.endswith("USDT")
+        }
+        normalized: list[str] = []
+        for value in values:
+            if not isinstance(value, str):
+                continue
+            token = value.strip().upper()
+            pair = token if token in SUPPORTED_ASSETS_MAP else base_to_pair.get(token)
+            if pair and pair not in normalized:
+                normalized.append(pair)
+        return normalized
+
     # ── Source fetching ────────────────────────────────────────────
 
     async def _fetch_all_sources(self) -> list[dict[str, Any]]:
@@ -152,6 +173,9 @@ class NewsService:
 
             alphavantage = await self._fetch_alpha_vantage(client)
             all_articles.extend(alphavantage)
+
+            tinyfish = await self._fetch_tinyfish_news(client)
+            all_articles.extend(tinyfish)
 
         # Prioritize articles mentioning supported assets
         all_articles.sort(
@@ -260,7 +284,10 @@ class NewsService:
             return []
 
         try:
-            url = f"https://cryptopanic.com/api/v1/posts/?auth_token={api_key}&currencies=BTC,ETH,SOL,ADA,BNB&public=true"
+            url = (
+                "https://cryptopanic.com/api/v1/posts/"
+                f"?auth_token={api_key}&currencies=BTC,ETH,SOL,ADA,BNB&public=true"
+            )
             resp = await client.get(url)
             if resp.status_code != 200:
                 logger.warning("CryptoPanic API returned status %d", resp.status_code)
@@ -309,7 +336,10 @@ class NewsService:
             for item in data.get("feed", []):
                 pub_str = item.get("time_published", "")
                 try:
-                    pub_date = datetime.strptime(pub_str[:15], "%Y%m%dT%H%M%S").replace(tzinfo=timezone.utc)
+                    pub_date = datetime.strptime(
+                        pub_str[:15],
+                        "%Y%m%dT%H%M%S",
+                    ).replace(tzinfo=timezone.utc)
                 except Exception:
                     pub_date = datetime.now(timezone.utc)
 
@@ -327,6 +357,218 @@ class NewsService:
         except Exception as exc:
             logger.warning("Failed to fetch from Alpha Vantage: %s", exc)
             return []
+
+    async def _fetch_tinyfish_news(
+        self,
+        client: httpx.AsyncClient,
+    ) -> list[dict[str, Any]]:
+        """Search TinyFish news and fetch clean article text transiently."""
+        api_key = self._settings.TINYFISH_API_KEY.strip()
+        if not api_key or api_key.startswith("<your-"):
+            return []
+
+        candidates: list[dict[str, Any]] = []
+        for symbol, keywords in SUPPORTED_ASSETS_MAP.items():
+            candidates.extend(
+                await self._search_tinyfish_asset_news(
+                    client=client,
+                    api_key=api_key,
+                    symbol=symbol,
+                    keywords=keywords,
+                )
+            )
+
+        unique_candidates: list[dict[str, Any]] = []
+        seen_urls: set[str] = set()
+        for article in candidates:
+            url = article.get("url")
+            if not url or url in seen_urls:
+                continue
+            seen_urls.add(url)
+            unique_candidates.append(article)
+
+        if not unique_candidates:
+            return []
+
+        new_candidates = await self._deduplicate(unique_candidates)
+        if not new_candidates:
+            logger.info("TinyFish: all %d search results already exist.", len(unique_candidates))
+            return []
+
+        articles = await self._fetch_tinyfish_article_contents(
+            client=client,
+            api_key=api_key,
+            articles=new_candidates,
+        )
+        logger.info(
+            "TinyFish: searched=%d, new=%d, fetched=%d",
+            len(unique_candidates),
+            len(new_candidates),
+            len(articles),
+        )
+        return articles
+
+    async def _search_tinyfish_asset_news(
+        self,
+        client: httpx.AsyncClient,
+        api_key: str,
+        symbol: str,
+        keywords: list[str],
+    ) -> list[dict[str, Any]]:
+        """Run one TinyFish news search for a supported asset."""
+        query_terms = " ".join(dict.fromkeys([symbol.removesuffix("USDT"), *keywords]))
+        params: dict[str, Any] = {
+            "query": f"{query_terms} crypto market price news",
+            "purpose": (
+                "Find recent financial news relevant to TradingClaw's supported "
+                f"asset {symbol} for sentiment analysis."
+            ),
+            "domain_type": "news",
+            "language": self._settings.TINYFISH_NEWS_LANGUAGE,
+            "location": self._settings.TINYFISH_NEWS_LOCATION,
+            "page": 0,
+        }
+        if self._settings.TINYFISH_NEWS_RECENCY_MINUTES > 0:
+            params["recency_minutes"] = self._settings.TINYFISH_NEWS_RECENCY_MINUTES
+
+        headers = {
+            "X-API-Key": api_key,
+            "Accept": "application/json",
+        }
+
+        try:
+            response = await client.get(
+                self._settings.TINYFISH_SEARCH_URL,
+                params=params,
+                headers=headers,
+            )
+            if response.status_code != 200:
+                logger.warning(
+                    "TinyFish Search returned status %d for %s",
+                    response.status_code,
+                    symbol,
+                )
+                return []
+
+            data = response.json()
+            limit = max(1, self._settings.TINYFISH_NEWS_RESULTS_PER_ASSET)
+            results = data.get("results", [])
+            articles: list[dict[str, Any]] = []
+            for item in results[:limit]:
+                if not isinstance(item, dict):
+                    continue
+                title = str(item.get("title") or "").strip()
+                url = str(item.get("url") or "").strip()
+                if not title or not url.startswith(("http://", "https://")):
+                    continue
+
+                snippet = self._compact_text(item.get("snippet"), limit=300)
+                source = (
+                    str(item.get("publisher") or item.get("site_name") or "TinyFish")
+                    .strip()
+                    or "TinyFish"
+                )
+                content_for_assets = f"{title} {snippet}"
+                hinted_assets = self._normalize_asset_symbols(
+                    [symbol, *self.get_mentioned_assets(content_for_assets)]
+                )
+
+                articles.append(
+                    {
+                        "title": title,
+                        "snippet": snippet,
+                        "source": source[:120],
+                        "url": url,
+                        "published_at": self._parse_iso_date(item.get("date")),
+                        "content": "",
+                        "symbols_hint": hinted_assets,
+                    }
+                )
+
+            return articles
+        except Exception as exc:
+            logger.warning("Failed to search TinyFish news for %s: %s", symbol, exc)
+            return []
+
+    async def _fetch_tinyfish_article_contents(
+        self,
+        client: httpx.AsyncClient,
+        api_key: str,
+        articles: list[dict[str, Any]],
+    ) -> list[dict[str, Any]]:
+        """Fetch clean article bodies from TinyFish without persisting full text."""
+        headers = {
+            "X-API-Key": api_key,
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+        }
+        url_to_page: dict[str, dict[str, Any]] = {}
+        urls = [article["url"] for article in articles if article.get("url")]
+
+        for start in range(0, len(urls), _TINYFISH_MAX_FETCH_BATCH):
+            batch = urls[start : start + _TINYFISH_MAX_FETCH_BATCH]
+            payload = {
+                "urls": batch,
+                "format": "markdown",
+                "links": False,
+                "image_links": False,
+                "ttl": max(0, self._settings.TINYFISH_FETCH_TTL_SECONDS),
+                "per_url_timeout_ms": max(1, self._settings.TINYFISH_FETCH_TIMEOUT_MS),
+            }
+            try:
+                response = await client.post(
+                    self._settings.TINYFISH_FETCH_URL,
+                    json=payload,
+                    headers=headers,
+                )
+                if response.status_code != 200:
+                    logger.warning(
+                        "TinyFish Fetch returned status %d for a %d-url batch",
+                        response.status_code,
+                        len(batch),
+                    )
+                    continue
+
+                data = response.json()
+                for item in data.get("results", []):
+                    if not isinstance(item, dict):
+                        continue
+                    original_url = str(item.get("url") or "").strip()
+                    if original_url:
+                        url_to_page[original_url] = item
+                errors = data.get("errors", [])
+                if errors:
+                    logger.info("TinyFish Fetch skipped %d URL(s).", len(errors))
+            except Exception as exc:
+                logger.warning("Failed to fetch TinyFish article batch: %s", exc)
+
+        enriched: list[dict[str, Any]] = []
+        for article in articles:
+            page = url_to_page.get(article["url"])
+            if not page:
+                enriched.append(article)
+                continue
+
+            extracted_text = self._compact_text(page.get("text"), limit=5000)
+            description = self._compact_text(page.get("description"), limit=300)
+            fetched_title = str(page.get("title") or "").strip()
+            published_date = page.get("published_date")
+
+            enriched.append(
+                {
+                    **article,
+                    "title": fetched_title or article["title"],
+                    "snippet": description or article["snippet"] or extracted_text[:300],
+                    "published_at": (
+                        self._parse_iso_date(published_date)
+                        if published_date
+                        else article["published_at"]
+                    ),
+                    "content": extracted_text,
+                }
+            )
+
+        return enriched
 
     # ── Deduplication ─────────────────────────────────────────────
 
@@ -356,25 +598,39 @@ class NewsService:
 
         db_rows: list[dict[str, Any]] = []
         for art in articles:
-            content = f"{art['title']}. {art['snippet']}"
-            
+            stored_excerpt = self._compact_text(
+                f"{art['title']}. {art.get('snippet') or ''}",
+                limit=1000,
+            )
+            full_content = self._compact_text(
+                f"{art['title']}. {art.get('content') or art.get('snippet') or ''}",
+                limit=5000,
+            )
+            content = full_content or stored_excerpt
+
             # FinBERT
             result = await self._score_with_finbert(content)
             if result is None:
                 continue
 
             sentiment_label, score_val = result
-            
-            # LLM Summarization and Assets
+
+            # Gemini summarization and asset extraction
             llm_res = await self._process_with_llm(content)
-            mentioned = llm_res.get("assets", self.get_mentioned_assets(content))
-            summary = llm_res.get("summary", art["snippet"][:500])
+            fallback_assets = [
+                *(art.get("symbols_hint") or []),
+                *self.get_mentioned_assets(content),
+            ]
+            mentioned = self._normalize_asset_symbols(
+                llm_res.get("assets") or fallback_assets
+            )
+            summary = llm_res.get("summary") or (art.get("snippet") or "")[:500]
 
             db_rows.append({
                 "source": art["source"],
                 "external_id": art["url"],
                 "url": art["url"],
-                "raw_text": content[:1000],
+                "raw_text": stored_excerpt,
                 "summary": summary,
                 "sentiment_score": score_val,
                 "symbols": mentioned,
@@ -389,115 +645,48 @@ class NewsService:
 
     async def _process_with_llm(self, text: str) -> dict[str, Any]:
         """Process news text with Gemini LLM to extract assets and summary."""
-        keys_str = self._settings.GEMINI_API_KEYS or self._settings.GEMINI_API_KEY
-        if not keys_str:
-            return {}
-        
-        keys = [k.strip() for k in keys_str.split(",") if k.strip()]
-        if not keys:
-            return {}
-            
-        # Rotate key
-        key = random.choice(keys)
-        model = self._settings.GEMINI_LLM_MODEL
-        
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
         prompt = (
             "You are a financial analyst. Read the following news content and extract:\n"
-            "1. 'assets': A list of cryptocurrency symbols mentioned (e.g., ['BTC', 'ETH', 'BNB']). Only use symbols from [BTC, ETH, SOL, ADA, BNB].\n"
+            "1. 'assets': A list of TradingClaw pair symbols mentioned "
+            "(e.g., ['BTCUSDT', 'ETHUSDT', 'BNBUSDT']). Only use symbols "
+            "from [BTCUSDT, ETHUSDT, SOLUSDT, ADAUSDT, BNBUSDT].\n"
             "2. 'summary': A 1-sentence concise summary of the news.\n\n"
             f"News Content: {text}\n\n"
             "Respond strictly in JSON format like: {\"assets\": [], \"summary\": \"\"}"
         )
-        
-        headers = {"Content-Type": "application/json"}
-        data_schema = {
-            "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {
-                "responseMimeType": "application/json",
-                "responseSchema": {
-                    "type": "OBJECT",
-                    "properties": {
-                        "assets": {
-                            "type": "ARRAY",
-                            "items": {"type": "STRING"},
-                            "description": "Cryptocurrency symbols from the allowed list."
-                        },
-                        "summary": {
-                            "type": "STRING",
-                            "description": "One sentence news summary."
-                        }
-                    },
-                    "required": ["assets", "summary"]
-                }
-            }
+        response_schema = {
+            "type": "OBJECT",
+            "properties": {
+                "assets": {
+                    "type": "ARRAY",
+                    "items": {"type": "STRING"},
+                    "description": "Cryptocurrency symbols from the allowed list.",
+                },
+                "summary": {
+                    "type": "STRING",
+                    "description": "One sentence news summary.",
+                },
+            },
+            "required": ["assets", "summary"],
         }
-        data_basic = {
-            "contents": [{"parts": [{"text": prompt}]}]
-        }
-        
+
+        client = self._gemini_client or GeminiLLMClient(settings=self._settings)
+        owns_client = self._gemini_client is None
         try:
-            async with httpx.AsyncClient() as client:
-                # Try structured JSON output first
-                resp = await client.post(url, json=data_schema, headers=headers, timeout=10.0)
-                if resp.status_code != 200:
-                    logger.warning("Structured output request failed, retrying basic request...")
-                    resp = await client.post(url, json=data_basic, headers=headers, timeout=10.0)
-                
-                if resp.status_code == 200:
-                    res_json = resp.json()
-                    candidates = res_json.get("candidates", [])
-                    if not candidates:
-                        logger.warning("Gemini API returned no candidates.")
-                        return {}
-                    
-                    text_content = candidates[0].get("content", {}).get("parts", [{}])[0].get("text", "")
-                    if not text_content:
-                        logger.warning("Gemini API returned empty text.")
-                        return {}
-                        
-                    clean_text = text_content.strip()
-                    if clean_text.startswith("```json"):
-                        clean_text = clean_text[7:]
-                    elif clean_text.startswith("```"):
-                        clean_text = clean_text[3:]
-                        
-                    if clean_text.endswith("```"):
-                        clean_text = clean_text[:-3]
-                        
-                    clean_text = clean_text.strip()
-                    
-                    try:
-                        return json.loads(clean_text)
-                    except json.JSONDecodeError as e:
-                        logger.warning("Failed to parse Gemini JSON: %s. Using fallback parser...", e)
-                        
-                        fallback_data = {}
-                        assets_match = re.search(r"^\s*(?:\*\s*)?`?assets`?\s*:\s*`?\[(.*?)\]", text_content, re.IGNORECASE | re.MULTILINE)
-                        if assets_match:
-                            assets_str = assets_match.group(1)
-                            symbols = re.findall(r"['\"]?([A-Z]{3,5})['\"]?", assets_str)
-                            fallback_data["assets"] = [s for s in symbols if s in ["BTC", "ETH", "SOL", "ADA", "BNB"]]
-                        else:
-                            fallback_data["assets"] = []
-                            
-                        summary_match = re.search(r"^\s*(?:\*\s*)?`?summary`?\s*:\s*`?(.*)", text_content, re.IGNORECASE | re.MULTILINE)
-                        if summary_match:
-                            fallback_data["summary"] = summary_match.group(1).strip("`\"' ")
-                        else:
-                            fallback_data["summary"] = ""
-                            
-                        if fallback_data.get("summary") or fallback_data.get("assets") is not None:
-                            return fallback_data
-                        return {}
-                elif resp.status_code == 429:
-                    logger.warning("Gemini API rate limit hit (RPM).")
-                else:
-                    logger.warning("Gemini API returned status %d: %s", resp.status_code, resp.text)
-        except Exception as exc:
-            logger.warning("Failed to process news with LLM: %s", exc)
-            
-        return {}
+            result = await client.generate_json(prompt, response_schema=response_schema)
+        finally:
+            if owns_client:
+                await client.close()
+        if result is None:
+            return {}
+
+        parsed, _model = result
+        assets = parsed.get("assets")
+        summary = parsed.get("summary")
+        return {
+            "assets": self._normalize_asset_symbols(assets if isinstance(assets, list) else []),
+            "summary": summary.strip()[:500] if isinstance(summary, str) else "",
+        }
 
     async def _score_with_finbert(self, text: str) -> tuple[str, float] | None:
         """Call FinBERT via MLClient. Returns (label, score) or None on failure."""
@@ -508,7 +697,11 @@ class NewsService:
                 if res.score is not None:
                     score_val = float(res.score)
                 else:
-                    score_val = {"positive": 0.8, "negative": -0.8, "neutral": 0.0}.get(res.label, 0.0)
+                    score_val = {
+                        "positive": 0.8,
+                        "negative": -0.8,
+                        "neutral": 0.0,
+                    }.get(res.label, 0.0)
                 return res.label, score_val
             logger.warning("FinBERT returned non-available state: %s", res.state)
             return None
@@ -547,6 +740,16 @@ class NewsService:
         }
 
     # ── Date parsing helpers ──────────────────────────────────────
+
+    @staticmethod
+    def _compact_text(value: Any, limit: int) -> str:
+        """Collapse whitespace and return a bounded text excerpt."""
+        if not isinstance(value, str):
+            return ""
+        compacted = re.sub(r"\s+", " ", value).strip()
+        if len(compacted) <= limit:
+            return compacted
+        return compacted[:limit].rstrip()
 
     @staticmethod
     def _parse_rss_date(date_str: str | None) -> datetime:

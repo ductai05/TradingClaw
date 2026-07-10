@@ -10,12 +10,10 @@ from src.apps.tests.conftest import _build_test_settings
 
 @pytest.fixture()
 def no_llm_app(test_app):
-    """test_app with LLM providers disabled so feedback uses the fallback path."""
+    """test_app with Gemini disabled so feedback uses the fallback path."""
     settings = _build_test_settings(
-        COMPOSITE_LLM_API_KEY="",
-        COMPOSITE_LLM_BASE_URL="",
-        OPENROUTER_API_KEY="",
         GEMINI_API_KEY="",
+        GEMINI_API_KEYS="",
     )
     test_app.dependency_overrides[get_settings] = lambda: settings
     return test_app

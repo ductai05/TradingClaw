@@ -2,7 +2,7 @@ import { useEffect, type PropsWithChildren } from "react"
 import type { AuthChangeEvent, Session as SupabaseSession } from "@supabase/supabase-js"
 
 import { normalizeAuthError } from "@/features/auth/auth-errors"
-import type { AuthEventName } from "@/features/auth/types"
+import type { AuthEventName, AuthSession } from "@/features/auth/types"
 import { mapSupabaseSession } from "@/features/auth/types"
 import {
   notifyApiAuthReady,
@@ -16,6 +16,26 @@ import { getAuthStorageMode, supabase } from "@/lib/supabase"
 import { selectAccessToken, selectAuthIsReady, useAuthStore } from "@/stores/auth-store"
 
 export const INITIAL_SESSION_RESTORE_TIMEOUT_MS = 3000
+
+// Dev-only auth bypass: gated on VITE_ENABLE_MOCKS (true only in .env.mock), so it never
+// ships in production builds. Seeds a fake session so protected routes render without a
+// real Supabase login — for local UI review with MSW-mocked data.
+// MODE !== "test" excludes vitest (which also sets VITE_ENABLE_MOCKS=true via .env.test),
+// so the bypass only activates under `vite --mode mock`, never in the test suite or prod.
+const MOCK_AUTH_ENABLED =
+  import.meta.env.VITE_ENABLE_MOCKS === "true" && import.meta.env.MODE !== "test"
+
+const MOCK_SESSION: AuthSession = {
+  user: {
+    id: "mock-user-0001",
+    email: "trader@tradingclaw.dev",
+    fullName: "Mock Trader",
+    riskLevel: "medium",
+  },
+  expiresAt: Math.floor(Date.now() / 1000) + 60 * 60 * 24,
+  rememberMe: false,
+  storageMode: "session",
+}
 
 const AUTH_EVENT_MAP: Partial<Record<AuthChangeEvent, AuthEventName>> = {
   INITIAL_SESSION: "initial_session",
@@ -63,6 +83,17 @@ async function getInitialSessionWithTimeout() {
 
 export function AuthProvider({ children }: PropsWithChildren) {
   useEffect(() => {
+    if (MOCK_AUTH_ENABLED) {
+      setApiAuthReadyProvider(selectAuthIsReady)
+      setApiAuthTokenProvider(selectAccessToken)
+      useAuthStore.getState().setSession(MOCK_SESSION, "mock-access-token")
+      notifyApiAuthReady()
+      return () => {
+        setApiAuthReadyProvider(null)
+        setApiAuthTokenProvider(null)
+      }
+    }
+
     let mounted = true
     let refreshPromise: Promise<ApiUnauthorizedDecision> | null = null
     let signOutPromise: Promise<void> | null = null

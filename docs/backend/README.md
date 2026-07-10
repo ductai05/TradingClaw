@@ -18,9 +18,10 @@ The active backend now includes:
 - Bot Engine: trailing stop and OCO simulations with optional Binance Testnet order execution.
 - Background tick evaluation from WebSocketManager listeners.
 - Binance Sandbox: Testnet-only candles, balances, and Spot Market or Limit orders.
-- LLM usage logging: request-scoped token and cost rows in `llm_token_logs`.
+- Gemini LLM calls: server-side tutor feedback, news summarization, and optional composite signal narration.
+- LLM usage logging: request-scoped Gemini token and cost rows in `llm_token_logs`.
 - Monitor Agent API: deterministic simulation status, recent alerts, and component health only.
-- Tutor Agent API: rule-based explanations only.
+- Tutor Agent API: rule-based `/tutor/explain` plus Gemini-backed `/tutor/feedback`.
 
 Live trading remains disabled by default and is not unlocked by sandbox features.
 
@@ -33,7 +34,7 @@ Live trading remains disabled by default and is not unlocked by sandbox features
 | Database / Supabase | [Database Design](architecture/database-design.md) | Current schema plus provider purge and token log migration |
 | ML Models | [ML Models](architecture/ml-models.md) | Future/planned models; Phase 3A deterministic only |
 | Data Contracts / DTOs | [Data Contracts](api/data-contracts.md) | Current Phase 3A DTOs plus future contracts quarantined |
-| LLM Usage Logging | [LLM Providers](api/llm-providers.md) | Token usage logging and privacy contract |
+| Gemini LLM Usage | [Gemini LLM](api/llm-providers.md) | Server-side Gemini calls, token usage logging, and privacy contract |
 | WebSocket Streaming | [WebSocket](api/websocket.md) | New |
 | Bot Engine | [Bot Engine](services/bot-engine.md) | Background evaluation and optional sandbox execution |
 | Order Execution | [Order Execution](services/order-execution.md) | Future/planned; out of scope for Phase 3A |
@@ -42,7 +43,7 @@ Live trading remains disabled by default and is not unlocked by sandbox features
 | Agent APIs | [Agents Overview](services/agents/overview.md) | Phase 3A deterministic only; LangGraph is future/planned |
 | Insight Agent (XAI) | [Insight Agent](services/agents/insight-agent.md) | Future/planned; out of scope for Phase 3A |
 | Monitor Agent | [Monitor Agent](services/agents/monitor-agent.md) | Phase 3A deterministic status/alerts only |
-| Tutor Agent | [Tutor Agent](services/agents/tutor-agent.md) | Phase 3A rule-based explanations only |
+| Tutor Agent | [Tutor Agent](services/agents/tutor-agent.md) | Rule-based explanations and Gemini-backed feedback |
 | Deployment | [Deployment Guide](deployment/deployment-guide.md) | New |
 | ML Service Deployment | [ML Service Deployment](deployment/ml-service-deployment.md) | New (VPS & Docker guide for Kronos/FinBERT/Isolation Forest) |
 | Environment Config | [Environment Variables](deployment/environment-variables.md) | Consolidated |

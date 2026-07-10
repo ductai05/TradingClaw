@@ -5,9 +5,9 @@
 
 ## Purpose
 
-This backend provides the PA2 foundation for TradingClaw: authenticated user profile management, encrypted exchange credential storage, market data access, WebSocket polling streams, and Phase 3A in-memory bot simulation APIs.
+This backend provides the PA2 foundation for TradingClaw: authenticated user profile management, encrypted exchange credential storage, market data access, WebSocket polling streams, Phase 3A in-memory bot simulation APIs, backend-mediated ML routes, and server-side Gemini AI features.
 
-Phase 3A `/bots`, `/monitor/status`, `/monitor/alerts`, and `/tutor/explain` endpoints are simulation-only and deterministic. They do not use real order execution, exchange order APIs, credential decryption, database migrations, LangChain, LangGraph, Groq, or any LLM provider.
+Phase 3A `/bots`, `/monitor/status`, `/monitor/alerts`, and `/tutor/explain` endpoints are simulation-only and deterministic. Later LLM-backed routes use Gemini only through backend environment variables. Users do not provide LLM API keys in browser requests.
 
 ## Folder Structure
 
@@ -51,7 +51,7 @@ Phase 3A `/bots`, `/monitor/status`, `/monitor/alerts`, and `/tutor/explain` end
 | `GET /api/v1/monitor/status` | Supabase JWT | Return Phase 3A simulation counts and deterministic component health. | ✅ Phase 3A |
 | `GET /api/v1/monitor/alerts` | Supabase JWT | Return current-user simulation alerts, newest first. | ✅ Phase 3A |
 | `POST /api/v1/tutor/explain` | Supabase JWT | Return deterministic rule-based explanations; alert explanations are owner-scoped. | ✅ Phase 3A |
-| `POST /api/v1/tutor/feedback` | Supabase JWT | LLM-backed tutor feedback for `journal_feedback` and `market_analysis` contexts (OpenRouter/Composite LLM). Falls back to deterministic guidance when no LLM is configured or the call fails. Raw journal notes are never echoed or logged. | ✅ Phase 3B |
+| `POST /api/v1/tutor/feedback` | Supabase JWT | Gemini-backed tutor feedback for `journal_feedback` and `market_analysis` contexts. Falls back to deterministic guidance when server-side Gemini config is missing or the call fails. Raw journal notes are never echoed or logged. | ✅ Phase 3B |
 | `GET /api/v1/dashboard/portfolio` | Supabase JWT | Return current-user portfolio summary from existing snapshots, or explicit unavailable state. | Phase E0 |
 | `GET /api/v1/dashboard/portfolio/history` | Supabase JWT | Return current-user portfolio value points from existing snapshots, or explicit unavailable state. | Phase E0 |
 | `GET /api/v1/dashboard/market-trend/{symbol}` | Supabase JWT | Return Binance ticker/OHLCV trend with AI/news/ML fields explicitly unavailable. | Phase E0 |
@@ -59,6 +59,7 @@ Phase 3A `/bots`, `/monitor/status`, `/monitor/alerts`, and `/tutor/explain` end
 | `GET /api/v1/dashboard/alerts` | Supabase JWT | Return current-user simulation/system alerts only. | Phase E0 |
 | `GET /api/v1/dashboard/recent-activity` | Supabase JWT | Return current-user Binance Spot Testnet sandbox order activity only. | Phase E0 |
 | `GET /api/v1/dashboard/status` | Supabase JWT | Return backend/component status and unsupported AI/news/ML states. | Phase E0 |
+| `GET /api/v1/dashboard/news` | Supabase JWT | Return latest backend-scored financial news from RSS/API/TinyFish ingestion. | News ingestion |
 | `GET /api/v1/ml/status` | Supabase JWT | Return sanitized main-backend ML gateway and model availability state. | Phase F0 |
 | `POST /api/v1/ml/kronos/forecast` | Supabase JWT | Run a backend-mediated Kronos forecast with validated candle input. | Phase F0 |
 | `POST /api/v1/ml/finbert/sentiment` | Supabase JWT | Run backend-mediated FinBERT sentiment scoring without echoing raw text. | Phase F0 |
@@ -81,13 +82,13 @@ Phase 3A `/bots`, `/monitor/status`, `/monitor/alerts`, and `/tutor/explain` end
 | `POST /api/v1/smart-orders/evaluate` | Supabase JWT | Evaluate active smart orders against a tick. | 🔜 Phase 2 |
 | `POST /api/v1/orders` | Supabase JWT | Place guarded paper/testnet/live order request. | 🔜 Phase 2 |
 | `GET /api/v1/orders` | Supabase JWT | List current user's order records. | 🔜 Phase 2 |
-| `POST /api/v1/llm-usage` | Supabase JWT | Log provider/model token and cost usage. | 🔜 Phase 2 |
+| `POST /api/v1/llm-usage` | Supabase JWT | Planned direct usage write route. Active Gemini usage logging is request-scoped middleware writing `llm_token_logs`. | 🔜 Phase 2 |
 | `GET /api/v1/llm-usage/me/summary` | Supabase JWT | Summarize current user's quota usage. | 🔜 Phase 2 |
 | `GET /api/v1/llm-usage/admin/summary` | Admin JWT | Summarize all usage. | 🔜 Phase 2 |
 
 Binance sandbox routes are Testnet-only. `LIVE_TRADING_ENABLED=true` does not unlock live trading for these routes. Unsupported legacy provider values fail validation before service dispatch, and legacy Binance OHLCV delegates to the sandbox candle service.
 
-Phase 3A `/bots`, `/monitor/status`, `/monitor/alerts`, and `/tutor/explain` endpoints are simulation-only. They must not be implemented by reusing persisted smart-order execution, order placement, LLM provider, LangGraph, or BE-6.5 behavior.
+Phase 3A `/bots`, `/monitor/status`, `/monitor/alerts`, and `/tutor/explain` endpoints are simulation-only. They must not be implemented by reusing persisted smart-order execution, order placement, LLM provider chains, LangGraph, or BE-6.5 behavior.
 
 ## Backend D0.1 Active Market Contracts
 
@@ -125,6 +126,7 @@ Status: implemented as backend/data preparation for Phase E Dashboard integratio
 | `GET /api/v1/dashboard/alerts` | Supabase JWT | `SimulationStore` alerts | Returns simulation/system alerts only. This is not a persistent notification center. |
 | `GET /api/v1/dashboard/recent-activity` | Supabase JWT | D0.1 sandbox order history | Returns current-user Binance Spot Testnet sandbox orders only. |
 | `GET /api/v1/dashboard/status` | Supabase JWT | App state component checks | Returns connected, degraded, or unavailable component states and unsupported AI/news/ML states. |
+| `GET /api/v1/dashboard/news` | Supabase JWT | `NewsService` over `news_articles` | Returns latest persisted articles. When the table is empty, the service attempts on-demand ingestion from RSS, optional news APIs, and TinyFish when configured. |
 
 Phase E0 does not add migrations. Portfolio values become `available` only when existing `portfolio_snapshots` rows with `total_value_usd` exist for the authenticated user. The active backend still lacks a portfolio snapshot writer, durable bot definitions, durable bot run history, and persistent notification state.
 
@@ -133,7 +135,10 @@ Safety rules:
 - Dashboard routes derive user ownership from the Supabase JWT and never from request bodies.
 - Dashboard routes must not return raw credentials, provider payloads, JWTs, service role keys, ML keys, or account secrets.
 - Recent activity is sandbox/Testnet order history only and does not include live, futures, margin, leverage, or withdrawal activity.
-- Dashboard AI prediction, news, sentiment, Kronos, FinBERT, Isolation Forest, and generic ML fields remain unavailable until a later approved frontend phase consumes the Phase F0 backend ML gateway.
+- Dashboard market-trend AI prediction and generic ML fields remain unavailable
+  until a later approved frontend phase consumes the Phase F0 backend ML gateway.
+  News is exposed through the separate `/dashboard/news` feed and scored through
+  the backend news pipeline when FinBERT and sources are configured.
 
 ## Phase F0 ML Gateway Contracts
 
@@ -145,6 +150,7 @@ Status: implemented as backend-mediated ML gateway preparation for Phase F front
 | `POST /api/v1/ml/kronos/forecast` | Supabase JWT | External ML service Kronos forecast through server-side client | Accepts validated symbol, interval, horizon, and OHLCV candle window. Returns forecast points, safe model metadata, generated timestamp, and `advisory="not_trading_advice"`. |
 | `POST /api/v1/ml/finbert/sentiment` | Supabase JWT | External ML service FinBERT endpoint through server-side client | Accepts bounded text input, returns label, score, probabilities, and safe model metadata. The gateway does not echo raw text. |
 | `POST /api/v1/ml/isolation-forest/anomaly` | Supabase JWT | External ML service Isolation Forest endpoint through server-side client | Accepts a finite numeric feature vector and optional symbol/interval context. Returns anomaly flag, score, threshold, severity, and safe model metadata. |
+| `POST /api/v1/ml/composite/signal` | Supabase JWT | Persisted ML history plus optional server-side Gemini narration | Combines Kronos, Isolation Forest, and FinBERT history. When `use_llm=true`, narration uses backend Gemini config only. |
 
 Phase F0 does not add database migrations or persistence. It does not implement Dashboard, Market, or Reports ML widgets. Browser clients must call only the main backend routes under `/api/v1/ml`; they must not call the external ML service directly.
 
@@ -154,7 +160,7 @@ Safety rules:
 - The ML service base URL, service key, protected request header, provider credentials, raw upstream payloads, and raw FinBERT text are not returned by API responses.
 - Timeout, unavailable, invalid request, model error, and upstream error states are represented with sanitized typed fields.
 - Kronos forecasts are not trading advice and do not enable order execution.
-- Phase F0 does not change sandbox orders, bot execution, exchange credentials, Supabase Auth, provider configuration, frontend mocks, or live trading.
+- Phase F0 does not change sandbox orders, bot execution, exchange credentials, Supabase Auth, frontend mocks, or live trading. LLM narration uses backend Gemini configuration only.
 
 ## Phase F5 ML History Read Contracts
 
@@ -231,7 +237,9 @@ Phase E0 reads this existing owner-scoped table for dashboard portfolio summary 
 
 ### `api_usage_logs`
 
-LLM token/cost tracking is future/planned context for later phases. Phase 3A does not call LLM providers and does not write LLM usage logs.
+Gemini token/cost tracking uses `llm_token_logs` through request-scoped
+middleware. `api_usage_logs` is legacy/planned context and is not used for
+active Gemini logging.
 
 ### `ml_model_runs`
 

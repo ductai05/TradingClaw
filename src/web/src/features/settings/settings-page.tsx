@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useSearchParams } from "react-router-dom"
-import { Bell, Brain, UserCog } from "lucide-react"
+import { Bell, UserCog } from "lucide-react"
 
 import { EmptyState } from "@/components/shared/empty-state"
 import { ErrorState } from "@/components/shared/error-state"
@@ -16,15 +16,13 @@ import {
   saveNotificationPreferences,
 } from "./settings-schemas"
 import type { SettingsScreenState } from "./types"
-import { LLMSettingsTab } from "./components/llm-settings-tab"
 import { NotificationPreferences as NotificationPreferencesPanel } from "./components/notification-preferences"
 import { ProfileSettingsTab } from "./components/profile-settings-tab"
 
-type SettingsTab = "profile" | "llm" | "notifications"
+type SettingsTab = "profile" | "notifications"
 
 const tabs: Array<{ id: SettingsTab; label: string; icon: typeof UserCog }> = [
   { id: "profile", label: "Profile", icon: UserCog },
-  { id: "llm", label: "AI / LLM", icon: Brain },
   { id: "notifications", label: "Notifications", icon: Bell },
 ]
 
@@ -128,7 +126,6 @@ export default function SettingsPage() {
 
         <section className="min-w-0" aria-live="polite">
           {activeTab === "profile" ? <ProfileSettingsTab /> : null}
-          {activeTab === "llm" ? <LLMSettingsTab /> : null}
           {activeTab === "notifications" ? (
             <div className="grid gap-4">
               <NotificationPreferencesPanel

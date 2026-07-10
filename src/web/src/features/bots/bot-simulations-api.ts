@@ -43,6 +43,15 @@ export async function createBotSimulation(input: CreateSimulationInput) {
   return mapBotSimulationDto(raw)
 }
 
+export async function startBotSimulation(simulationId: string) {
+  const raw = await api.post<unknown>(`${API_ENDPOINTS.botSimulations}/${simulationId}/start`)
+  return mapBotSimulationDto(raw)
+}
+
+export async function deleteBotSimulation(simulationId: string) {
+  await api.delete(`${API_ENDPOINTS.botSimulations}/${simulationId}`)
+}
+
 export function mapBotSimulationErrorStatus(
   error: NormalizedApiError | Error,
 ): ProtectedWorkflowStatus {

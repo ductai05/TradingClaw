@@ -22,7 +22,7 @@ class LLMTokenLogCreate(BaseModel):
 
 
 class LLMUsageRecord(BaseModel):
-    """Request-local usage event emitted by an LLM provider adapter."""
+    """Request-local usage event emitted by the Gemini client."""
 
     model_name: str
     prompt_tokens: int = Field(ge=0)

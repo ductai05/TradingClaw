@@ -199,6 +199,13 @@ partial, or malformed. Notification storage must contain only UI preferences,
 never auth tokens, profile payloads, user ids, raw credentials, or exchange
 secrets.
 
+## Backend LLM Configuration
+
+Settings no longer exposes an AI / LLM provider page or any browser-side LLM key
+entry. Tutor feedback, news summarization, and optional composite signal
+narration use backend-managed Gemini configuration only. Do not add
+`VITE_GEMINI_*` variables or direct browser calls to Gemini.
+
 ## Premium Responsive UI
 
 The auth, dashboard, market, bot wizard, settings, and profile screens use the

@@ -5,7 +5,9 @@
 
 ## 1. Current Backend Scope
 
-The current backend source of truth is the Phase 1-2 foundation plus Phase 3A bot simulation APIs.
+The current backend source of truth is the Phase 1-2 foundation, Phase 3A bot
+simulation APIs, later dashboard/ML gateway slices, and server-side Gemini LLM
+features.
 
 Current implemented or planned-for-implementation Phase 3A behavior:
 
@@ -21,6 +23,8 @@ Current implemented or planned-for-implementation Phase 3A behavior:
 - Phase 3A does not call real exchange order APIs.
 - Phase 3A does not execute paper, testnet, or live orders.
 - Phase 3A does not integrate LangChain, LangGraph, Groq, OpenAI, OpenRouter, Gemini, or any other LLM provider.
+- Active LLM functionality outside Phase 3A uses Gemini only through backend
+  environment variables. Users do not provide LLM API keys in the browser.
 
 The dedicated Phase 3A service contracts are:
 
@@ -37,7 +41,9 @@ The backend follows a service-oriented FastAPI architecture with four layers.
 - **Trader / Admin UI**: Frontend clients call HTTP and WebSocket APIs. Phase 3A does not require frontend changes.
 - **Supabase Auth / PostgreSQL**: Provides JWT identity and existing Phase 1-2 persistence.
 - **Market Data APIs**: Binance Testnet services provide active market data and sandbox order boundaries. The bot engine consumes WebSocket ticks through a background evaluator.
-- **LLM Usage Logging**: Provider adapters report prompt and completion token counts to request-scoped middleware. The database stores token metadata and cost only, never prompt or completion text.
+- **Gemini LLM**: Backend services call Gemini for tutor feedback, news
+  summarization, and optional composite signal narration. Token usage logging
+  stores metadata and cost only, never prompt or completion text.
 
 ### 2.2 API Layer
 
@@ -64,7 +70,9 @@ Current Phase 3A services:
 - `MonitorService`: current-user simulation counts, recent alerts, and deterministic component health.
 - `TutorService`: local rule-based templates for supported topics and owner-scoped alert explanations.
 
-The Phase 3A service layer must not depend on exchange order clients, credential decryption, LLM providers, LangChain, or LangGraph.
+The Phase 3A service layer must not depend on exchange order clients, credential
+decryption, LLM providers, LangChain, or LangGraph. Later LLM-backed services
+depend only on the shared Gemini client.
 
 ### 2.4 Data Layer
 
@@ -102,7 +110,7 @@ The following items are future/planned architecture, not current Phase 3A implem
 
 - LangGraph agent orchestration.
 - LangChain agent chains.
-- Groq, OpenRouter, Gemini, OpenAI, or any real LLM provider call.
+- Groq, OpenRouter, OpenAI, or any user-managed LLM provider call.
 - Prompt construction from trading history.
 - News aggregation, FinBERT scoring, anomaly detection, behavioral coaching, FOMO/revenge detection, or periodic psychology reports.
 - Persisted smart-order tables such as `smart_orders` or `smart_order_events`.
@@ -112,6 +120,10 @@ The following items are future/planned architecture, not current Phase 3A implem
 - BE-6.5 behavior.
 
 When these topics appear in older design notes, treat them as future design only. They must not be used to implement Phase 3A.
+
+Current LLM implementation rule: use `src/apps/services/gemini_llm_client.py`
+for backend LLM calls. Do not add browser-side LLM settings, user-entered LLM
+keys, or non-Gemini provider fallback chains.
 
 ## 5. Architectural Highlights
 

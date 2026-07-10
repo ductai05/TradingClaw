@@ -59,16 +59,10 @@ class Settings(BaseSettings):
     LLM_USAGE_LOGGING_ENABLED: bool = True
     LLM_DEFAULT_INPUT_COST_PER_1M: str = "0"
     LLM_DEFAULT_OUTPUT_COST_PER_1M: str = "0"
-    GROQ_API_KEY: str = ""
-    OPENROUTER_API_KEY: str = ""
     GEMINI_API_KEY: str = ""
     GEMINI_API_KEYS: str = ""
-    GEMINI_LLM_MODEL: str = "gemma-4-31b-it"
-
-    # Composite Signal LLM Config
-    COMPOSITE_LLM_BASE_URL: str = ""
-    COMPOSITE_LLM_API_KEY: str = ""
-    COMPOSITE_LLM_MODEL: str = "google/gemini-2.5-flash"
+    GEMINI_LLM_MODEL: str = "gemini-2.5-flash"
+    GEMINI_LLM_TIMEOUT_SECONDS: float = 12.0
 
     # ML gateway, server-side only. Leave unset to return unavailable states.
     ML_SERVICE_BASE_URL: str = ""
@@ -79,6 +73,15 @@ class Settings(BaseSettings):
     GNEWS_API_KEY: str = ""
     CRYPTOPANIC_API_KEY: str = ""
     ALPHA_VANTAGE_API_KEY: str = ""
+    TINYFISH_API_KEY: str = ""
+    TINYFISH_SEARCH_URL: str = "https://api.search.tinyfish.ai"
+    TINYFISH_FETCH_URL: str = "https://api.fetch.tinyfish.ai"
+    TINYFISH_NEWS_LANGUAGE: str = "en"
+    TINYFISH_NEWS_LOCATION: str = "US"
+    TINYFISH_NEWS_RECENCY_MINUTES: int = 1440
+    TINYFISH_NEWS_RESULTS_PER_ASSET: int = 5
+    TINYFISH_FETCH_TTL_SECONDS: int = 3600
+    TINYFISH_FETCH_TIMEOUT_MS: int = 45000
 
     # ── News Polling ─────────────────────────────────────────────────
     NEWS_POLLING_INTERVAL_SECONDS: int = 300  # 5 minutes

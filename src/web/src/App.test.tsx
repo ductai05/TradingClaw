@@ -163,7 +163,6 @@ describe("app routes", () => {
     ["/reports", "reports route"],
     ["/settings", "settings route"],
     ["/settings?tab=credentials", "settings route"],
-    ["/settings?tab=llm", "settings route"],
     ["/settings?tab=unknown", "settings route"],
   ])("renders protected app route %s for authenticated users", async (path, routeText) => {
     renderRoute(path, true)

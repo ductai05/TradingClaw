@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import json
 import logging
 from dataclasses import dataclass
@@ -30,6 +31,8 @@ class GeminiLLMClient:
     from backend environment variables.
     """
 
+    _index_counter = itertools.count(0)
+
     def __init__(
         self,
         *,
@@ -51,9 +54,14 @@ class GeminiLLMClient:
         return bool(self._api_keys())
 
     def _api_keys(self) -> list[str]:
-        raw = self._settings.GEMINI_API_KEYS or self._settings.GEMINI_API_KEY
-        keys = [key.strip() for key in raw.split(",") if key.strip()]
-        return [key for key in keys if not key.startswith("<your-")]
+        keys = []
+        for raw in (self._settings.GEMINI_API_KEYS, self._settings.GEMINI_API_KEY):
+            if raw:
+                for key in raw.split(","):
+                    k = key.strip()
+                    if k and not k.startswith("<your-") and k not in keys:
+                        keys.append(k)
+        return keys
 
     def _model_name(self) -> str:
         return self._settings.GEMINI_LLM_MODEL.strip() or "gemini-2.5-flash"
@@ -69,7 +77,8 @@ class GeminiLLMClient:
         if not keys:
             return None
 
-        api_key = keys[0]
+        idx = next(self._index_counter) % len(keys)
+        api_key = keys[idx]
         model = self._model_name()
         url = (
             "https://generativelanguage.googleapis.com/v1beta/models/"

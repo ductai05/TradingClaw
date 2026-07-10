@@ -13,7 +13,7 @@ when available and writes sanitized ledger rows to the database.
 
 Server-side configuration:
 
-- `GEMINI_API_KEY` or `GEMINI_API_KEYS`
+- `GEMINI_API_KEY` and/or `GEMINI_API_KEYS` (parsed, merged, deduplicated, and rotated in a Round Robin fashion)
 - `GEMINI_LLM_MODEL`
 - `GEMINI_LLM_TIMEOUT_SECONDS`
 

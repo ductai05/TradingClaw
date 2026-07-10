@@ -1,9 +1,10 @@
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { GraduationCap, Loader2, RefreshCw, Sparkles, Trash2 } from "lucide-react"
+import { GraduationCap, Loader2, Pencil, RefreshCw, Sparkles, Trash2 } from "lucide-react"
 
 import { getTutorFeedback } from "../journal-ai"
+import { JournalEntryForm } from "./journal-entry-form"
 import type { JournalEntry, TutorFeedback } from "../types"
 
 interface JournalEntryCardProps {
@@ -30,8 +31,38 @@ export function JournalEntryCard({ entry, onDelete, onUpdate }: JournalEntryCard
   )
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [isEditing, setIsEditing] = useState(false)
 
   const placeholder = `Review ${entry.symbol || "this trade"} ${entry.tradeType} against the original plan. Tags: ${entry.tags.length > 0 ? entry.tags.join(", ") : "none"}.`
+
+  function handleEditSubmit(partial: Partial<JournalEntry>) {
+    // Preserve fields the form does not manage (id/createdAt/coaching/attachments).
+    onUpdate({
+      ...entry,
+      ...partial,
+      aiCoaching: entry.aiCoaching,
+      attachments: entry.attachments,
+      updatedAt: new Date().toISOString(),
+    })
+    setIsEditing(false)
+  }
+
+  if (isEditing) {
+    return (
+      <Card className="border border-primary/25 bg-card/80 shadow-sm">
+        <CardContent className="space-y-4 p-5">
+          <h3 className="text-sm font-semibold">Edit entry</h3>
+          <JournalEntryForm
+            initialEntry={entry}
+            onCancel={() => setIsEditing(false)}
+            onSubmit={handleEditSubmit}
+            submitLabel="Update Entry"
+            variant="modal"
+          />
+        </CardContent>
+      </Card>
+    )
+  }
 
   async function handleGenerate() {
     try {
@@ -61,6 +92,16 @@ export function JournalEntryCard({ entry, onDelete, onUpdate }: JournalEntryCard
             <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${outcomeColors[entry.outcome]}`}>
               {entry.outcome.toUpperCase()}
             </span>
+            <Button
+              aria-label={`Edit ${entry.title}`}
+              className="h-8 w-8 text-muted-foreground hover:text-primary"
+              onClick={() => setIsEditing(true)}
+              size="icon"
+              type="button"
+              variant="ghost"
+            >
+              <Pencil className="h-4 w-4" aria-hidden="true" />
+            </Button>
             <Button
               aria-label={`Delete ${entry.title}`}
               className="h-8 w-8 text-muted-foreground hover:text-rose-500"

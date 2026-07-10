@@ -110,3 +110,40 @@ async def stop_simulation(
     if evaluator is not None and simulation is not None:
         evaluator.unregister_symbol(simulation.symbol)
     return response
+
+
+@router.post("/simulations/{simulation_id}/start", response_model=SimulationResponse)
+async def start_simulation(
+    simulation_id: UUID,
+    request: Request,
+    user_id: UUID = Depends(get_current_user),
+    store: SimulationStore = Depends(_get_store),
+) -> SimulationResponse:
+    try:
+        response = store.start(user_id, simulation_id)
+    except SimulationNotFoundError:
+        raise HTTPException(status_code=404, detail="Simulation not found")
+    evaluator = getattr(request.app.state, "bot_tick_evaluator", None)
+    if evaluator is not None:
+        evaluator.register_symbol(response.symbol)
+    return response
+
+
+@router.delete("/simulations/{simulation_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_simulation(
+    simulation_id: UUID,
+    request: Request,
+    user_id: UUID = Depends(get_current_user),
+    store: SimulationStore = Depends(_get_store),
+) -> None:
+    try:
+        simulation = store.get(user_id, simulation_id)
+        if simulation is None:
+            raise SimulationNotFoundError(str(simulation_id))
+        store.delete(user_id, simulation_id)
+    except SimulationNotFoundError:
+        raise HTTPException(status_code=404, detail="Simulation not found")
+    evaluator = getattr(request.app.state, "bot_tick_evaluator", None)
+    if evaluator is not None and simulation is not None:
+        if not store.has_running_symbol(simulation.symbol):
+            evaluator.unregister_symbol(simulation.symbol)

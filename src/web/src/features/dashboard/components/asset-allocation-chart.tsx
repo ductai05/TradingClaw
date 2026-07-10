@@ -63,8 +63,8 @@ export function AssetAllocationChart({ balances }: AssetAllocationChartProps) {
 
   // Get supported base assets dynamically
   const supportedAssets = useMemo(() => {
-    const ALLOWED_BASE_ASSETS = ["BNB", "BTC", "ETH", "LTC", "TRX", "XRP", "ADA", "USDT"]
     const assets = new Set(["USDT"])
+    const ALLOWED_BASE_ASSETS = ["BNB", "BTC", "ETH", "LTC", "TRX", "XRP", "ADA", "USDT"]
     if (assetQuery?.assets && assetQuery.assets.length > 0) {
       for (const asset of assetQuery.assets) {
         if (ALLOWED_BASE_ASSETS.includes(asset.baseAsset.toUpperCase())) {
@@ -102,19 +102,65 @@ export function AssetAllocationChart({ balances }: AssetAllocationChartProps) {
     items.sort((a, b) => b.value - a.value)
 
     const totalValue = items.reduce((sum, item) => sum + item.value, 0)
+    
+    // Calculate raw linear percentages
+    const rawItems = items.map((item) => {
+      const percentage = totalValue > 0 ? (item.value / totalValue) * 100 : 0
+      return {
+        ...item,
+        percentage,
+      }
+    })
+
+    // Enforce a minimum slice size of 4% for small values so they are hoverable,
+    // while keeping relative proportions for large assets intact.
+    const MIN_RENDER_PCT = 4
+    let allocatedRenderPct = 0
+    const belowMinItems = rawItems.filter(item => item.percentage < MIN_RENDER_PCT)
+    const aboveMinItems = rawItems.filter(item => item.percentage >= MIN_RENDER_PCT)
+
+    const renderingPercentages = new Map<string, number>()
+    const totalMinAllocation = belowMinItems.length * MIN_RENDER_PCT
+
+    if (aboveMinItems.length === 0 || totalMinAllocation >= 80) {
+      // If all are tiny or minimum allocation takes too much space, fallback to linear
+      for (const item of rawItems) {
+        renderingPercentages.set(item.asset, item.percentage)
+      }
+    } else {
+      // Assign small items to MIN_RENDER_PCT
+      for (const item of belowMinItems) {
+        renderingPercentages.set(item.asset, MIN_RENDER_PCT)
+        allocatedRenderPct += MIN_RENDER_PCT
+      }
+
+      // Proportionally scale remaining items into the remaining space
+      const remainingPct = Math.max(0, 100 - allocatedRenderPct)
+      const totalAboveMinValue = aboveMinItems.reduce((sum, item) => sum + item.value, 0)
+
+      for (const item of aboveMinItems) {
+        const renderPct = totalAboveMinValue > 0 
+          ? (item.value / totalAboveMinValue) * remainingPct 
+          : remainingPct / aboveMinItems.length
+        renderingPercentages.set(item.asset, renderPct)
+      }
+    }
 
     let currentAngle = 0
     const result = []
-    for (let i = 0; i < items.length; i++) {
-      const item = items[i]
-      const percentage = totalValue > 0 ? (item.value / totalValue) * 100 : 0
+    for (let i = 0; i < rawItems.length; i++) {
+      const item = rawItems[i]
+      const renderingPercentage = renderingPercentages.get(item.asset) ?? item.percentage
       const startAngle = currentAngle
-      const endAngle = currentAngle + percentage
+      const endAngle = currentAngle + renderingPercentage
       currentAngle = endAngle
       
       result.push({
-        ...item,
-        percentage,
+        asset: item.asset,
+        amount: item.amount,
+        value: item.value,
+        percentage: item.percentage,
+        renderingPercentage,
         startAngle,
         endAngle,
         color: ASSET_COLORS[item.asset] || FALLBACK_COLORS[i % FALLBACK_COLORS.length],
@@ -133,7 +179,7 @@ export function AssetAllocationChart({ balances }: AssetAllocationChartProps) {
     <div className="relative w-32 h-32 shrink-0">
       <svg viewBox="0 0 100 100" className="w-full h-full">
         {data.map((item) => {
-          if (item.percentage >= 99.9) {
+          if (item.renderingPercentage >= 99.9 || data.length === 1) {
             return (
               <circle
                 key={item.asset}
@@ -157,7 +203,7 @@ export function AssetAllocationChart({ balances }: AssetAllocationChartProps) {
 
           const [startX, startY] = getCoordinatesForPercent(item.startAngle, 40)
           const [endX, endY] = getCoordinatesForPercent(item.endAngle, 40)
-          const largeArcFlag = item.percentage > 50 ? 1 : 0
+          const largeArcFlag = item.renderingPercentage > 50 ? 1 : 0
 
           // Draw donut slice segment paths
           const [innerStartX, innerStartY] = getCoordinatesForPercent(item.startAngle, 26)

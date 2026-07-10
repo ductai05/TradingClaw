@@ -9,6 +9,8 @@ import {
   type IChartApi,
   type ISeriesApi,
   type Time,
+  type SeriesMarker,
+  createSeriesMarkers,
 } from 'lightweight-charts'
 import { ErrorState } from '@/components/shared/error-state'
 import { LoadingSpinner } from '@/components/shared/loading-spinner'
@@ -61,6 +63,7 @@ interface CandlestickChartProps {
   forecastConfidence?: number | null
   forecastHorizon?: number | null
   forecastPoints?: KronosForecastPoint[]
+  anomalyHistoryPoints?: any[]
   onCreateBot?: (price: number) => void
   onStreamRetry?: () => void
   symbol: string
@@ -87,6 +90,7 @@ export function CandlestickChart({
   forecastConfidence,
   forecastHorizon,
   forecastPoints,
+  anomalyHistoryPoints,
   onCreateBot,
   onStreamRetry,
   streamStatus = 'idle',
@@ -100,6 +104,7 @@ export function CandlestickChart({
   const forecastSeriesRef = useRef<ISeriesApi<'Line'> | null>(null)
   const isInitialLoadRef = useRef(true)
   const priceLineRef = useRef<PriceLineHandle | null>(null)
+  const markersApiRef = useRef<any>(null)
   const [hasHorizontalLine, setHasHorizontalLine] = useState(false)
   const [contextMenu, setContextMenu] = useState<{
     left: number
@@ -201,6 +206,7 @@ export function CandlestickChart({
       volumeSeriesRef.current = null
       forecastSeriesRef.current = null
       priceLineRef.current = null
+      markersApiRef.current = null
     }
   }, [])
 
@@ -270,6 +276,48 @@ export function CandlestickChart({
 
     forecastSeriesRef.current.setData(lineData)
   }, [forecastPoints, candles])
+
+  // Isolation Forest anomaly markers
+  useEffect(() => {
+    if (!candleSeriesRef.current || !candles) return
+
+    const markers: SeriesMarker<Time>[] = []
+    const validCandles = sanitizeCandles(candles)
+
+    if (anomalyHistoryPoints && anomalyHistoryPoints.length > 0) {
+      for (const anomaly of anomalyHistoryPoints) {
+        if (!anomaly.isAnomaly) continue
+
+        const anomalyTime = Math.floor(new Date(anomaly.generatedAt).getTime() / 1000)
+
+        // Find the closest candle timestamp (lightweight-charts time is in seconds)
+        const matchingCandle = validCandles.find((c) => {
+          const timeDiff = Math.abs(c.time - anomalyTime)
+          // Match if within 60 seconds
+          return timeDiff < 60
+        })
+
+        if (matchingCandle) {
+          markers.push({
+            time: matchingCandle.time as Time,
+            position: 'aboveBar',
+            color: anomaly.severity === 'high' ? '#ef4444' : '#f59e0b', // Red for high, Amber for medium/others
+            shape: 'circle',
+            text: 'Anomaly',
+            size: 1,
+          })
+        }
+      }
+      // Sort markers chronologically (required by lightweight-charts)
+      markers.sort((a, b) => (a.time as number) - (b.time as number));
+    }
+
+    if (!markersApiRef.current) {
+      markersApiRef.current = createSeriesMarkers(candleSeriesRef.current, markers)
+    } else {
+      markersApiRef.current.setMarkers(markers)
+    }
+  }, [anomalyHistoryPoints, candles])
 
   function handleContextMenu(event: ReactMouseEvent<HTMLDivElement>) {
     event.preventDefault()

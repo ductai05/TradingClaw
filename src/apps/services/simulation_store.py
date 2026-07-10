@@ -317,6 +317,20 @@ class SimulationStore:
             message="Simulation stopped successfully",
         )
 
+    def start(self, user_id: UUID, simulation_id: UUID) -> SimulationResponse:
+        simulation = self.get(user_id, simulation_id)
+        if simulation is None:
+            raise SimulationNotFoundError(str(simulation_id))
+        simulation.status = SimulationStatus.RUNNING
+        simulation.updated_at = datetime.now(timezone.utc)
+        return simulation
+
+    def delete(self, user_id: UUID, simulation_id: UUID) -> None:
+        simulation = self.get(user_id, simulation_id)
+        if simulation is None:
+            raise SimulationNotFoundError(str(simulation_id))
+        self._simulations.pop(simulation_id, None)
+
     def get_all_alerts(self, user_id: UUID, limit: int = 50) -> list[Alert]:
         alerts = [
             alert

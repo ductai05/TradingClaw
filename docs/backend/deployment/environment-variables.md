@@ -61,8 +61,8 @@ responses, screenshots, logs, or frontend tests.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `GEMINI_API_KEY` | empty | Server-side Gemini API key used by tutor feedback, news summarization, and optional composite signal narration. |
-| `GEMINI_API_KEYS` | empty | Optional comma-separated server-side Gemini keys. When present, it takes precedence over `GEMINI_API_KEY`. |
+| `GEMINI_API_KEY` | empty | Server-side Gemini API key (or list of keys) used by tutor feedback, news summarization, and optional composite signal narration. Co-exists and merges with `GEMINI_API_KEYS`. |
+| `GEMINI_API_KEYS` | empty | Optional comma-separated server-side Gemini keys. All unique keys configured across both variables are merged and rotated in a Round Robin fashion. |
 | `GEMINI_LLM_MODEL` | `gemini-2.5-flash` | Gemini model id for backend LLM calls. |
 | `GEMINI_LLM_TIMEOUT_SECONDS` | `12.0` | Timeout for backend-to-Gemini requests. |
 

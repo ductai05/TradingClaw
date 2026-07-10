@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import json
 
 import httpx
@@ -70,3 +71,39 @@ async def test_generate_text_returns_none_when_not_configured():
         assert await client.generate_text("hello") is None
     finally:
         await client.close()
+
+
+@pytest.mark.asyncio
+async def test_gemini_llm_client_round_robin_rotation():
+    captured_keys = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        key = url.split("key=")[-1]
+        captured_keys.append(key)
+        return httpx.Response(
+            200,
+            json=_gemini_response('{"signal":"Bullish"}'),
+        )
+
+    settings = _build_test_settings(
+        GEMINI_API_KEY="key-a, key-b",
+        GEMINI_API_KEYS="key-c, key-b",
+        GEMINI_LLM_MODEL="gemini-test-model",
+    )
+    http_client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    client = GeminiLLMClient(settings=settings, http_client=http_client)
+
+    try:
+        GeminiLLMClient._index_counter = itertools.count(0)
+        parsed_keys = client._api_keys()
+        assert parsed_keys == ["key-c", "key-b", "key-a"]
+
+        for _ in range(4):
+            await client.generate_text("test prompt")
+    finally:
+        await client.close()
+        await http_client.aclose()
+
+    assert len(captured_keys) == 4
+    assert captured_keys == ["key-c", "key-b", "key-a", "key-c"]

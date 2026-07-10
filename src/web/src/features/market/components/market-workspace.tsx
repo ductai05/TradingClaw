@@ -20,7 +20,6 @@ import {
 import { useWatchlistStore } from "../stores/watchlist-store"
 import { useMlSignal } from "../hooks/use-signal"
 import { BotCreationWizard } from "../../bots/components/bot-creation-wizard"
-import { MarketBotsPanel } from "./market-bots-panel"
 import type {
   MarketAssetSummary,
   OrderBookLevel,
@@ -568,6 +567,7 @@ export function MarketWorkspace({ symbol }: MarketWorkspaceProps) {
                 forecastConfidence={signal.forecast.data?.confidence}
                 forecastHorizon={signal.forecast.data?.horizon}
                 forecastPoints={signal.forecast.data?.uiState === 'success' ? signal.forecast.data.points : undefined}
+                anomalyHistoryPoints={signal.anomalyHistory.data?.anomalies}
                 onCreateBot={handleCreateBot}
                 onStreamRetry={selectedStream.retry}
                 streamStatus={selectedStream.status}
@@ -583,20 +583,17 @@ export function MarketWorkspace({ symbol }: MarketWorkspaceProps) {
                 error={orderBook.isError ? "Order book unavailable from backend." : null}
                 isLoading={orderBook.isLoading}
               />
-              <div className="grid gap-4">
-                <RecentTradesPanel
-                  error={recentTrades.isError ? "Recent trades unavailable from backend." : null}
-                  isLoading={recentTrades.isLoading}
-                  trades={recentTrades.data?.trades ?? []}
-                />
-                <MarketBotsPanel symbol={symbol} onCreateBot={() => handleCreateBot()} />
-              </div>
+              <RecentTradesPanel
+                error={recentTrades.isError ? "Recent trades unavailable from backend." : null}
+                isLoading={recentTrades.isLoading}
+                trades={recentTrades.data?.trades ?? []}
+              />
             </div>
           </main>
 
           <aside className="min-w-0">
             <div className="sticky top-3 grid gap-3">
-              <AiSignalPanel symbol={symbol} timeframe={timeframe} />
+              <AiSignalPanel symbol={symbol} timeframe={timeframe} onCreateBot={handleCreateBot} />
             </div>
           </aside>
         </div>

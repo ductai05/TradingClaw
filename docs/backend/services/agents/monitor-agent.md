@@ -8,7 +8,7 @@ Phase 3A monitor behavior is deterministic and simulation-focused. It exposes ru
 - current user's recent simulation alerts
 - component health for `bot_engine`, `websocket_manager`, `market_data_service`, and `backend`
 
-No news crawling, FinBERT scoring, anomaly model, Groq call, LangChain flow, LangGraph orchestration, or LLM fallback is part of Phase 3A monitor behavior.
+No news crawling, FinBERT scoring, anomaly model, Gemini call, LangChain flow, LangGraph orchestration, or LLM fallback is part of Phase 3A monitor behavior.
 
 ## Explicitly Out of Scope
 
@@ -17,7 +17,7 @@ The following monitor-agent capabilities are future-phase context only:
 - financial news aggregation
 - fact scoring or sentiment scoring
 - Isolation Forest anomaly detection
-- LLM or Groq-based summarization
+- Gemini or LLM-based summarization
 - LangGraph agent orchestration
 - persistent `news_articles`, `market_sentiment`, or `system_logs` writes
 - WebSocket-driven automatic bot evaluation

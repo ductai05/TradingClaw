@@ -25,6 +25,10 @@ The current Phase 3A implementation must not use:
 - credential decryption
 - real order execution
 
+Current post-Phase-3A LLM rule: backend AI feedback uses Gemini only through
+server-side deployment variables. The frontend does not expose AI / LLM Settings
+or collect LLM API keys from users.
+
 Detailed current contracts:
 
 - [Monitor Agent](monitor-agent.md)
@@ -44,7 +48,8 @@ Frontend request
   -> typed response
 ```
 
-There is no `AgentOrchestrator`, LangGraph state machine, LLM provider chain, or LLM metadata in Phase 3A Monitor/Tutor responses.
+There is no `AgentOrchestrator`, LangGraph state machine, provider fallback
+chain, or LLM metadata in Phase 3A Monitor/Tutor responses.
 
 ## Current API Types
 
@@ -64,16 +69,20 @@ Behavior:
 
 ### Tutor Agent API
 
-Route:
+Routes:
 
 - `POST /api/v1/tutor/explain`
+- `POST /api/v1/tutor/feedback`
 
 Behavior:
 
-- Renders deterministic text templates.
-- Supports `trailing_stop`, `oco`, `alert`, and `limitations`.
-- Uses owner-scoped alert lookup for alert explanations.
-- Returns 404/not found for another user's valid alert ID to avoid existence leaks.
+- `/tutor/explain` renders deterministic text templates for `trailing_stop`,
+  `oco`, `alert`, and `limitations`.
+- `/tutor/explain` uses owner-scoped alert lookup and returns 404/not found for
+  another user's valid alert ID to avoid existence leaks.
+- `/tutor/feedback` uses backend Gemini for `journal_feedback` and
+  `market_analysis`, then falls back deterministically if Gemini is unavailable.
+- `/tutor/feedback` never accepts or returns user LLM API keys.
 
 ## Legacy / Planned Architecture, Not Current Implementation
 
@@ -95,8 +104,8 @@ Future/planned capabilities may include:
 - News aggregation and sentiment monitoring.
 - Behavioral coaching and periodic tutor reports.
 - LangGraph state management.
-- LLM provider fallback such as Groq -> OpenRouter -> Gemini -> OpenAI -> rule-based.
-- LLM cost governance through `api_usage_logs`.
+- User-managed provider fallback chains.
+- LLM cost governance beyond sanitized `llm_token_logs`.
 - Typed persisted agent output tables.
 
 These capabilities require separate specs, tasks, tests, dependency audits, and safety review before implementation.

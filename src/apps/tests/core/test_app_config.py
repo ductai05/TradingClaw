@@ -28,6 +28,20 @@ def test_ml_gateway_config_is_server_side_and_disabled_by_default():
     assert Settings.model_fields["ML_SERVICE_TIMEOUT_SECONDS"].default == 10.0
 
 
+def test_tinyfish_news_config_is_server_side_and_disabled_by_default():
+    assert Settings.model_fields["TINYFISH_API_KEY"].default == ""
+    assert (
+        Settings.model_fields["TINYFISH_SEARCH_URL"].default
+        == "https://api.search.tinyfish.ai"
+    )
+    assert (
+        Settings.model_fields["TINYFISH_FETCH_URL"].default
+        == "https://api.fetch.tinyfish.ai"
+    )
+    assert Settings.model_fields["TINYFISH_NEWS_RESULTS_PER_ASSET"].default == 5
+    assert Settings.model_fields["TINYFISH_FETCH_TIMEOUT_MS"].default == 45000
+
+
 def test_openapi_includes_backend_rest_routes(test_app):
     paths = test_app.openapi()["paths"]
     expected = {

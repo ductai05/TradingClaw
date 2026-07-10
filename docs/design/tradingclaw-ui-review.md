@@ -42,7 +42,7 @@
 
 ## Executive Findings
 
-TradingClaw has a working frontend shell and several partial structures for the requested program: auth pages exist, reset-password route exists, bot creation wizard exists, credential add dialog exists, LLM settings exist, dashboard reads monitor endpoints, market has Signal/Order/Tutor tabs, and chart code already avoids fitting content on every candle update. The program should not restart these surfaces from scratch.
+TradingClaw has a working frontend shell and several partial structures for the requested program: auth pages exist, reset-password route exists, bot creation wizard exists, credential add dialog exists, dashboard reads monitor endpoints, market has Signal/Order/Tutor tabs, and chart code already avoids fitting content on every candle update. The program should not restart these surfaces from scratch.
 
 The main problems are contract gaps, misleading status semantics, mock data that still appears in real-data surfaces, and UI placement/interaction mismatches:
 
@@ -50,7 +50,7 @@ The main problems are contract gaps, misleading status semantics, mock data that
 - Avatar/profile display is a link with initials only and cannot reflect uploaded avatar data because the backend profile contract does not currently store `avatar_url`.
 - Dashboard is partially real but still uses mock candles and derived market movement.
 - Credential status is inferred from returned metadata. Backend credential verification currently validates namespace only, not real account connectivity.
-- Provider Configuration is marked mock-only/unsupported and cannot safely store OpenAI-compatible provider secrets without a backend contract.
+- AI / LLM Settings has been removed. Backend AI narration and tutor feedback use server-side Gemini configuration only.
 - Market workspace is promising but incomplete for Binance-like workflows: asset selector data, chart context actions, order logs, credential selection, and controlled stream status are missing.
 - Journal still stores entries in localStorage and opens inline instead of in a modal. This should be preserved until a real backend source exists.
 - ML integration docs exist, but frontend/backend integration must not expose the ML API key to the browser.
@@ -199,7 +199,7 @@ The main problems are contract gaps, misleading status semantics, mock data that
 
 - Journal notes can contain sensitive trading psychology or strategy data. A backend persistence plan must address auth, ownership, retention, and deletion before replacing local fallback.
 
-### Settings, Credentials, Provider Configuration
+### Settings, Credentials, Backend Gemini LLM
 
 **Current files**
 
@@ -208,20 +208,18 @@ The main problems are contract gaps, misleading status semantics, mock data that
 - `src/web/src/features/settings/components/add-credential-dialog.tsx`
 - `src/web/src/features/settings/credentials-api.ts`
 - `src/web/src/features/settings/use-credentials.ts`
-- `src/web/src/features/settings/components/llm-provider-config.tsx`
-- `src/web/src/features/settings/llm-api.ts`
 
 **Findings**
 
 - Credential add/rotate/delete use the shared API client and backend credential endpoint.
 - Backend `POST /credentials/{exchange_name}/verify` exists but currently validates only provider namespace, not real balances or permissions.
 - `/balances` can verify Binance Testnet credentials indirectly for `binance_testnet`, but there is no generic validation response contract for credential status.
-- LLM provider settings are intentionally unsupported and mock-only. They need a backend contract for OpenAI-compatible providers before secrets can be safely persisted.
-- Provider configuration lacks custom provider name, endpoint/base URL, API type, custom model id, and durable status.
+- Settings does not expose AI / LLM provider settings or browser-side LLM API key entry.
+- Gemini configuration is backend deployment state through `GEMINI_API_KEY` or `GEMINI_API_KEYS` plus `GEMINI_LLM_MODEL`.
 
 **Security notes**
 
-- Provider API keys must not be stored in browser storage unless explicitly designed, documented, and approved. Preferred plan is backend encrypted storage with masked metadata.
+- LLM API keys must not be stored in browser storage or browser-exposed runtime variables.
 
 ### Notifications and Toasts
 
@@ -275,7 +273,6 @@ Current mock or fallback surfaces identified:
 - `src/web/src/features/market/components/tutor-panel.tsx`, explicit mock mode tutor response
 - `src/web/src/features/reports/reports-mock-data.ts`
 - `src/web/src/features/reports/api/use-report-data.ts`, explicit `VITE_USE_MOCK_DATA`
-- `src/web/src/features/settings/llm-api.ts`, mock LLM usage summary/logs
 - `src/web/src/features/journal/journal-storage.ts`, localStorage persistence fallback
 - `src/web/src/mocks/handlers/*` and fixtures for explicit mock mode
 
@@ -294,7 +291,7 @@ The requested broad data integration changes require a formal Backend to Fronten
 - Terms/docs: docs route and policy markdown do not exist.
 - Backend status: no dedicated frontend status endpoint beyond `/health` and monitor status.
 - Credential validation: namespace verification exists; real balance/permission validation contract is incomplete.
-- Provider configuration: no OpenAI-compatible provider credential contract.
+- AI / LLM Settings: removed by current product decision; backend Gemini config is deployment-owned.
 - Journal backend: no active backend persistence contract.
 - Dashboard portfolio: no guaranteed backend portfolio contract in monitor status docs.
 - ML integration: backend server-side ML client endpoints are not part of current active FastAPI app contract.

@@ -27,7 +27,7 @@ export interface ProfileCreateInput {
 
 export const AVATAR_UPLOAD_CONTRACT = {
   description:
-    "Profile avatar upload contract is not available yet. The UI can display existing avatar URLs but must not accept raw image uploads until backend storage and moderation rules are documented.",
+    "Profile avatar upload contract is not available yet.",
   requiredBackendContract: [
     "avatar upload endpoint",
     "maximum file size and MIME allowlist",

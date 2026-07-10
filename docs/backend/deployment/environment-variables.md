@@ -53,18 +53,18 @@
 | `WS_RECONNECT_DELAY` | `5` | Time to wait before reconnecting in seconds |
 | `WS_POLLING_FALLBACK_TIMEOUT` | `30` | Timeout before falling back to HTTP polling in seconds |
 
-## 7. LLM Providers
+## 7. Gemini LLM
 
-Provider API keys are still optional. If a provider adapter is enabled, usage
-metadata must be reported to the request-scoped collector and prompts must not
-be stored.
+Gemini is the only active backend LLM provider. Keys are server-side deployment
+secrets and must not be exposed through `VITE_*` variables, browser storage,
+responses, screenshots, logs, or frontend tests.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `GROQ_API_KEY` | — | Future Groq API key; unused by Phase 3A. |
-| `OPENROUTER_API_KEY` | — | Future OpenRouter API key; unused by Phase 3A. |
-| `GEMINI_API_KEY` | — | Future Google Gemini API key; unused by Phase 3A. |
-| `OPENAI_API_KEY` | — | Future OpenAI API key; unused by Phase 3A. |
+| `GEMINI_API_KEY` | empty | Server-side Gemini API key used by tutor feedback, news summarization, and optional composite signal narration. |
+| `GEMINI_API_KEYS` | empty | Optional comma-separated server-side Gemini keys. When present, it takes precedence over `GEMINI_API_KEY`. |
+| `GEMINI_LLM_MODEL` | `gemini-2.5-flash` | Gemini model id for backend LLM calls. |
+| `GEMINI_LLM_TIMEOUT_SECONDS` | `12.0` | Timeout for backend-to-Gemini requests. |
 
 ## 8. LLM Usage Logging
 
@@ -73,9 +73,6 @@ be stored.
 | `LLM_USAGE_LOGGING_ENABLED` | `true` | Enables request-scoped token usage persistence. |
 | `LLM_DEFAULT_INPUT_COST_PER_1M` | `0` | Default input-token cost when a model has no configured rate. |
 | `LLM_DEFAULT_OUTPUT_COST_PER_1M` | `0` | Default output-token cost when a model has no configured rate. |
-| `LLM_DEFAULT_PROVIDER` | `groq` | Optional primary provider name for adapter configuration. |
-| `LLM_TOTAL_TIMEOUT_S` | `6.0` | Optional total wall-clock timeout for provider calls. |
-| `LLM_MONTHLY_BUDGET_USD` | `200` | Optional monthly LLM budget threshold. |
 
 ## 9. ML Gateway
 
@@ -88,6 +85,31 @@ logs, or frontend tests.
 | `ML_SERVICE_BASE_URL` | empty | External ML service origin used by the main-backend gateway. Empty config returns unavailable ML states. |
 | `ML_SERVICE_API_KEY` | empty | Server-side service credential for backend-to-ML requests. Never expose to frontend. |
 | `ML_SERVICE_TIMEOUT_SECONDS` | `10.0` | Timeout for backend-to-ML status, Kronos, FinBERT, and Isolation Forest calls. |
+
+## 10. News Sources
+
+News source keys are server-side only. They must not be exposed as `VITE_*`
+variables. TinyFish Search discovers recent news URLs for supported assets, and
+TinyFish Fetch extracts clean article text transiently for FinBERT/Gemini
+processing. The backend stores bounded article excerpts, summaries, source
+URLs, sentiment, and symbols rather than full fetched article bodies.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `GNEWS_API_KEY` | empty | Optional GNews API key for general financial news. |
+| `CRYPTOPANIC_API_KEY` | empty | Optional CryptoPanic API key for crypto news. |
+| `ALPHA_VANTAGE_API_KEY` | empty | Optional Alpha Vantage key for news sentiment feed data. |
+| `TINYFISH_API_KEY` | empty | Optional server-side TinyFish key for Search and Fetch news ingestion. |
+| `TINYFISH_SEARCH_URL` | `https://api.search.tinyfish.ai` | TinyFish Search endpoint. |
+| `TINYFISH_FETCH_URL` | `https://api.fetch.tinyfish.ai` | TinyFish Fetch endpoint. |
+| `TINYFISH_NEWS_LANGUAGE` | `en` | Search result language. |
+| `TINYFISH_NEWS_LOCATION` | `US` | Search result region. |
+| `TINYFISH_NEWS_RECENCY_MINUTES` | `1440` | Search freshness window; set to `0` to omit recency filtering. |
+| `TINYFISH_NEWS_RESULTS_PER_ASSET` | `5` | Maximum TinyFish Search results consumed per supported asset per polling cycle. |
+| `TINYFISH_FETCH_TTL_SECONDS` | `3600` | TinyFish Fetch cache freshness tolerance in seconds. |
+| `TINYFISH_FETCH_TIMEOUT_MS` | `45000` | TinyFish per-URL fetch timeout. |
+| `NEWS_POLLING_INTERVAL_SECONDS` | `300` | Background news ingestion interval. |
+| `NEWS_MAX_ARTICLES` | `1000` | Retention cap for persisted `news_articles` rows. |
 
 ## `.env.example` Template
 
@@ -123,22 +145,35 @@ WS_PING_INTERVAL=30
 WS_RECONNECT_DELAY=5
 WS_POLLING_FALLBACK_TIMEOUT=30
 
-# LLM Providers
-GROQ_API_KEY=<your-groq-key>
-OPENROUTER_API_KEY=<your-openrouter-key>
+# Gemini LLM (server-side only)
 GEMINI_API_KEY=<your-gemini-key>
-OPENAI_API_KEY=<your-openai-key>
+GEMINI_API_KEYS=<optional-comma-separated-gemini-keys>
+GEMINI_LLM_MODEL=gemini-2.5-flash
+GEMINI_LLM_TIMEOUT_SECONDS=12.0
 
 # LLM Usage Logging
 LLM_USAGE_LOGGING_ENABLED=true
 LLM_DEFAULT_INPUT_COST_PER_1M=0
 LLM_DEFAULT_OUTPUT_COST_PER_1M=0
-LLM_DEFAULT_PROVIDER=groq
-LLM_TOTAL_TIMEOUT_S=6.0
-LLM_MONTHLY_BUDGET_USD=200
 
 # ML Gateway (server-side only)
 ML_SERVICE_BASE_URL=<server-side-ml-service-origin>
 ML_SERVICE_API_KEY=<server-side-ml-service-key>
 ML_SERVICE_TIMEOUT_SECONDS=10.0
+
+# News Sources (server-side only)
+GNEWS_API_KEY=<your-gnews-key>
+CRYPTOPANIC_API_KEY=<your-cryptopanic-key>
+ALPHA_VANTAGE_API_KEY=<your-alpha-vantage-key>
+TINYFISH_API_KEY=<your-tinyfish-api-key>
+TINYFISH_SEARCH_URL=https://api.search.tinyfish.ai
+TINYFISH_FETCH_URL=https://api.fetch.tinyfish.ai
+TINYFISH_NEWS_LANGUAGE=en
+TINYFISH_NEWS_LOCATION=US
+TINYFISH_NEWS_RECENCY_MINUTES=1440
+TINYFISH_NEWS_RESULTS_PER_ASSET=5
+TINYFISH_FETCH_TTL_SECONDS=3600
+TINYFISH_FETCH_TIMEOUT_MS=45000
+NEWS_POLLING_INTERVAL_SECONDS=300
+NEWS_MAX_ARTICLES=1000
 ```

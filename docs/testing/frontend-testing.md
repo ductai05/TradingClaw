@@ -150,7 +150,6 @@ src/web/src/
 │   └── settings/                    # Settings and credentials
 │       ├── credential-toasts.test.ts
 │       ├── credentials-api.test.ts
-│       ├── llm-api.test.ts
 │       ├── settings-page.test.tsx
 │       ├── settings-preferences.test.ts
 │       ├── settings-toasts.test.tsx
@@ -160,11 +159,6 @@ src/web/src/
 │           ├── credential-confirm-dialog.test.tsx
 │           ├── credential-management.test.tsx
 │           ├── credentials-settings-tab.test.tsx
-│           ├── llm-provider-config.test.tsx
-│           ├── llm-settings-tab.test.tsx
-│           ├── llm-usage-dashboard.test.tsx
-│           ├── llm-usage-limits.test.tsx
-│           ├── llm-usage-log.test.tsx
 │           └── profile-settings-tab.test.tsx
 │
 ├── layouts/                         # Layout tests
@@ -236,7 +230,6 @@ Examples:
 - `features/profile/profile-api.test.ts` tests profile endpoint integration
 - `features/reports/api/reports-api.test.ts` tests Reports backend source mapping
 - `features/settings/credentials-api.test.ts` tests credential management calls
-- `features/settings/llm-api.test.ts` tests LLM settings API calls
 
 ### 3.4 Store Tests
 
@@ -381,7 +374,7 @@ No hard coverage gate is enforced in CI at this time. The TypeScript build (`tsc
 | Bots | bots-page | bot-simulations-api | bot-creation-wizard, bot-parameters-step, bot-performance-summary, bot-review-sidebar, bot-review-step, bot-strategy-step | use-bot-simulations, bot-wizard |
 | Market | N/A (workspace) | api, sandbox-api | ai-signal-panel, candlestick-chart, market-workspace, order-panel, price-ticker-bar, symbol-search, timeframe-selector, tutor-panel | watchlist-store, market-stream, use-sandbox |
 | Alerts | alerts-page | N/A | alert-toasts | N/A |
-| Settings | settings-page | credentials-api, llm-api | add-credential-dialog, connected-exchanges-status, credential-confirm-dialog, credential-management, credentials-settings-tab, llm-provider-config, llm-settings-tab, llm-usage-dashboard, llm-usage-limits, llm-usage-log | settings-preferences |
+| Settings | settings-page | credentials-api | add-credential-dialog, connected-exchanges-status, credential-confirm-dialog, credential-management, credentials-settings-tab, profile-settings-tab | settings-preferences |
 | ML Gateway | N/A | ml-api | ml-gateway-status-card | N/A |
 | Reports | reports-page | reports-api | anomaly-detection-panel, period-selector, price-forecast-chart, sentiment-timeline, signal-history-table | use-report-data |
 | Journal | journal-page | N/A | journal-entry-form | journal-storage |

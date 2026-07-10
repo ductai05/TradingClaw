@@ -14,7 +14,7 @@ TradingClaw is a research, portfolio monitoring, and trading automation workspac
 
 TradingClaw stores only the account and configuration data required for the active workflow. Browser storage is reserved for approved UI preferences and auth session persistence selected by the remember-me option.
 
-- Auth tokens, passwords, exchange secrets, provider keys, and ML service keys must not be logged, copied into screenshots, or saved as plain browser preferences.
+- Auth tokens, passwords, exchange secrets, Gemini keys, and ML service keys must not be logged, copied into screenshots, or saved as plain browser preferences.
 - Reset links should be opened only in a trusted browser session.
 - Expired or unexpected reset links should be replaced through the forgot-password flow.
 

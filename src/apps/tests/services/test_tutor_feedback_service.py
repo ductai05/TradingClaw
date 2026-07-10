@@ -14,20 +14,16 @@ from src.apps.tests.conftest import _build_test_settings
 
 def _no_llm_settings():
     return _build_test_settings(
-        COMPOSITE_LLM_API_KEY="",
-        COMPOSITE_LLM_BASE_URL="",
-        OPENROUTER_API_KEY="",
         GEMINI_API_KEY="",
+        GEMINI_API_KEYS="",
     )
 
 
 def _llm_settings():
     return _build_test_settings(
-        COMPOSITE_LLM_API_KEY="test-key",
-        COMPOSITE_LLM_BASE_URL="https://llm.test/v1",
-        COMPOSITE_LLM_MODEL="test-model",
-        OPENROUTER_API_KEY="",
-        GEMINI_API_KEY="",
+        GEMINI_API_KEY="test-key",
+        GEMINI_API_KEYS="",
+        GEMINI_LLM_MODEL="test-model",
     )
 
 
@@ -80,20 +76,25 @@ async def test_journal_uses_llm_when_configured():
         captured["url"] = str(request.url)
         captured["auth"] = request.headers.get("Authorization")
         body = json.loads(request.content.decode())
-        captured["prompt"] = body["messages"][0]["content"]
+        captured["prompt"] = body["contents"][0]["parts"][0]["text"]
         payload = {
-            "choices": [
+            "candidates": [
                 {
-                    "message": {
-                        "content": json.dumps(
+                    "content": {
+                        "parts": [
                             {
-                                "feedback": "You let greed override your exit plan.",
-                                "recommendations": ["Predefine your exit."],
+                                "text": json.dumps(
+                                    {
+                                        "feedback": "You let greed override your exit plan.",
+                                        "recommendations": ["Predefine your exit."],
+                                    }
+                                )
                             }
-                        )
+                        ]
                     }
                 }
-            ]
+            ],
+            "usageMetadata": {"promptTokenCount": 12, "candidatesTokenCount": 8},
         }
         return httpx.Response(200, json=payload)
 
@@ -115,29 +116,35 @@ async def test_journal_uses_llm_when_configured():
     assert result.feedback == "You let greed override your exit plan."
     assert result.recommendations == ["Predefine your exit."]
     assert result.model_name == "test-model"
-    # Uses the OpenAI-compatible chat completions path.
-    assert captured["url"] == "https://llm.test/v1/chat/completions"
-    assert captured["auth"] == "Bearer test-key"
+    assert captured["url"] == (
+        "https://generativelanguage.googleapis.com/v1beta/models/"
+        "test-model:generateContent?key=test-key"
+    )
+    assert captured["auth"] is None
 
 
 @pytest.mark.asyncio
 async def test_market_llm_signal_is_sanitized():
     def handler(request: httpx.Request) -> httpx.Response:
         payload = {
-            "choices": [
+            "candidates": [
                 {
-                    "message": {
-                        "content": (
-                            "```json\n"
-                            + json.dumps(
-                                {
-                                    "signal": "bullish",
-                                    "feedback": "Momentum is positive.",
-                                    "recommendations": ["Watch resistance."],
-                                }
-                            )
-                            + "\n```"
-                        )
+                    "content": {
+                        "parts": [
+                            {
+                                "text": (
+                                    "```json\n"
+                                    + json.dumps(
+                                        {
+                                            "signal": "bullish",
+                                            "feedback": "Momentum is positive.",
+                                            "recommendations": ["Watch resistance."],
+                                        }
+                                    )
+                                    + "\n```"
+                                )
+                            }
+                        ]
                     }
                 }
             ]

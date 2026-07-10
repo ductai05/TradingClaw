@@ -103,6 +103,19 @@ vi.mock("./market-bots-panel", () => ({
   MarketBotsPanel: () => <div>Market Bots Panel</div>,
 }))
 
+vi.mock("../hooks/use-signal", () => ({
+  useMlSignal: () => ({
+    anomaly: { data: null, isError: false, isLoading: false, refetch: vi.fn() },
+    anomalyHistory: { data: null, isError: false, isLoading: false, refetch: vi.fn() },
+    candles: { data: [], isError: false, isLoading: false, isSuccess: true, refetch: vi.fn() },
+    forecast: { data: null, isError: false, isLoading: false, refetch: vi.fn() },
+    forecastHistory: { data: null, isError: false, isLoading: false, refetch: vi.fn() },
+    hasSafeMarketWindow: false,
+    symbol: "BTCUSDT",
+    timeframe: "1h",
+  }),
+}))
+
 describe("MarketWorkspace", () => {
   beforeEach(() => {
     resetWatchlistStore(["BTCUSDT", "ETHUSDT"])

@@ -30,9 +30,9 @@ TradingClaw signals, bots, journal notes, and reports are decision-support tools
 
 ## AI And ML Usage Notes
 
-Kronos, FinBERT, Isolation Forest, and OpenAI-compatible providers can support analysis when connected through approved backend contracts. Their outputs are predictions, sentiment, anomalies, or summaries, not instructions to trade.
+Kronos, FinBERT, Isolation Forest, and backend-managed Gemini can support analysis when connected through approved backend contracts. Their outputs are predictions, sentiment, anomalies, or summaries, not instructions to trade.
 
-- ML and provider keys must stay server-side unless an explicit browser-storage design is approved.
+- ML and Gemini keys must stay server-side.
 - Model output can be stale, wrong, incomplete, or unavailable.
 - Use AI output alongside market data, risk controls, and human review.
-- Do not paste secrets, credentials, private account data, or raw auth payloads into provider prompts.
+- Do not paste secrets, credentials, private account data, or raw auth payloads into AI prompts.

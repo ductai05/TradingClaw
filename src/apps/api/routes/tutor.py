@@ -1,4 +1,4 @@
-"""Tutor endpoints: rule-based explanations + LLM-backed feedback."""
+"""Tutor endpoints: rule-based explanations and Gemini-backed feedback."""
 
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ async def explain(
 @router.post(
     "/feedback",
     response_model=TutorFeedbackResponse,
-    summary="LLM-backed tutor feedback for journal entries and market analysis",
+    summary="Gemini-backed tutor feedback for journal entries and market analysis",
 )
 async def feedback(
     body: TutorFeedbackRequest,
@@ -61,7 +61,7 @@ async def feedback(
 ) -> TutorFeedbackResponse:
     """Return AI coaching (journal) or market analysis for the current user.
 
-    Falls back to deterministic guidance when the LLM is unconfigured or fails.
+    Falls back to deterministic guidance when Gemini is unconfigured or fails.
     Raw journal notes are never echoed back or logged.
     """
     current_price: float | None = None

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { Activity, AlertTriangle, ChevronDown, Circle, Search, Star } from "lucide-react"
+import { AlertTriangle, ChevronDown, Circle, Search, Star } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -18,6 +18,7 @@ import {
   useSelectedAssetSummary,
 } from "../hooks/use-market-data"
 import { useWatchlistStore } from "../stores/watchlist-store"
+import { useMlSignal } from "../hooks/use-signal"
 import { BotCreationWizard } from "../../bots/components/bot-creation-wizard"
 import { MarketBotsPanel } from "./market-bots-panel"
 import type {
@@ -70,20 +71,23 @@ function statusClass(status: string) {
 
 
 function toSelectorItems(assets: MarketAssetSummary[] | undefined): SymbolSearchItem[] {
+  const ALLOWED_SYSTEM_SYMBOLS = ["BNBUSDT", "BTCUSDT", "ETHUSDT", "LTCUSDT", "TRXUSDT", "XRPUSDT", "ADAUSDT"]
   if (!assets?.length) return defaultSymbols
-  return assets.map((asset) => ({
-    symbol: asset.symbol,
-    baseAsset: asset.baseAsset,
-    quoteAsset: asset.quoteAsset,
-    name: asset.displayName,
-    market: asset.provider,
-    iconKey: asset.iconKey,
-    lastPrice: asset.lastPrice,
-    changePct: asset.changePct,
-    volume24h: asset.volume24h,
-    status: asset.status,
-    fundingState: asset.funding.state,
-  }))
+  return assets
+    .filter((asset) => ALLOWED_SYSTEM_SYMBOLS.includes(asset.symbol.toUpperCase()))
+    .map((asset) => ({
+      symbol: asset.symbol,
+      baseAsset: asset.baseAsset,
+      quoteAsset: asset.quoteAsset,
+      name: asset.displayName,
+      market: asset.provider,
+      iconKey: asset.iconKey,
+      lastPrice: asset.lastPrice,
+      changePct: asset.changePct,
+      volume24h: asset.volume24h,
+      status: asset.status,
+      fundingState: asset.funding.state,
+    }))
 }
 
 function SelectedAssetHeader({
@@ -95,8 +99,6 @@ function SelectedAssetHeader({
   selectorItems,
   stream,
   symbol,
-  timeframe,
-  onTimeframeChange,
 }: {
   asset: MarketAssetSummary | null
   assetError?: string | null
@@ -106,8 +108,6 @@ function SelectedAssetHeader({
   selectorItems: SymbolSearchItem[]
   stream: ReturnType<typeof useMarketStream>
   symbol: string
-  timeframe: Timeframe
-  onTimeframeChange: (value: Timeframe) => void
 }) {
   const latestPrice = stream.ticker?.price ?? asset?.lastPrice ?? null
   const changePct = stream.ticker?.changePct ?? asset?.changePct ?? null
@@ -356,9 +356,6 @@ function SelectedAssetHeader({
         </div>
       </div>
 
-      <div className="flex justify-end xl:min-w-[120px]">
-        <TimeframeSelector value={timeframe} onChange={onTimeframeChange} />
-      </div>
     </section>
   )
 }
@@ -514,6 +511,7 @@ export function MarketWorkspace({ symbol }: MarketWorkspaceProps) {
   const assetQuery = useSelectedAssetSummary(symbol)
   const orderBook = useOrderBook(symbol, "binance", 20)
   const recentTrades = useRecentTrades(symbol, "binance", 30)
+  const signal = useMlSignal(symbol, timeframe)
 
   const isFavorite = symbols.includes(symbol)
   const selectorItems = useMemo(
@@ -555,23 +553,21 @@ export function MarketWorkspace({ symbol }: MarketWorkspaceProps) {
           selectorItems={selectorItems}
           stream={selectedStream}
           symbol={symbol}
-          timeframe={timeframe}
-          onTimeframeChange={setTimeframe}
         />
 
         <div className="grid min-w-0 gap-4 p-3 lg:p-4 xl:grid-cols-[minmax(0,1fr)_380px]">
           <main className="grid min-w-0 gap-4">
             <div className="rounded-lg border border-border/70 bg-card/50 p-2">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-2 pt-1">
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <Activity className="h-4 w-4 text-primary" aria-hidden="true" />
-                  <span>Latest candles focused on {timeframe}</span>
-                </div>
+                <TimeframeSelector value={timeframe} onChange={setTimeframe} />
                 <Badge variant="outline" className={cn("capitalize", statusClass(selectedStream.status))}>
                   {marketDataStatus}
                 </Badge>
               </div>
               <CandlestickChart
+                forecastConfidence={signal.forecast.data?.confidence}
+                forecastHorizon={signal.forecast.data?.horizon}
+                forecastPoints={signal.forecast.data?.uiState === 'success' ? signal.forecast.data.points : undefined}
                 onCreateBot={handleCreateBot}
                 onStreamRetry={selectedStream.retry}
                 streamStatus={selectedStream.status}

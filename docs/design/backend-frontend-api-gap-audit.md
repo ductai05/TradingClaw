@@ -33,21 +33,30 @@ Required backend contract before enabling:
 - A service on the backend to query current exchange holdings, calculate overall portfolio value in base currency (e.g. USDT), and determine percent changes.
 - Updates to the Pydantic `MonitorStatusResponse` model to include a `portfolio` field matching the frontend `PortfolioValueSummary` expectation (including value, change percentage, and trend line data points).
 
-## Phase B2 OpenAI-Compatible Provider Configuration Contract
+## Phase B2 LLM Provider Configuration Decision
 
-Status: gap confirmed.
+Status: superseded by backend-only Gemini configuration.
 
-The active backend documentation for LLM providers covers sanitized usage logging through `llm_token_logs` and `record_llm_usage(...)`. It does not document an authenticated provider-configuration endpoint, encrypted provider secret persistence, provider metadata listing, or a server-side test-connection endpoint. Phase B2 therefore keeps provider connection testing disabled and does not persist raw provider API keys in browser storage.
+The product no longer exposes a user-facing LLM provider configuration surface.
+Settings does not include an AI / LLM tab, and users do not enter LLM API keys in
+the browser. Active backend LLM calls use server-side Gemini configuration only:
+`GEMINI_API_KEY` or `GEMINI_API_KEYS`, `GEMINI_LLM_MODEL`, and
+`GEMINI_LLM_TIMEOUT_SECONDS`.
 
-Required backend contract before enabling provider persistence or connection testing:
+Current implementation constraints:
 
-- Authenticated `GET /api/v1/llm/providers` endpoint returning provider metadata only, with masked key state and no raw API keys.
-- Authenticated `POST /api/v1/llm/providers` or `PATCH /api/v1/llm/providers/{id}` endpoint that accepts OpenAI-compatible provider name, base URL, model id, max tokens, optional temperature, and raw API key over HTTPS, then stores the key encrypted server-side.
-- Authenticated `POST /api/v1/llm/providers/test` endpoint that performs the OpenAI-compatible connectivity check server-side and returns connected, invalid, timeout, or backend error states without exposing provider request payloads or secrets.
-- Explicit error model for invalid URL, invalid key, unsupported API type, model unavailable, timeout, unauthorized, and rate-limited provider responses.
-- Audit logging that records sanitized provider state changes without prompt text, completion text, raw API keys, auth tokens, reset links, or provider response bodies.
+- Do not add `/api/v1/llm/providers` or browser-side provider persistence.
+- Do not store LLM API keys in `localStorage`, `sessionStorage`, source code,
+  docs, screenshots, or test fixtures.
+- Do not add `VITE_GEMINI_*`, `VITE_OPENAI_*`, `VITE_OPENROUTER_*`,
+  `VITE_GROQ_*`, or browser-exposed LLM config variables.
+- LLM usage logging stores token metadata and cost only, never prompts,
+  completions, raw API keys, auth tokens, reset links, or upstream response
+  bodies.
 
-Security note: Phase B2 does not call third-party provider endpoints from the browser and does not store provider API keys in `localStorage`, `sessionStorage`, source code, docs, screenshots, or test fixtures.
+Any future multi-provider or user-managed provider feature requires a new
+approved spec, encrypted server-side storage, explicit privacy review, and
+separate frontend/backend contracts.
 
 ## Phase C Journal Creation Contract
 

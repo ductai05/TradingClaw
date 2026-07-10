@@ -27,19 +27,19 @@ const groups: Array<{
   keys: Array<keyof NotificationPreferencesValue>
   title: string
 }> = [
-  {
-    description: "Choose where time-sensitive alerts should appear.",
-    icon: BellRing,
-    keys: ["emailAlerts", "pushAlerts"],
-    title: "Delivery channels",
-  },
-  {
-    description: "Keep trade action feedback visible before and after execution steps.",
-    icon: CheckCircle2,
-    keys: ["tradeConfirmations"],
-    title: "Trade workflow",
-  },
-]
+    {
+      description: "Choose where time-sensitive alerts should appear.",
+      icon: BellRing,
+      keys: ["emailAlerts", "pushAlerts"],
+      title: "Delivery channels",
+    },
+    {
+      description: "Keep action feedback visible before/after execution steps.",
+      icon: CheckCircle2,
+      keys: ["tradeConfirmations"],
+      title: "Trade workflow",
+    },
+  ]
 
 export function NotificationPreferences({
   onChange,

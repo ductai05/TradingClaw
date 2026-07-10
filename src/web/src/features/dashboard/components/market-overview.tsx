@@ -1,7 +1,7 @@
 import { Newspaper, ExternalLink } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { useNewsFeed } from "../hooks/use-news-feed"
+import { useNewsFeed, useNewsFeedStatus } from "../hooks/use-news-feed"
 import { cn } from "@/lib/utils"
 
 interface MarketOverviewProps {
@@ -33,6 +33,7 @@ function formatNewsDate(dateStr: string | null | undefined): string {
 
 export function MarketOverview({ className }: MarketOverviewProps) {
   const articles = useNewsFeed()
+  const { isLoading: newsLoading } = useNewsFeedStatus()
 
   return (
     <Card className={cn("h-full flex flex-col shadow-sm border-glass-border overflow-hidden bg-card/65 backdrop-blur-md", className)}>
@@ -45,7 +46,7 @@ export function MarketOverview({ className }: MarketOverviewProps) {
       <CardContent className="flex-1 p-0 overflow-auto max-h-[300px] custom-scrollbar-fixed">
         {articles.length === 0 ? (
           <div className="p-8 text-center text-xs text-muted-foreground">
-            Loading news articles...
+            {newsLoading ? "Loading news articles..." : "Financial news is unavailable."}
           </div>
         ) : (
           <div className="divide-y divide-glass-border/30">

@@ -263,17 +263,17 @@ Below are **10 scenarios**. Each scenario follows a standard structure so it can
 
 **Purpose:** Ensure the system can run continuously.
 
-**Operational flow:** If the primary AI service (Groq) fails, the system immediately switches to backup providers in order. Users still receive information without interruption.
+**Operational flow:** If Gemini is unavailable, the backend falls back to deterministic rule-based responses. Users still receive information without interruption.
 
-**Actors:** Agent Orchestrator (LangGraph), Admin
+**Actors:** Backend Gemini client, Admin
 **Trigger:** Any external API call fails because of timeout, 5xx, or quota exceeded
 
 **Main Flow - LLM Failure:**
 
-1. `AgentOrchestrator` detects a Groq timeout (> 3s) or 429/500 response.
-2. Try fallback providers in priority order: `Groq -> OpenRouter -> Gemini -> OpenAI`, then finally `RuleBased` (deterministic templates with no external call).
-3. Each fallback writes to `SystemLog`: `provider_attempted`, `error_code`, `fallback_to`, `timestamp`.
-4. If all LLM providers fail -> LLM-dependent features are disabled, the UI shows "AI maintenance in progress", technical non-LLM features keep working, and the response includes header `X-TradingClaw-LLM-Degraded: true`.
+1. `GeminiLLMClient` detects a timeout (> configured timeout), 429, or 5xx response.
+2. The backend returns a deterministic `fallback` response for the affected feature.
+3. Usage logging writes only sanitized token metadata when Gemini returns usage metadata.
+4. Technical non-LLM features keep working; no browser-side provider switch or user-entered API key is involved.
 
 **Main Flow - LSTM Model Failure:**
 
@@ -287,15 +287,15 @@ Below are **10 scenarios**. Each scenario follows a standard structure so it can
 
 **Edge Cases:**
 
-- Entire LLM chain fails while `SmartOrderEngine` is tracking an order -> Smart Order engine continues operating independently because it does not depend on LLM.
-- Chain wall-clock cap is 6s. If the remaining budget is too small to call the next provider, jump directly to `RuleBasedProvider`.
+- Gemini is unavailable while `SmartOrderEngine` is tracking an order -> Smart Order engine continues operating independently because it does not depend on LLM.
+- Gemini call exceeds `GEMINI_LLM_TIMEOUT_SECONDS` -> return deterministic fallback directly.
 
 **Design Checklist:**
 
 - `ProviderManager` class with `Strategy Pattern`: `interface IPredictor { predict(): Signal }` -> `LSTMPredictor`, `SMAPredictor` both implement it.
-- `interface ILLMProvider { complete(): string }` -> `GroqProvider`, `OpenRouterProvider`, `GeminiProvider`, `OpenAIProvider`, `RuleBasedProvider`.
+- Gemini calls are centralized in `GeminiLLMClient`; rule-based fallback remains local to each service.
 - `SystemLog` table: `service`, `error_type`, `fallback_chain (array)`, `resolved_by`, `timestamp`.
-- Admin Dashboard displays `uptime %` and `fallback_rate %` for each provider.
+- Admin Dashboard displays Gemini uptime and fallback rate.
 
 ---
 

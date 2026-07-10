@@ -9,8 +9,8 @@ Phase 3A does not implement:
 - Insight Agent endpoints
 - Kronos forecasting
 - SHAP/LIME feature analysis
-- LLM synthesis
-- Groq or other LLM provider calls
+- Gemini synthesis
+- non-Gemini provider calls
 - `signals` or `signal_explanations` writes
 - prompt routing
 - LLM degradation behavior
@@ -35,11 +35,11 @@ Market OHLCV data
 
 Future signal generation requires a separate spec, dependency audit, tests, persistence design, and demo before implementation.
 
-## Future LLM Prompt Routing
+## Future Gemini Prompt Routing
 
 Future Insight work may use:
 
-- Groq or another configured provider
+- backend-managed Gemini
 - structured JSON output
 - degradation to SHAP-only or rule-based output if providers fail
 

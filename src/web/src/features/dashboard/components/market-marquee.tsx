@@ -3,10 +3,10 @@ import { TrendingDown, TrendingUp } from "lucide-react"
 import { useAssetSummaries } from "../../market/hooks/use-market-data"
 import { useMemo } from "react"
 
-const SUPPORTED_ASSETS = ["BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT", "ADAUSDT"]
+const SUPPORTED_ASSETS = ["BNBUSDT", "BTCUSDT", "ETHUSDT", "LTCUSDT", "TRXUSDT", "XRPUSDT", "ADAUSDT"]
 
 export function MarketMarquee() {
-  const { data, isLoading } = useAssetSummaries()
+  const { data, isLoading, isError } = useAssetSummaries()
 
   const assets = useMemo(() => {
     if (!data?.assets) return []
@@ -15,10 +15,12 @@ export function MarketMarquee() {
       .sort((a, b) => SUPPORTED_ASSETS.indexOf(a.symbol) - SUPPORTED_ASSETS.indexOf(b.symbol))
   }, [data])
 
-  if (isLoading || assets.length === 0) {
+  if (isLoading || isError || assets.length === 0) {
+    // Distinguish genuine loading from an unreachable/empty backend so it doesn't spin forever.
+    const message = isLoading ? "Loading market ticker..." : "Market ticker unavailable"
     return (
       <div className="flex h-10 w-full items-center overflow-hidden border-y border-glass-border/40 bg-card/40 backdrop-blur-md px-4">
-        <div className="text-xs text-muted-foreground">Loading market ticker...</div>
+        <div className="text-xs text-muted-foreground">{message}</div>
       </div>
     )
   }

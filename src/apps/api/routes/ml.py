@@ -40,6 +40,7 @@ from src.apps.repositories.ml_result_writer_repository import (
     MLResultWriterRepository,
 )
 from src.apps.services.ml_client import MLClient
+from src.apps.services.gemini_llm_client import GeminiLLMClient
 from src.apps.services.ml_history_service import MLHistoryService
 from src.apps.services.ml_persistence_service import MLResultPersistenceService
 from src.apps.services.market_data_service import MarketDataService
@@ -323,6 +324,18 @@ def _get_market_data_service(request: Request) -> MarketDataService:
     return request.app.state.market_data_service
 
 
+def _get_gemini_llm_client(
+    request: Request,
+    settings: Settings = Depends(get_settings),
+) -> GeminiLLMClient:
+    client = getattr(request.app.state, "gemini_llm_client", None)
+    if client is not None:
+        return client
+    client = GeminiLLMClient(settings=settings)
+    request.app.state.gemini_llm_client = client
+    return client
+
+
 @router.post(
     "/composite/signal",
     response_model=MLCompositeSignalResponse,
@@ -333,7 +346,7 @@ async def calculate_composite_signal(
     user_id: UUID = Depends(get_current_user),
     ml_history_service: MLHistoryService = Depends(_get_history_service),
     market_data_service: MarketDataService = Depends(_get_market_data_service),
-    settings: Settings = Depends(get_settings),
+    gemini_client: GeminiLLMClient = Depends(_get_gemini_llm_client),
 ) -> MLCompositeSignalResponse:
     """Calculate composite trend signal from Kronos, Isolation Forest and FinBERT."""
     # 1. Fetch current price
@@ -429,7 +442,11 @@ async def calculate_composite_signal(
         signal = "Bullish"
 
     sum_of_weights = effective_kronos + effective_isolation + effective_finbert
-    confidence = int(abs(composite_score) / sum_of_weights * 100) if sum_of_weights > 0 else 0
+    confidence = (
+        int(abs(composite_score) / sum_of_weights * 100)
+        if sum_of_weights > 0
+        else 0
+    )
     confidence = min(100, max(0, confidence))
 
     finbert_note = ""
@@ -445,97 +462,45 @@ async def calculate_composite_signal(
     )
 
     if payload.use_llm:
-        # Construct prompt for LLM
         prompt = (
-            f"You are TradingClaw AI Analyst. Evaluate the market trend for {payload.symbol} based on 3 models:\n"
+            "You are TradingClaw AI Analyst. Evaluate the market trend for "
+            f"{payload.symbol} based on 3 models:\n"
             f"- Current price: {current_price or 'Unknown'}\n"
-            f"- Kronos Forecast: {kronos_output or 'Unavailable'} (weight: {payload.weight_kronos})\n"
-            f"- Isolation Forest: {anomaly_output or 'Unavailable'} (weight: {payload.weight_isolation})\n"
-            f"- FinBERT Sentiment: {sentiment_output or 'Unavailable'} (weight: {payload.weight_finbert})\n\n"
-            f"Instruction:\n"
-            f"1. Choose either 'Bullish' or 'Bearish' as the trend signal.\n"
-            f"2. Provide a confidence percentage between 0 and 100.\n"
-            f"3. Write a concise 1-2 sentence summary including analysis, prediction, and advice.\n\n"
-            f"Return ONLY valid JSON matching this format:\n"
-            f"{{\n"
-            f'  "signal": "Bullish" | "Bearish",\n'
-            f'  "confidence": <integer>,\n'
-            f'  "summary": "<text>"\n'
-            f"}}\n"
+            f"- Kronos Forecast: {kronos_output or 'Unavailable'} "
+            f"(weight: {payload.weight_kronos})\n"
+            f"- Isolation Forest: {anomaly_output or 'Unavailable'} "
+            f"(weight: {payload.weight_isolation})\n"
+            f"- FinBERT Sentiment: {sentiment_output or 'Unavailable'} "
+            f"(weight: {payload.weight_finbert})\n\n"
+            "Instruction:\n"
+            "1. Choose either 'Bullish' or 'Bearish' as the trend signal.\n"
+            "2. Provide a confidence percentage between 0 and 100.\n"
+            "3. Write a concise 1-2 sentence summary including analysis, "
+            "prediction, and advice.\n\n"
+            "Return ONLY valid JSON matching this format:\n"
+            "{\n"
+            '  "signal": "Bullish" | "Bearish",\n'
+            '  "confidence": <integer>,\n'
+            '  "summary": "<text>"\n'
+            "}\n"
         )
-        
-        # Determine LLM config
-        api_key = settings.COMPOSITE_LLM_API_KEY or settings.OPENROUTER_API_KEY or settings.GEMINI_API_KEY
-        base_url = settings.COMPOSITE_LLM_BASE_URL
-        model = settings.COMPOSITE_LLM_MODEL or "google/gemini-2.5-flash"
 
-        if api_key and not api_key.startswith("<your-"):
+        result = await gemini_client.generate_json(prompt)
+        if result is None:
+            summary_text = f"[LLM Fallback] {summary_text}"
+        else:
+            llm_data, _model = result
+            llm_signal = llm_data.get("signal")
+            if llm_signal in {"Bullish", "Bearish", "Neutral"}:
+                signal = llm_signal
             try:
-                import json
-                import httpx
-                
-                # Determine URL and payload structure
-                if base_url:
-                    url = base_url.rstrip("/")
-                    if not (url.endswith("/chat/completions") or url.endswith("/completions")):
-                        url = f"{url}/chat/completions"
-                    headers = {
-                        "Authorization": f"Bearer {api_key}",
-                        "Content-Type": "application/json",
-                    }
-                    data = {
-                        "model": model,
-                        "messages": [{"role": "user", "content": prompt}],
-                    }
-                    is_openai_format = True
-                elif settings.OPENROUTER_API_KEY:
-                    url = "https://openrouter.ai/api/v1/chat/completions"
-                    headers = {
-                        "Authorization": f"Bearer {api_key}",
-                        "Content-Type": "application/json",
-                    }
-                    data = {
-                        "model": model,
-                        "messages": [
-                            {"role": "user", "content": prompt}
-                        ],
-                    }
-                    is_openai_format = True
-                else:
-                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
-                    headers = {"Content-Type": "application/json"}
-                    data = {
-                        "contents": [{
-                            "parts": [{"text": prompt}]
-                        }]
-                    }
-                    is_openai_format = False
-                
-                async with httpx.AsyncClient() as client:
-                    resp = await client.post(url, json=data, headers=headers, timeout=8.0)
-                    if resp.status_code == 200:
-                        res_json = resp.json()
-                        text_content = ""
-                        if is_openai_format:
-                            text_content = res_json["choices"][0]["message"]["content"]
-                        else:
-                            text_content = res_json["candidates"][0]["content"]["parts"][0]["text"]
-                        
-                        # Parse JSON from LLM text output
-                        # Extract JSON block if surrounded by ```json
-                        if "```json" in text_content:
-                            text_content = text_content.split("```json")[1].split("```")[0].strip()
-                        elif "```" in text_content:
-                            text_content = text_content.split("```")[1].split("```")[0].strip()
-                        
-                        llm_data = json.loads(text_content.strip())
-                        signal = llm_data.get("signal", signal)
-                        confidence = int(llm_data.get("confidence", confidence))
-                        summary_text = llm_data.get("summary", summary_text)
-            except Exception as e:
-                import logging
-                logging.getLogger(__name__).warning("LLM integration failed, falling back to deterministic: %s", e)
-                summary_text = f"[LLM Fallback] {summary_text}"
+                confidence = int(llm_data.get("confidence", confidence))
+            except (TypeError, ValueError):
+                pass
+            confidence = min(100, max(0, confidence))
+            llm_summary = llm_data.get("summary")
+            if isinstance(llm_summary, str) and llm_summary.strip():
+                summary_text = llm_summary.strip()[:1000]
 
     return MLCompositeSignalResponse(
         symbol=payload.symbol,

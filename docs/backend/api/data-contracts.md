@@ -90,6 +90,20 @@ class TutorExplanation(BaseModel):
 
 Supported topics are `trailing_stop`, `oco`, `alert`, and `limitations`. Alert explanations must use owner-scoped alert lookup and must return 404/not found for another user's alert ID.
 
+### Gemini Tutor Feedback
+
+```python
+class TutorFeedbackRequest(BaseModel): ...
+class TutorFeedbackResponse(BaseModel): ...
+```
+
+`POST /api/v1/tutor/feedback` supports `journal_feedback` and
+`market_analysis`. Responses include sanitized feedback, recommendations,
+optional `signal`, `generated_via`, optional `model_name`, and
+`advisory="not_trading_advice"`. Requests never include LLM API keys, and
+responses never expose Gemini keys, raw prompts, completions, or upstream
+payloads.
+
 ## Existing Phase 1-2 DTO Families
 
 These contracts belong to the existing backend foundation and are not expanded by Phase 3A:
@@ -148,15 +162,19 @@ class TradeRecord(BaseModel): ...
 
 These DTOs are planned for later RiskGuard, behavioral tutor, reporting, and backtest phases. Phase 3A Tutor is rule-based and does not produce tutor reports or psychology logs.
 
-### Future LLM and Cost Governance
+### Gemini LLM Usage and Cost Metadata
 
 ```python
-class LLMResult(BaseModel): ...
 class UsageReport(BaseModel): ...
-class ProviderHealth(BaseModel): ...
 ```
 
-These DTOs are Future / Out of Scope for Phase 3A. Phase 3A does not call Groq, OpenRouter, Gemini, OpenAI, LangChain, LangGraph, or any LLM provider. It does not expose `LLMResult`, provider-cost, LLM usage, semantic-cache, or cost-governance DTOs as active Phase 3A API contracts.
+LLM usage metadata is recorded through `llm_token_logs` for backend Gemini
+calls. It stores model name, token counts, calculated cost, timestamp, and
+optional authenticated user id. It does not store prompt text, completion text,
+Gemini API keys, provider payloads, auth tokens, or exchange credentials.
+
+OpenAI, OpenRouter, Groq, LangChain, LangGraph, semantic-cache, and
+user-managed provider DTOs are not active contracts.
 
 ## Validation Notes
 
@@ -164,7 +182,7 @@ Phase 3A validation must include:
 
 - OpenAPI coverage for the 7 new Phase 3A endpoints.
 - No raw API secrets in response DTOs.
-- No LLM provider DTOs in Phase 3A endpoint responses.
+- No user-managed LLM provider DTOs in endpoint responses.
 - No order execution DTOs in Phase 3A endpoint responses.
 - No database migration or semantic-cache DTO dependency for Phase 3A.
 

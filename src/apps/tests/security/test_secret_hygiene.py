@@ -27,6 +27,9 @@ ML_SERVICE_SECRET_ASSIGNMENT_PATTERN = re.compile(
 FRONTEND_ML_SECRET_PATTERN = re.compile(
     r"(?i)VITE_.*ML.*(API[_-]?KEY|SECRET|TOKEN|BASE[_-]?URL|SERVICE[_-]?URL)"
 )
+FRONTEND_LLM_DIRECT_CONFIG_PATTERN = re.compile(
+    r"(?i)VITE_.*(GEMINI|LLM|OPENAI|OPENROUTER|GROQ).*(API[_-]?KEY|SECRET|TOKEN|MODEL|BASE[_-]?URL)"
+)
 
 NEGATIVE_TEST_ALLOWLIST = {
     Path("src/apps/tests/api/test_market_data_routes.py"),
@@ -78,6 +81,17 @@ def test_no_frontend_ml_service_secret_or_direct_service_config():
             continue
         text = path.read_text(encoding="utf-8", errors="ignore")
         if FRONTEND_ML_SECRET_PATTERN.search(text):
+            offenders.append(path.as_posix())
+    assert offenders == []
+
+
+def test_no_frontend_llm_secret_or_direct_gemini_config():
+    offenders: list[str] = []
+    for path in _files("src/web/src", "src/web/.env.example", ".env.example"):
+        if path.suffix.lower() not in {".ts", ".tsx", ".js", ".jsx", ".md", ".example"}:
+            continue
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        if FRONTEND_LLM_DIRECT_CONFIG_PATTERN.search(text):
             offenders.append(path.as_posix())
     assert offenders == []
 

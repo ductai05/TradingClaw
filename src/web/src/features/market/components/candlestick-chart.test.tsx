@@ -7,6 +7,7 @@ import { CandlestickChart } from "./candlestick-chart"
 const fitContentMock = vi.hoisted(() => vi.fn())
 const setVisibleLogicalRangeMock = vi.hoisted(() => vi.fn())
 const setDataMock = vi.hoisted(() => vi.fn())
+const lineSetDataMock = vi.hoisted(() => vi.fn())
 const createPriceLineMock = vi.hoisted(() => vi.fn(() => ({ id: "line-1" })))
 const removePriceLineMock = vi.hoisted(() => vi.fn())
 const coordinateToPriceMock = vi.hoisted(() => vi.fn(() => 68420.5))
@@ -16,17 +17,23 @@ vi.mock("lightweight-charts", () => ({
   CandlestickSeries: "CandlestickSeries",
   ColorType: { Solid: "solid" },
   HistogramSeries: "HistogramSeries",
+  LineSeries: "LineSeries",
+  LineStyle: { Dashed: 2 },
   createChart: vi.fn(() => ({
-    addSeries: vi.fn((seriesType: string) =>
-      seriesType === "CandlestickSeries"
-        ? {
-            coordinateToPrice: coordinateToPriceMock,
-            createPriceLine: createPriceLineMock,
-            removePriceLine: removePriceLineMock,
-            setData: setDataMock,
-          }
-        : { setData: setDataMock },
-    ),
+    addSeries: vi.fn((seriesType: string) => {
+      if (seriesType === "CandlestickSeries") {
+        return {
+          coordinateToPrice: coordinateToPriceMock,
+          createPriceLine: createPriceLineMock,
+          removePriceLine: removePriceLineMock,
+          setData: setDataMock,
+        }
+      }
+      if (seriesType === "LineSeries") {
+        return { setData: lineSetDataMock }
+      }
+      return { setData: setDataMock }
+    }),
     applyOptions: vi.fn(),
     priceScale: vi.fn(() => ({ applyOptions: vi.fn() })),
     remove: vi.fn(),
@@ -58,6 +65,7 @@ describe("CandlestickChart", () => {
       error: null,
       isError: false,
       isLoading: false,
+      isSuccess: true,
       refetch: vi.fn(),
     })
   })
@@ -77,6 +85,7 @@ describe("CandlestickChart", () => {
       error: null,
       isError: false,
       isLoading: false,
+      isSuccess: true,
       refetch: vi.fn(),
     })
     rerender(<CandlestickChart symbol="BTCUSDT" timeframe="1h" />)
@@ -105,5 +114,48 @@ describe("CandlestickChart", () => {
     expect(createPriceLineMock).toHaveBeenCalledWith(
       expect.objectContaining({ price: 68420.5 }),
     )
+  })
+
+  it("renders forecast badge when forecast points are provided", () => {
+    const forecastPoints = [
+      { timestamp: "2026-07-10T01:00:00Z", open: null, high: null, low: null, close: 70000, volume: null },
+      { timestamp: "2026-07-10T02:00:00Z", open: null, high: null, low: null, close: 71000, volume: null },
+    ]
+
+    render(
+      <CandlestickChart
+        symbol="BTCUSDT"
+        timeframe="1h"
+        forecastPoints={forecastPoints}
+        forecastHorizon={12}
+        forecastConfidence={0.85}
+      />,
+    )
+
+    expect(screen.getByText(/Horizon.*12 candles.*85%/)).toBeDefined()
+  })
+
+  it("clears forecast line data when forecastPoints is empty", () => {
+    const { rerender } = render(
+      <CandlestickChart
+        symbol="BTCUSDT"
+        timeframe="1h"
+        forecastPoints={[
+          { timestamp: "2026-07-10T01:00:00Z", open: null, high: null, low: null, close: 70000, volume: null },
+        ]}
+      />,
+    )
+
+    rerender(
+      <CandlestickChart
+        symbol="BTCUSDT"
+        timeframe="1h"
+        forecastPoints={[]}
+      />,
+    )
+
+    // lineSetDataMock should have been called with empty array on the second render
+    const lastCall = lineSetDataMock.mock.calls[lineSetDataMock.mock.calls.length - 1]
+    expect(lastCall[0]).toEqual([])
   })
 })

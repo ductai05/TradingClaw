@@ -1,4 +1,4 @@
-import { TrendingDown, TrendingUp, Wallet } from "lucide-react"
+import { Wallet } from "lucide-react"
 
 import { ProtectedWorkflowState } from "@/components/shared/protected-workflow-state"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Badge } from "@/components/ui/badge"
 import type { NormalizedApiError } from "@/lib/api-errors"
 import { mapDashboardErrorStatus } from "../dashboard-api"
-import type { PortfolioValueSummary } from "../types"
+import type { PortfolioValueSummary, PortfolioTrendPoint } from "../types"
 import type { SandboxBalance } from "../../market/types"
 import { cn } from "@/lib/utils"
 
@@ -45,6 +45,41 @@ function isCredentialNotFoundError(err: unknown): boolean {
   return msg.includes("not found") || msg.includes("credential") || msg.includes("not configured")
 }
 
+function PortfolioSparkline({ trend }: { trend?: PortfolioTrendPoint[] }) {
+  if (!trend || trend.length < 2) {
+    return <span className="text-muted-foreground text-[10px]">-</span>
+  }
+  const values = trend.map((p) => p.value)
+  const min = Math.min(...values)
+  const max = Math.max(...values)
+  const range = max - min || 1
+
+  const width = 80
+  const height = 24
+
+  const svgPoints = trend
+    .map((p, idx) => {
+      const x = (idx / (trend.length - 1)) * width
+      const y = height - ((p.value - min) / range) * (height - 4) - 2
+      return `${x},${y}`
+    })
+    .join(" ")
+
+  const isPositive = (trend.at(-1)?.value ?? 0) >= (trend.at(0)?.value ?? 0)
+  const strokeColor = isPositive ? "stroke-emerald-500" : "stroke-rose-500"
+
+  return (
+    <svg className="h-6 w-[80px] overflow-visible" viewBox={`0 0 ${width} ${height}`}>
+      <polyline
+        fill="none"
+        strokeWidth="1.5"
+        className={strokeColor}
+        points={svgPoints}
+      />
+    </svg>
+  )
+}
+
 export function PortfolioValueCard({
   error: legacyError,
   loading: legacyLoading,
@@ -55,6 +90,7 @@ export function PortfolioValueCard({
   portfolioHistoryLoading,
   balancesLoading,
   portfolioSummary,
+  portfolioHistory,
   balances,
   summary: legacySummary,
   onRetry,
@@ -161,56 +197,57 @@ export function PortfolioValueCard({
           </div>
         ) : (
           <>
-            <div className="space-y-1">
-              <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Total Assets Value</span>
-              <div className="text-3xl font-extrabold tracking-tight text-foreground tabular-nums">
-                {formatCurrency(totalValue, 2)}
+            {/* Top Row: Total Assets Value + Pie Chart */}
+            <div className="flex items-center justify-between gap-4">
+              <div className="space-y-1">
+                <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Total Assets Value</span>
+                <div className="text-3xl font-extrabold tracking-tight text-foreground tabular-nums leading-none">
+                  {formatCurrency(totalValue, 2)}
+                </div>
               </div>
+              {balances && balances.length > 0 && (
+                <AssetAllocationChart balances={balances} />
+              )}
             </div>
 
-            <div className="grid grid-cols-2 gap-2 border-t border-glass-border/30 pt-3">
-              <div className="space-y-0.5">
-                <span className="text-[9px] uppercase font-semibold text-muted-foreground block">24h Change (%)</span>
-                {overallChangePercent !== null ? (
-                  <span className={cn(
-                    "inline-flex items-center gap-0.5 text-xs font-bold px-1.5 py-0.5 rounded border",
-                    overallChangePercent >= 0
-                      ? "text-emerald-500 bg-emerald-500/10 border-emerald-500/20"
-                      : "text-rose-500 bg-rose-500/10 border-rose-500/20"
-                  )}>
-                    {overallChangePercent >= 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
-                    {overallChangePercent >= 0 ? "+" : ""}{overallChangePercent.toFixed(2)}%
-                  </span>
-                ) : (
-                  <span className="text-xs font-semibold text-muted-foreground">Change unavailable</span>
-                )}
+            {/* Bottom Row: USDT Balance Only + 24h Change & Sparkline */}
+            <div className="grid grid-cols-2 gap-4 border-t border-glass-border/30 pt-3">
+              <div className="space-y-1">
+                <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground block">USDT Balance Only</span>
+                <div className="text-lg font-bold text-slate-100 tabular-nums">
+                  {usdtTotal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span className="text-xs text-muted-foreground font-medium">USDT</span>
+                </div>
               </div>
 
-              <div className="space-y-0.5">
-                <span className="text-[9px] uppercase font-semibold text-muted-foreground block">24h Change (USDT)</span>
-                {totalAbsoluteChange !== null ? (
-                  <span className={cn(
-                    "text-xs font-bold",
-                    totalAbsoluteChange >= 0 ? "text-emerald-400" : "text-rose-400"
-                  )}>
-                    {totalAbsoluteChange >= 0 ? "+" : ""}{formatCurrency(totalAbsoluteChange, 2)}
-                  </span>
-                ) : (
-                  <span className="text-xs font-semibold text-muted-foreground">Change unavailable</span>
-                )}
+              <div className="space-y-1">
+                <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground block">24h Change</span>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-col">
+                    {totalAbsoluteChange !== null ? (
+                      <span className={cn(
+                        "text-base font-bold tabular-nums leading-none",
+                        totalAbsoluteChange >= 0 ? "text-emerald-400" : "text-rose-400"
+                      )}>
+                        {totalAbsoluteChange >= 0 ? "+" : ""}{formatCurrency(totalAbsoluteChange, 2)}
+                      </span>
+                    ) : (
+                      <span className="text-xs font-semibold text-muted-foreground">-</span>
+                    )}
+                    {overallChangePercent !== null ? (
+                      <span className={cn(
+                        "text-[10px] font-semibold tabular-nums mt-0.5",
+                        overallChangePercent >= 0 ? "text-emerald-400" : "text-rose-400"
+                      )}>
+                        ({overallChangePercent >= 0 ? "+" : ""}{overallChangePercent.toFixed(2)}%)
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="shrink-0">
+                    <PortfolioSparkline trend={portfolioHistory?.trend} />
+                  </div>
+                </div>
               </div>
             </div>
-
-            <div className="border-t border-glass-border/30 pt-3 space-y-1">
-              <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground block">USDT Balance Only</span>
-              <div className="text-lg font-bold text-slate-100 tabular-nums">
-                {usdtTotal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span className="text-xs text-muted-foreground font-medium">USDT</span>
-              </div>
-            </div>
-
-            {balances && balances.length > 0 && (
-              <AssetAllocationChart balances={balances} />
-            )}
           </>
         )}
       </CardContent>

@@ -13,18 +13,20 @@ Supported topics:
 
 The tutor service uses local string templates and current in-memory simulation/alert data only.
 
-## Explicitly Out of Scope
+## Explicitly Out of Scope For `/tutor/explain`
 
-The following tutor-agent capabilities are future-phase context only:
+The following capabilities are not part of `/tutor/explain`:
 
-- Groq, OpenRouter, Gemini, OpenAI, or any other LLM provider call
+- Groq, OpenRouter, OpenAI, or any user-managed LLM provider call
 - LangChain or LangGraph orchestration
 - prompt construction from trading history
-- behavioral coaching, FOMO detection, revenge-trading detection, or overtrading analysis
+- FOMO detection, revenge-trading detection, or overtrading analysis
 - persistent tutor reports, psychology logs, or trade-journal tables
 - cross-user comparison or cross-user aggregation
 
-If these topics appear in older architecture notes, treat them as future design, not the Phase 3A implementation contract.
+Gemini-backed journal and market feedback is documented separately in Phase 3B
+below. If older architecture notes describe multi-provider fallback chains, treat
+them as superseded by the backend-only Gemini decision.
 
 ## API Endpoint
 
@@ -69,9 +71,9 @@ Implementation modules:
 - `src/apps/services/tutor_service.py`
 - `src/apps/api/routes/tutor.py`
 
-## Phase 3B: LLM-Backed Tutor Feedback
+## Phase 3B: Gemini-Backed Tutor Feedback
 
-`POST /api/v1/tutor/feedback` extends the tutor with an LLM-backed surface for two
+`POST /api/v1/tutor/feedback` extends the tutor with a Gemini-backed surface for two
 frontend features that previously (incorrectly) posted to `/tutor/explain`:
 
 - `journal_feedback` — behavioral coaching for a journal trade note.
@@ -97,9 +99,9 @@ Request (Supabase JWT required):
 
 Behavior and contract:
 
-- LLM transport reuses the shared `COMPOSITE_LLM_*` configuration (OpenRouter /
-  OpenAI-compatible), falling back to `OPENROUTER_API_KEY` then `GEMINI_API_KEY`.
-- When no LLM key is configured, or the upstream call fails/times out, the
+- LLM transport uses only backend `GEMINI_API_KEY` or `GEMINI_API_KEYS` plus
+  `GEMINI_LLM_MODEL`. Users do not provide LLM API keys in the browser.
+- When Gemini is not configured, or the upstream call fails/times out, the
   endpoint returns a deterministic fallback with `generated_via: "fallback"`.
 - Raw journal `notes` are used only to build the outbound prompt. They are never
   logged and never echoed back in the response.
@@ -121,7 +123,7 @@ Test references:
 ### Demo (curl)
 
 ```bash
-# Journal coaching (falls back to deterministic guidance without an LLM key)
+# Journal coaching (falls back to deterministic guidance without a Gemini key)
 curl -sX POST http://127.0.0.1:8000/api/v1/tutor/feedback \
   -H "Authorization: Bearer $SUPABASE_JWT" -H "Content-Type: application/json" \
   -d '{"context":"journal_feedback","symbol":"BTCUSDT","emotion":"greedy","outcome":"loss","notes":"Chased the pump."}'

@@ -272,3 +272,23 @@ def test_stopped_simulation_ignores_ticks():
     assert result.tick_processed is False
     assert result.alert is None
     assert store.get(USER_A_ID, sim.simulation_id).runtime_state.peak_price == "50000.00"
+
+
+def test_start_stopped_simulation():
+    store = SimulationStore()
+    sim = store.create(USER_A_ID, _trailing_create("BTCUSDT"))
+    store.stop(USER_A_ID, sim.simulation_id)
+    assert store.get(USER_A_ID, sim.simulation_id).status == SimulationStatus.STOPPED
+
+    started = store.start(USER_A_ID, sim.simulation_id)
+    assert started.status == SimulationStatus.RUNNING
+    assert store.get(USER_A_ID, sim.simulation_id).status == SimulationStatus.RUNNING
+
+
+def test_delete_simulation():
+    store = SimulationStore()
+    sim = store.create(USER_A_ID, _trailing_create("BTCUSDT"))
+    assert store.get(USER_A_ID, sim.simulation_id) is not None
+
+    store.delete(USER_A_ID, sim.simulation_id)
+    assert store.get(USER_A_ID, sim.simulation_id) is None

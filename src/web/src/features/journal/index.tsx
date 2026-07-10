@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
+import { useLocation, useNavigate } from "react-router-dom"
 import { Plus } from "lucide-react"
 
 import { PageHeader } from "@/components/shared/page-header"
@@ -17,9 +18,22 @@ import { deleteJournalEntry, getJournalEntries, saveJournalEntry } from "./journ
 import type { JournalEntry } from "./types"
 
 export default function Journal() {
+  const location = useLocation()
+  const navigate = useNavigate()
   const [entries, setEntries] = useState<JournalEntry[]>(() => getJournalEntries())
-  const [isCreating, setIsCreating] = useState(false)
+  const [prefill, setPrefill] = useState<Partial<JournalEntry> | undefined>(
+    () => (location.state as { journalPrefill?: Partial<JournalEntry> } | null)?.journalPrefill,
+  )
+  const [isCreating, setIsCreating] = useState(() => Boolean(prefill))
   const [search, setSearch] = useState("")
+
+  // Consume the router state once so a refresh or back-nav does not re-open the form.
+  useEffect(() => {
+    if ((location.state as { journalPrefill?: unknown } | null)?.journalPrefill) {
+      navigate(location.pathname, { replace: true, state: null })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const markedDates = useMemo(() => Array.from(new Set(entries.map((entry) => entry.date))).sort(), [entries])
   const filteredEntries = entries.filter((entry) => {
     const normalized = search.trim().toLowerCase()
@@ -74,13 +88,26 @@ export default function Journal() {
     <div className="space-y-6 pb-6">
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <PageHeader title="Journal" subtitle="Document trades and receive AI coaching" />
-        <Button className="gap-2" onClick={() => setIsCreating(true)} type="button">
+        <Button
+          className="gap-2"
+          onClick={() => {
+            setPrefill(undefined)
+            setIsCreating(true)
+          }}
+          type="button"
+        >
           <Plus className="h-4 w-4" aria-hidden="true" />
           New Entry
         </Button>
       </div>
 
-      <Dialog open={isCreating} onOpenChange={setIsCreating}>
+      <Dialog
+        open={isCreating}
+        onOpenChange={(open) => {
+          setIsCreating(open)
+          if (!open) setPrefill(undefined)
+        }}
+      >
         <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-3xl lg:max-w-4xl">
           <DialogHeader className="pr-8">
             <DialogTitle>New Journal Entry</DialogTitle>
@@ -91,7 +118,12 @@ export default function Journal() {
           <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-200">
             Entries are saved to the current local journal fallback until backend creation endpoints are approved.
           </div>
-          <JournalEntryForm onCancel={() => setIsCreating(false)} onSubmit={handleCreate} variant="modal" />
+          <JournalEntryForm
+            initialEntry={prefill}
+            onCancel={() => setIsCreating(false)}
+            onSubmit={handleCreate}
+            variant="modal"
+          />
         </DialogContent>
       </Dialog>
 

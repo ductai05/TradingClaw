@@ -1,3 +1,4 @@
+import { useMemo } from "react"
 import { useNavigate, Link } from "react-router-dom"
 import { Star, TrendingDown, TrendingUp, Brain, Newspaper, ArrowRight } from "lucide-react"
 
@@ -17,13 +18,15 @@ import {
   useMlIsolationForestAnomalyHistory,
 } from "../../ml/hooks/use-ml"
 
+import { useAssetSummaries } from "../../market/hooks/use-market-data"
+
 const RISK_WEIGHTS: Record<string, [number, number, number]> = {
   low: [0.2, 0.5, 0.3],
   medium: [0.4, 0.3, 0.3],
   high: [0.6, 0.1, 0.3],
 }
 
-const ALL_SYSTEM_SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "ADAUSDT", "BNBUSDT"]
+const ALL_SYSTEM_SYMBOLS = ["BNBUSDT", "BTCUSDT", "ETHUSDT", "LTCUSDT", "TRXUSDT", "XRPUSDT", "ADAUSDT"]
 
 interface MarketTrendProps {
   className?: string
@@ -33,9 +36,23 @@ export function MarketTrend({ className }: MarketTrendProps) {
   const navigate = useNavigate()
   const pinnedSymbols = useWatchlistStore((state) => state.symbols)
   const { data: balances } = useSandboxBalances()
+  const { data: assetQuery } = useAssetSummaries()
 
-  // Enforce max 4 pinned, fill remainder randomly without duplicates
-  const displaySymbols = useMemoSymbols(pinnedSymbols)
+  // Dynamic system supported symbols, placing pinned ones first
+  const displaySymbols = useMemo(() => {
+    const backendSymbols = assetQuery?.assets && assetQuery.assets.length > 0
+      ? assetQuery.assets.map((a) => a.symbol)
+      : ALL_SYSTEM_SYMBOLS
+
+    // Filter to only include allowed system symbols
+    const supportedSymbols = backendSymbols.filter((symbol) =>
+      ALL_SYSTEM_SYMBOLS.includes(symbol.toUpperCase())
+    )
+
+    const pinnedList = supportedSymbols.filter((s) => pinnedSymbols.includes(s))
+    const remaining = supportedSymbols.filter((s) => !pinnedSymbols.includes(s))
+    return [...pinnedList, ...remaining]
+  }, [assetQuery, pinnedSymbols])
 
   return (
     <Card className={cn("h-full flex flex-col shadow-sm border-glass-border overflow-hidden", className)}>
@@ -52,7 +69,7 @@ export function MarketTrend({ className }: MarketTrendProps) {
           <ArrowRight className="h-3 w-3" />
         </Link>
       </CardHeader>
-      <CardContent className="flex-1 p-0 overflow-auto max-h-[200px] custom-scrollbar-fixed">
+      <CardContent className="h-[185px] p-0 overflow-auto custom-scrollbar-fixed">
         <table className="w-full text-left text-xs border-collapse">
           <thead>
             <tr className="border-b border-glass-border text-muted-foreground font-medium uppercase tracking-wider bg-card sticky top-0 z-10">
@@ -85,12 +102,6 @@ export function MarketTrend({ className }: MarketTrendProps) {
   )
 }
 
-function useMemoSymbols(pinned: string[]) {
-  // Stably collect all pinned assets, and fill in the rest from ALL_SYSTEM_SYMBOLS
-  const pinnedList = pinned.filter((s) => ALL_SYSTEM_SYMBOLS.includes(s) || s.endsWith("USDT"))
-  const remaining = ALL_SYSTEM_SYMBOLS.filter((s) => !pinnedList.includes(s))
-  return [...pinnedList, ...remaining]
-}
 
 interface MarketTrendRowProps {
   symbol: string

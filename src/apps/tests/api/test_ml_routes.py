@@ -615,3 +615,83 @@ async def test_calculate_composite_signal_deterministic(
     assert data["kronos_output"]["forecast_close"] == 55000.0
     assert data["isolation_forest_output"]["is_anomaly"] is False
     assert data["finbert_output"]["label"] == "positive"
+
+
+@pytest.mark.asyncio
+async def test_calculate_composite_signal_uses_gemini_when_requested(
+    async_client,
+    auth_headers,
+    test_app,
+):
+    from unittest.mock import AsyncMock, MagicMock
+
+    mock_market_service = MagicMock()
+    mock_market_service.get_ticker = AsyncMock(return_value=DummyTicker("50000.00"))
+    test_app.state.market_data_service = mock_market_service
+
+    mock_history_service = MagicMock()
+
+    mock_forecast = MagicMock()
+    mock_forecast.forecast_points = [{"timestamp": "2026-06-08T10:00:00Z", "close": "45000.00"}]
+    mock_forecast.generated_at = datetime(2026, 6, 8, tzinfo=timezone.utc)
+    mock_forecast.metadata = {"confidence": "0.70"}
+    mock_forecast_res = MagicMock()
+    mock_forecast_res.forecasts = [mock_forecast]
+    mock_history_service.list_forecasts = AsyncMock(return_value=mock_forecast_res)
+
+    mock_anomaly = MagicMock()
+    mock_anomaly.is_anomaly = True
+    mock_anomaly.anomaly_score = "-0.25"
+    mock_anomaly.severity = "high"
+    mock_anomaly.generated_at = datetime(2026, 6, 8, tzinfo=timezone.utc)
+    mock_anomaly_res = MagicMock()
+    mock_anomaly_res.anomalies = [mock_anomaly]
+    mock_history_service.list_anomalies = AsyncMock(return_value=mock_anomaly_res)
+
+    mock_sentiment = MagicMock()
+    mock_sentiment.label = "negative"
+    mock_sentiment.score = "-0.80"
+    mock_sentiment.confidence = "0.80"
+    mock_sentiment.generated_at = datetime(2026, 6, 8, tzinfo=timezone.utc)
+    mock_sentiment_res = MagicMock()
+    mock_sentiment_res.sentiment = [mock_sentiment]
+    mock_history_service.list_sentiment = AsyncMock(return_value=mock_sentiment_res)
+    test_app.state.ml_history_service = mock_history_service
+
+    class FakeGeminiClient:
+        def __init__(self) -> None:
+            self.prompts: list[str] = []
+
+        async def generate_json(self, prompt: str):
+            self.prompts.append(prompt)
+            return (
+                {
+                    "signal": "Bearish",
+                    "confidence": 67,
+                    "summary": "Gemini highlights downside pressure from all three models.",
+                },
+                "gemini-test",
+            )
+
+    fake_gemini = FakeGeminiClient()
+    test_app.state.gemini_llm_client = fake_gemini
+
+    response = await async_client.post(
+        "/api/v1/ml/composite/signal",
+        headers=auth_headers,
+        json={
+            "symbol": "BTCUSDT",
+            "weight_kronos": 0.4,
+            "weight_isolation": 0.3,
+            "weight_finbert": 0.3,
+            "use_llm": True,
+        },
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["signal"] == "Bearish"
+    assert data["confidence"] == 67
+    assert data["summary"] == "Gemini highlights downside pressure from all three models."
+    assert fake_gemini.prompts
+    assert "Current price" in fake_gemini.prompts[0]

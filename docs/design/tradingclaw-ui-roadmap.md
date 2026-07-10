@@ -84,7 +84,7 @@ Use a phased improvement program rather than a single redesign commit. The exist
 - Supabase recovery sessions can behave differently across hash/query formats. Tests must cover the recovery link shape.
 - Change-password with old password may need reauthentication. Avoid inventing backend behavior.
 
-## Phase B: Settings, Avatar, Provider Configuration, Notifications
+## Phase B: Settings, Avatar, Backend Gemini LLM, Notifications
 
 **Target files**
 
@@ -95,8 +95,6 @@ Use a phased improvement program rather than a single redesign commit. The exist
 - `src/web/src/features/profile/use-profile.ts`
 - `src/web/src/features/settings/settings-page.tsx`
 - `src/web/src/features/settings/components/profile-settings-tab.tsx`
-- `src/web/src/features/settings/components/llm-provider-config.tsx`
-- `src/web/src/features/settings/llm-api.ts`
 - `src/web/src/components/shared/toast-provider.tsx`
 - `src/web/src/components/ui/sonner.tsx`
 - `src/web/src/components/shared/toast-events.tsx`
@@ -108,32 +106,32 @@ Use a phased improvement program rather than a single redesign commit. The exist
 - Backend status indicator reports green connected, yellow checking/slow, red disconnected/error using a real status check.
 - Avatar dropdown shows animated basic profile information, Settings, Docs/Tutorial, Logout, and upload/update affordance.
 - Avatar update reflects in UI only after durable backend/profile contract is verified.
-- Provider configuration supports OpenAI-compatible custom provider name, endpoint/base URL, API type, API key, model id, max tokens, and temperature if retained.
-- Provider secrets are not stored in browser unless explicitly designed and documented.
+- Settings does not expose AI / LLM provider configuration or browser-side LLM key entry.
+- Backend AI narration and tutor feedback use server-side Gemini configuration only.
 - Toasts have close control and close-all action.
 
 **Non-goals**
 
 - No new UI library.
-- No browser storage of provider secrets by default.
+- No browser storage of LLM provider secrets.
 - No database schema change before DB audit approval.
 
 **API contract assumptions**
 
 - Backend health can be checked through `/health` or a planned typed status endpoint.
 - Avatar requires a planned backend/storage contract because current profile schema lacks `avatar_url`.
-- Provider configuration requires encrypted backend persistence or intentionally documented browser-safe storage.
+- Gemini LLM configuration is deployment-owned backend config, not a user-facing Settings contract.
 
 **Tests required**
 
 - Topbar tests for removed search and status states.
 - Profile/avatar tests with mocked profile API.
-- Provider config tests for custom provider fields, secret redaction, and unsupported/error states.
+- Settings tests proving AI / LLM provider controls are absent and `tab=llm` falls back safely.
 - Toast tests for close and close-all controls.
 
 **Browser validation checklist**
 
-- Protected shell, Settings profile, Settings LLM, notifications/toasts.
+- Protected shell, Settings profile, Settings notifications/toasts.
 - Viewports: 375px, 768px, 1024px, 1440px.
 - Dropdown focus trap, keyboard operation, escape behavior, hover behavior, reduced motion.
 

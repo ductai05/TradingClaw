@@ -16,7 +16,9 @@ export function BottomNav() {
   return (
     <nav
       data-testid="mobile-bottom-nav"
-      className="glass-surface-strong fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-glass-border bg-card/85 pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="glass-surface-strong fixed inset-x-0 bottom-0 z-30 grid border-t border-glass-border bg-card/85 pb-[env(safe-area-inset-bottom)] md:hidden"
+      // +1 for the LogoutControl child; derive from items so columns never drift when a link is added/removed
+      style={{ gridTemplateColumns: `repeat(${items.length + 1}, minmax(0, 1fr))` }}
     >
       {items.map(({ end, icon: Icon, label, to }) => (
         <NavLink

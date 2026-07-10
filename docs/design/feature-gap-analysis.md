@@ -111,11 +111,12 @@ The system is now crypto / Binance only. This removes a headline differentiator 
 Vision doc ("first-class support for Vietnamese-market data"), but is confirmed intentional.
 
 ### 4.3 Admin Dashboard — **gap worth closing**
-Spec 3.4 promises user management plus LLM-token / API-cost monitoring. No admin route or
-UI exists; the `llm-usage-dashboard` component and `ApiUsageLog` data are scoped to the
-signed-in user only.
-**Low effort:** a role-gated admin route reusing the existing usage component and log
-repository would satisfy the spec surface.
+Spec 3.4 promises user management plus Gemini token / API-cost monitoring. No
+admin route or UI exists. Active backend usage data is scoped to sanitized
+`llm_token_logs`; the previous Settings AI / LLM usage component has been
+removed.
+**Low effort:** a role-gated admin route over the existing token log repository
+would satisfy the spec surface.
 
 ### 4.4 Backtest — **gap worth closing**
 Spec lists TradingClaw-Backtest (3.2), BacktestAgent (5.4), backtest isolation (5.1),

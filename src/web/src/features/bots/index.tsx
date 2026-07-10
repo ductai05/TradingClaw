@@ -1,31 +1,18 @@
 import { useMemo, useState } from 'react'
 import { CardSkeleton } from '@/components/shared/card-skeleton'
-import { DataTable } from '@/components/shared/data-table'
 import { PageHeader } from '@/components/shared/page-header'
 import { EmptyState } from '@/components/shared/empty-state'
 import { ErrorState } from '@/components/shared/error-state'
-import { FilterBar } from '@/components/shared/filter-bar'
-import { StatusBadge } from '@/components/shared/status-badge'
-import { ViewModeToggle, type ViewMode } from '@/components/shared/view-mode-toggle'
-import { BotCard } from './components/bot-card'
 import { BotCreationWizard } from './components/bot-creation-wizard'
 import { BotDetailDrawer } from './components/bot-detail-drawer'
 import { useBots } from './hooks/use-bots'
 import { type Bot } from '@/types/bot'
 import { Bot as BotIcon, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { cn } from '@/lib/utils'
 
 const allValue = "all"
-
-function uniqueOptions(values: string[]) {
-  return Array.from(new Set(values)).sort((a, b) => a.localeCompare(b))
-}
-
-function botMatchesSearch(bot: Bot, search: string) {
-  const normalized = search.trim().toLowerCase()
-  if (!normalized) return true
-  return [bot.name, bot.symbol, bot.strategy].some((value) => value.toLowerCase().includes(normalized))
-}
 
 function formatPnl(bot: Bot) {
   const entryPrice = Number(bot.simulation.config.entry_price ?? 0)
@@ -40,44 +27,36 @@ export default function Bots() {
   const { data: bots, error, isError, isLoading, refetch } = useBots()
   const [selected, setSelected] = useState<Bot | null>(null)
   const [statusFilter, setStatusFilter] = useState(allValue)
-  const [strategyFilter, setStrategyFilter] = useState(allValue)
-  const [symbolFilter, setSymbolFilter] = useState(allValue)
-  const [search, setSearch] = useState("")
   const [createOpen, setCreateOpen] = useState(false)
-  const [viewMode, setViewMode] = useState<ViewMode>("grid")
 
   const botList = useMemo(() => bots ?? [], [bots])
-  const strategies = useMemo(
-    () => uniqueOptions(botList.map((bot) => bot.simulation.simulation_type)),
-    [botList],
-  )
-  const symbols = useMemo(() => uniqueOptions(botList.map((bot) => bot.symbol)), [botList])
+
+  const runningCount = useMemo(() => botList.filter((bot) => bot.status === "active").length, [botList])
+  const triggeredCount = useMemo(() => botList.filter((bot) => bot.status === "triggered").length, [botList])
+  const stoppedCount = useMemo(() => botList.filter((bot) => bot.status === "stopped").length, [botList])
+
   const filteredBots = useMemo(
     () =>
       botList.filter((bot) => {
         const matchesStatus = statusFilter === allValue || bot.status === statusFilter
-        const matchesStrategy = strategyFilter === allValue || bot.simulation.simulation_type === strategyFilter
-        const matchesSymbol = symbolFilter === allValue || bot.symbol === symbolFilter
-        return matchesStatus && matchesStrategy && matchesSymbol && botMatchesSearch(bot, search)
+        return matchesStatus
       }),
-    [botList, search, statusFilter, strategyFilter, symbolFilter],
+    [botList, statusFilter],
   )
-
-  function clearFilters() {
-    setStatusFilter(allValue)
-    setStrategyFilter(allValue)
-    setSymbolFilter(allValue)
-    setSearch("")
-  }
 
   if (isLoading) {
     return (
-      <div>
+      <div className="space-y-4">
         <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
           <PageHeader title="Bots" subtitle="Manage and monitor your AI trading strategies" />
-          <Button className="gap-2 md:mt-1" onClick={() => setCreateOpen(true)} type="button">
+          <Button
+            className="gap-2 md:mt-1"
+            onClick={() => setCreateOpen(true)}
+            type="button"
+            aria-label="Create Bot"
+          >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Create Bot
+            + Create
           </Button>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -100,9 +79,14 @@ export default function Bots() {
     <div className="space-y-4">
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <PageHeader title="Bots" subtitle="Create and monitor backend bot simulations" />
-        <Button className="gap-2 md:mt-1" onClick={() => setCreateOpen(true)} type="button">
+        <Button
+          className="gap-2 md:mt-1"
+          onClick={() => setCreateOpen(true)}
+          type="button"
+          aria-label="Create Bot"
+        >
           <Plus className="h-4 w-4" aria-hidden="true" />
-          Create Bot
+          + Create
         </Button>
       </div>
 
@@ -128,80 +112,101 @@ export default function Bots() {
 
       {!isError && bots && bots.length > 0 && (
         <>
-          <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-            <FilterBar
-              className="flex-1"
-              filters={[
-                {
-                  label: "Status",
-                  value: statusFilter,
-                  onChange: setStatusFilter,
-                  options: [
-                    { label: "All statuses", value: allValue },
-                    { label: "Active", value: "active" },
-                    { label: "Triggered", value: "triggered" },
-                    { label: "Stopped", value: "stopped" },
-                  ],
-                },
-                {
-                  label: "Strategy",
-                  value: strategyFilter,
-                  onChange: setStrategyFilter,
-                  options: [
-                    { label: "All strategies", value: allValue },
-                    ...strategies.map((strategy) => ({
-                      label: strategy === "trailing_stop" ? "Trailing stop" : "OCO",
-                      value: strategy,
-                    })),
-                  ],
-                },
-                {
-                  label: "Symbol",
-                  value: symbolFilter,
-                  onChange: setSymbolFilter,
-                  options: [
-                    { label: "All symbols", value: allValue },
-                    ...symbols.map((symbol) => ({ label: symbol, value: symbol })),
-                  ],
-                },
-              ]}
-              onClear={clearFilters}
-              search={{
-                label: "Search bots",
-                placeholder: "Search name, symbol, strategy",
-                value: search,
-                onChange: setSearch,
-              }}
-            />
-            <ViewModeToggle value={viewMode} onChange={setViewMode} />
+          <div className="flex flex-wrap gap-2 py-1">
+            <Badge
+              variant="outline"
+              className={cn(
+                "cursor-pointer border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs text-emerald-700 dark:text-emerald-300 transition-all hover:bg-emerald-500/20",
+                statusFilter === "active" && "ring-2 ring-emerald-500 ring-offset-2 ring-offset-background"
+              )}
+              onClick={() => setStatusFilter(statusFilter === "active" ? "all" : "active")}
+              role="button"
+              tabIndex={0}
+            >
+              <span className="mr-1.5 h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              Running: {runningCount}
+            </Badge>
+            <Badge
+              variant="outline"
+              className={cn(
+                "cursor-pointer border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-700 dark:text-amber-300 transition-all hover:bg-amber-500/20",
+                statusFilter === "triggered" && "ring-2 ring-amber-500 ring-offset-2 ring-offset-background"
+              )}
+              onClick={() => setStatusFilter(statusFilter === "triggered" ? "all" : "triggered")}
+              role="button"
+              tabIndex={0}
+            >
+              <span className="mr-1.5 h-1.5 w-1.5 rounded-full bg-amber-500" />
+              Trigger: {triggeredCount}
+            </Badge>
+            <Badge
+              variant="outline"
+              className={cn(
+                "cursor-pointer border-border bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground transition-all hover:bg-muted/80",
+                statusFilter === "stopped" && "ring-2 ring-ring ring-offset-2 ring-offset-background"
+              )}
+              onClick={() => setStatusFilter(statusFilter === "stopped" ? "all" : "stopped")}
+              role="button"
+              tabIndex={0}
+            >
+              <span className="mr-1.5 h-1.5 w-1.5 rounded-full bg-muted-foreground/60" />
+              Stop: {stoppedCount}
+            </Badge>
           </div>
 
           {filteredBots.length === 0 ? (
             <EmptyState
               icon={BotIcon}
               title="No bots match your filters"
-              description="Clear filters or adjust the search text to recover the bot list."
+              description="Click on a status badge or create a new bot to see results."
             />
-          ) : viewMode === "grid" ? (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-              {filteredBots.map((bot) => (
-                <BotCard key={bot.id} bot={bot} onClick={() => setSelected(bot)} />
-              ))}
-            </div>
           ) : (
-            <DataTable
-              ariaLabel="Bot list"
-              columns={[
-                { key: "name", header: "Bot" },
-                { key: "status", header: "Status", render: (bot) => <StatusBadge status={bot.status} /> },
-                { key: "strategy", header: "Strategy" },
-                { key: "symbol", header: "Symbol" },
-                { key: "pnl", header: "PnL", align: "right", render: (bot) => formatPnl(bot) },
-                { key: "alertCount", header: "Alerts", align: "right" },
-              ]}
-              onRowClick={setSelected}
-              rows={filteredBots}
-            />
+            <div className="grid gap-2">
+              {filteredBots.map((bot) => {
+                const pnl = formatPnl(bot)
+                const pnlPositive = pnl.includes("+")
+
+                return (
+                  <button
+                    key={bot.id}
+                    className={cn(
+                      "grid gap-1 w-full rounded-lg border border-border/70 bg-background/35 p-3 text-left transition hover:bg-muted/40 focus:outline-none focus:ring-2 focus:ring-ring",
+                      selected?.id === bot.id && "border-primary/40 bg-primary/10",
+                    )}
+                    type="button"
+                    onClick={() => setSelected(bot)}
+                  >
+                    <span className="flex items-center justify-between gap-2 text-sm">
+                      <span className="font-semibold text-foreground">
+                        {bot.name}
+                      </span>
+                      <span className="flex items-center gap-1.5 text-xs text-muted-foreground capitalize">
+                        <span className={cn(
+                          "h-1.5 w-1.5 rounded-full",
+                          bot.status === "active"
+                            ? "bg-emerald-500 animate-pulse"
+                            : bot.status === "triggered"
+                              ? "bg-amber-500"
+                              : "bg-muted-foreground/60"
+                        )} />
+                        {bot.status === "active" ? "running" : bot.status === "triggered" ? "triggered" : "stopped"}
+                      </span>
+                    </span>
+                    <span className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                      <span>
+                        {bot.symbol} · {bot.strategy === "trailing_stop" ? "Trailing Stop" : bot.strategy === "oco" ? "OCO" : bot.strategy}
+                      </span>
+                      <span className={cn(
+                        "font-semibold",
+                        pnlPositive ? "text-emerald-500 dark:text-emerald-400" : "text-muted-foreground"
+                      )}>
+                        {pnl}
+                      </span>
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
           )}
         </>
       )}

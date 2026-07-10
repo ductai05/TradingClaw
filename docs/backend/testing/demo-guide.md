@@ -251,6 +251,28 @@ curl -s -X POST http://localhost:8000/api/v1/tutor/explain \
 
 Expected: explanations are deterministic text. Alert explanations work only for the current user's alert IDs; another user's alert ID must return 404/not found.
 
+### Demo 9B - Gemini Tutor Feedback
+
+Server-side Gemini configuration is optional for local demos. When `GEMINI_API_KEY`
+or `GEMINI_API_KEYS` is absent, the endpoint returns deterministic fallback
+content with `generated_via="fallback"`.
+
+```bash
+curl -s -X POST http://localhost:8000/api/v1/tutor/feedback \
+  -H "Authorization: Bearer ${JWT}" \
+  -H "Content-Type: application/json" \
+  -d '{"context":"journal_feedback","symbol":"BTCUSDT","emotion":"greedy","outcome":"loss","trade_type":"long","notes":"Chased the pump."}' | python -m json.tool
+
+curl -s -X POST http://localhost:8000/api/v1/tutor/feedback \
+  -H "Authorization: Bearer ${JWT}" \
+  -H "Content-Type: application/json" \
+  -d '{"context":"market_analysis","symbol":"BTCUSDT"}' | python -m json.tool
+```
+
+Expected: responses include `advisory="not_trading_advice"`. Raw journal notes
+are not echoed. With server-side Gemini configured, `generated_via="llm"` and
+`model_name` contains the configured Gemini model.
+
 ## Binance Sandbox Demo
 
 The Binance sandbox demo uses only Binance Spot Testnet and virtual funds.
@@ -451,6 +473,32 @@ durable bot inventory or a persistent notification center. Recent activity is
 current-user Binance Spot Testnet sandbox order history only. Component status
 contains sanitized connected, degraded, or unavailable states.
 
+### Demo 10B - Dashboard News With TinyFish Source
+
+TinyFish is optional and server-side only. The key must be stored in `.env` or
+the deployment secret manager, never in frontend `VITE_*` variables.
+
+```env
+TINYFISH_API_KEY=<your-tinyfish-api-key>
+TINYFISH_NEWS_RECENCY_MINUTES=1440
+TINYFISH_NEWS_RESULTS_PER_ASSET=5
+TINYFISH_FETCH_TTL_SECONDS=3600
+```
+
+After starting the backend, call the dashboard news feed:
+
+```bash
+curl -s "http://localhost:8000/api/v1/dashboard/news?limit=10" \
+  -H "Authorization: Bearer ${JWT}" | python -m json.tool
+```
+
+Expected: when `news_articles` has rows, the response returns
+`state="available"` and articles with source URLs, summaries, sentiment labels,
+confidence, and `mentionedAssets` such as `BTCUSDT`. If the table is empty,
+the service attempts on-demand ingestion. If FinBERT or required persistence is
+not configured, the response may remain `state="empty"` or `state="unavailable"`
+instead of fabricating news.
+
 ## Demo 11 - Phase F0 Backend-Mediated ML Gateway
 
 Phase F0 ML endpoints are authenticated main-backend contracts. They do not
@@ -584,6 +632,11 @@ sanitized source metadata instead of raw text.
 
 > Verify `LIVE_TRADING_ENABLED=false` before any future live-order demo.
 
-### Demo 16 - LLM Fallback Demo - Future
+### Demo 16 - Gemini Fallback Demo
+
+Use Demo 9B to verify `/api/v1/tutor/feedback`. With no server-side Gemini key,
+the endpoint returns deterministic fallback guidance. With `GEMINI_API_KEY` or
+`GEMINI_API_KEYS` configured, it returns `generated_via="llm"` and a Gemini
+model name. Users never provide LLM API keys in the browser.
 
 ### Demo 17 - Cost Governance Demo - Future

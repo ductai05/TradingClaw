@@ -147,7 +147,7 @@ describe("Bots page", () => {
     await waitFor(() => expect(screen.getByText("No simulations yet")).toBeDefined())
   })
 
-  it("filters bots and preserves filtered results when switching view modes", async () => {
+  it("filters bots correctly when clicking status badges", async () => {
     installApiMock(() => [
       simulationDtoFor({ simulation_id: "sim-btc", status: "RUNNING", symbol: "BTCUSDT" }),
       simulationDtoFor({
@@ -162,23 +162,31 @@ describe("Bots page", () => {
     const user = userEvent.setup()
     renderBots()
 
-    expect(await screen.findByText("BTCUSDT Trailing Stop")).toBeDefined()
+    // Verify initial rendering of counts and bots
+    expect(await screen.findByText(/Running: 1/i)).toBeDefined()
+    expect(screen.getByText(/Trigger: 1/i)).toBeDefined()
+    expect(screen.getByText(/Stop: 1/i)).toBeDefined()
+
+    expect(screen.getByText("BTCUSDT Trailing Stop")).toBeDefined()
     expect(screen.getByText("ETHUSDT OCO")).toBeDefined()
+    expect(screen.getByText("SOLUSDT Trailing Stop")).toBeDefined()
 
-    await user.selectOptions(screen.getByLabelText("Status"), "active")
-    await user.type(screen.getByLabelText("Search bots"), "btc")
+    // Click Running badge to filter to running bots
+    await user.click(screen.getByText(/Running: 1/i))
 
     expect(screen.getByText("BTCUSDT Trailing Stop")).toBeDefined()
     expect(screen.queryByText("ETHUSDT OCO")).toBeNull()
+    expect(screen.queryByText("SOLUSDT Trailing Stop")).toBeNull()
 
-    await user.click(screen.getByRole("button", { name: "List view" }))
+    // Click Running badge again to clear filter
+    await user.click(screen.getByText(/Running: 1/i))
 
-    expect(screen.getByRole("table", { name: "Bot list" })).toBeDefined()
     expect(screen.getByText("BTCUSDT Trailing Stop")).toBeDefined()
-    expect(screen.queryByText("ETHUSDT OCO")).toBeNull()
+    expect(screen.getByText("ETHUSDT OCO")).toBeDefined()
+    expect(screen.getByText("SOLUSDT Trailing Stop")).toBeDefined()
   })
 
-  it("shows a filtered empty state when no bots match", async () => {
+  it("shows a filtered empty state when no bots match the selected status", async () => {
     installApiMock(() => [
       simulationDtoFor({ simulation_id: "sim-btc", status: "RUNNING", symbol: "BTCUSDT" }),
     ])
@@ -187,7 +195,10 @@ describe("Bots page", () => {
     renderBots()
 
     expect(await screen.findByText("BTCUSDT Trailing Stop")).toBeDefined()
-    await user.type(screen.getByLabelText("Search bots"), "doge")
+    expect(screen.getByText(/Trigger: 0/i)).toBeDefined()
+
+    // Click Trigger badge
+    await user.click(screen.getByText(/Trigger: 0/i))
 
     expect(screen.getByText("No bots match your filters")).toBeDefined()
   })

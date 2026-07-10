@@ -9,9 +9,15 @@ type JournalEntryFormField = "date" | "entryPrice" | "exitPrice" | "notes" | "pn
 type JournalEntryFormErrors = Partial<Record<JournalEntryFormField, string>>
 
 interface JournalEntryFormProps {
+  initialEntry?: Partial<JournalEntry>
   onCancel: () => void
   onSubmit: (entry: Partial<JournalEntry>) => void
+  submitLabel?: string
   variant?: "card" | "modal"
+}
+
+function numberToInput(value: number | null | undefined) {
+  return value != null && Number.isFinite(value) ? String(value) : ""
 }
 
 const inputClass =
@@ -59,18 +65,24 @@ function parseOptionalNumber(
   return parsed
 }
 
-export function JournalEntryForm({ onCancel, onSubmit, variant = "card" }: JournalEntryFormProps) {
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10))
-  const [emotion, setEmotion] = useState<JournalEntry["emotion"]>("neutral")
-  const [entryPrice, setEntryPrice] = useState("")
+export function JournalEntryForm({
+  initialEntry,
+  onCancel,
+  onSubmit,
+  submitLabel = "Save Entry",
+  variant = "card",
+}: JournalEntryFormProps) {
+  const [date, setDate] = useState(() => initialEntry?.date ?? new Date().toISOString().slice(0, 10))
+  const [emotion, setEmotion] = useState<JournalEntry["emotion"]>(initialEntry?.emotion ?? "neutral")
+  const [entryPrice, setEntryPrice] = useState(() => numberToInput(initialEntry?.entryPrice))
   const [errors, setErrors] = useState<JournalEntryFormErrors>({})
-  const [exitPrice, setExitPrice] = useState("")
-  const [notes, setNotes] = useState("")
-  const [outcome, setOutcome] = useState<JournalEntry["outcome"]>("pending")
-  const [pnl, setPnl] = useState("")
-  const [symbol, setSymbol] = useState("")
-  const [tags, setTags] = useState("")
-  const [tradeType, setTradeType] = useState<JournalEntry["tradeType"]>("long")
+  const [exitPrice, setExitPrice] = useState(() => numberToInput(initialEntry?.exitPrice))
+  const [notes, setNotes] = useState(initialEntry?.notes ?? "")
+  const [outcome, setOutcome] = useState<JournalEntry["outcome"]>(initialEntry?.outcome ?? "pending")
+  const [pnl, setPnl] = useState(() => numberToInput(initialEntry?.pnl))
+  const [symbol, setSymbol] = useState(initialEntry?.symbol ?? "")
+  const [tags, setTags] = useState(() => initialEntry?.tags?.join(", ") ?? "")
+  const [tradeType, setTradeType] = useState<JournalEntry["tradeType"]>(initialEntry?.tradeType ?? "long")
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -288,7 +300,7 @@ export function JournalEntryForm({ onCancel, onSubmit, variant = "card" }: Journ
         <Button onClick={onCancel} type="button" variant="ghost">
           Cancel
         </Button>
-        <Button type="submit">Save Entry</Button>
+        <Button type="submit">{submitLabel}</Button>
       </div>
     </form>
   )

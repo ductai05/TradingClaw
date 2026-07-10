@@ -438,12 +438,7 @@ interface JournalEntry {
 - Last used timestamp
 
 **AI/LLM Tab:**
-- LLM provider selection (OpenAI, Anthropic, etc.)
-- API key input
-- Model selection
-- Temperature slider
-- Max tokens setting
-- System prompt customization
+- Removed. Backend Gemini configuration is deployment-owned and not edited in Settings.
 
 **Notifications Tab:**
 - Email notifications toggle
@@ -766,16 +761,13 @@ const gridCols = {
 - [x] AddCredentialDialog
 - [x] CredentialManagement
 - [x] CredentialConfirmDialog
-- [x] LLMProviderConfig: AI / LLM Settings provider picker, password key input, model selector, temperature slider, max tokens, safe unsupported credential gap state
-- [x] LLMUsageLimits: AI / LLM Settings limit window, USD budget, soft and hard thresholds, unlimited mode, current summary
-- [x] LLMUsageDashboard: AI / LLM Settings mock usage cards, manual refresh, green/yellow/red utilization bar
-- [x] LLMUsageLog: AI / LLM Settings local merge-compatible usage table with filter and empty state
+- [x] BackendGeminiLLM: server-side Gemini configuration for AI narration and tutor feedback, with no browser-side LLM key entry
 
 #### Tier 2 UI Redesign Page Updates
 - [x] Bots: status, strategy, symbol, and search filters with grid/list view modes.
 - [x] Alerts: severity, type, symbol, and date filters with counts, bulk actions, and pagination.
 - [x] Journal: local entry form, marked-date sidebar, searchable entries, and AI Tutor feedback panels.
-- [x] Settings: Profile, API Credentials, AI / LLM, Notifications, and Appearance tab polish, with credential creation supplied by the integrated Credential Flow.
+- [x] Settings: Profile, API Credentials, Notifications, and Appearance tab polish, with credential creation supplied by the integrated Credential Flow. AI / LLM Settings is removed.
 
 #### Reports API Integration Notes
 - Reports uses feature-local real data hooks under `src/web/src/features/reports/api/` for OHLCV candles, monitor alerts, bot simulations, and sentiment placeholder state.
@@ -796,9 +788,9 @@ const gridCols = {
 - A reusable calendar component is still missing for future custom date-range input; the current Reports Custom period uses a deterministic default range.
 - A real sentiment API remains unavailable; the Reports sentiment panel intentionally shows an empty state in real data mode.
 
-#### AI / LLM Settings Follow-up Notes
-- [ ] Real LLM credential persistence for OpenAI, Anthropic, Google AI, Groq, and Ollama - backend credential validation currently accepts only `binance` and `binance_testnet`
-- [ ] Real LLM usage read API - AI / LLM Settings currently uses mock or empty data pending a backend reader for `llm_token_logs`
+#### Backend Gemini LLM Follow-up Notes
+- [ ] Gemini keys remain deployment-owned backend secrets through `GEMINI_API_KEY` or `GEMINI_API_KEYS`.
+- [ ] Do not reintroduce AI / LLM Settings without a new approved backend privacy and storage contract.
 
 ### C. References
 - TailwindCSS documentation

@@ -355,3 +355,54 @@ async def test_execution_intent_triggers_sandbox_order(async_client, auth_header
     assert data["status"] == "TRIGGERED"
     assert data["order_execution"]["status"] == "SUBMITTED"
     assert data["order_execution"]["sandbox_order_id"] == "12345"
+
+
+async def test_start_simulation(async_client, auth_headers):
+    created = await async_client.post(
+        "/api/v1/bots/simulations",
+        json=TRAILING_BODY,
+        headers=auth_headers,
+    )
+    assert created.status_code == 201
+    sim_id = created.json()["simulation_id"]
+
+    # Stop it first
+    stop_resp = await async_client.post(
+        f"/api/v1/bots/simulations/{sim_id}/stop",
+        headers=auth_headers,
+    )
+    assert stop_resp.status_code == 200
+    assert stop_resp.json()["status"] == "STOPPED"
+
+    # Start it again
+    start_resp = await async_client.post(
+        f"/api/v1/bots/simulations/{sim_id}/start",
+        headers=auth_headers,
+    )
+    assert start_resp.status_code == 200
+    assert start_resp.json()["status"] == "RUNNING"
+
+
+async def test_delete_simulation(async_client, auth_headers):
+    created = await async_client.post(
+        "/api/v1/bots/simulations",
+        json=TRAILING_BODY,
+        headers=auth_headers,
+    )
+    assert created.status_code == 201
+    sim_id = created.json()["simulation_id"]
+
+    # Delete it
+    del_resp = await async_client.delete(
+        f"/api/v1/bots/simulations/{sim_id}",
+        headers=auth_headers,
+    )
+    # HTTP_204_NO_CONTENT is status_code 204
+    assert del_resp.status_code == 204
+
+    # Verify get is 404
+    get_resp = await async_client.get(
+        f"/api/v1/bots/simulations/{sim_id}",
+        headers=auth_headers,
+    )
+    assert get_resp.status_code == 404

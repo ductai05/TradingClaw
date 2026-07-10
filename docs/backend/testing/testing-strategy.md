@@ -85,7 +85,7 @@ src/apps/tests/
 Future/planned test files (not yet implemented):
 - `test_smart_orders.py` — smart order lifecycle; not Phase 3A
 - `test_orders.py` — order execution guards; not Phase 3A
-- `test_llm_providers.py` — LLM provider tests; not Phase 3A
+- `test_gemini_llm_client.py` - server-side Gemini client tests
 - `test_agent_orchestrator.py` — fallback chain tests; not Phase 3A
 - `test_quota_service.py` — cost governance tests; not Phase 3A
 - `test_signal_explanations.py` — XAI tests; not Phase 3A
@@ -162,32 +162,23 @@ Ephemeral Postgres migration replay is still planned and not yet implemented.
 6. Assert key indexes are present
 7. Attempt illegal inserts to verify constraints
 
-## LLM Testing - Future / Out of Scope for Phase 3A
+## Gemini LLM Testing
 
-LLM provider tests are future/planned only. Phase 3A does not call Groq, OpenRouter, Gemini, OpenAI, LangChain, LangGraph, or any LLM provider.
+Active backend LLM tests are offline and deterministic. They must not require a
+real Gemini key, and they must not introduce OpenAI, OpenRouter, Groq, LangChain,
+LangGraph, or browser-side LLM configuration.
 
-### VCR Cassettes
+Required checks:
 
-Future LLM phases may record provider responses and replay them in tests:
-
-```python
-@vcr.use_cassette("cassettes/groq_insight.yaml")
-async def test_groq_insight():
-    result = await groq_provider.complete(prompt="...")
-    assert result.provider == "groq"
-```
-
-### Chaos Testing
-
-Future LLM phases may simulate provider failures:
-
-```python
-async def test_fallback_on_groq_failure():
-    fake_groq = FakeProvider(raises=TimeoutError)
-    orchestrator = AgentOrchestrator(providers=[fake_groq, real_openrouter])
-    result = await orchestrator.complete(prompt="...")
-    assert result.provider == "openrouter"
-```
+- `src/apps/tests/services/test_gemini_llm_client.py` verifies the Gemini
+  `generateContent` request shape, no `Authorization` header, and token usage
+  recording from `usageMetadata`.
+- `src/apps/tests/services/test_tutor_feedback_service.py` verifies Gemini JSON
+  parsing and deterministic fallback.
+- `src/apps/tests/api/test_ml_routes.py` verifies optional composite signal
+  narration uses the app-scoped Gemini client when `use_llm=true`.
+- `src/apps/tests/security/test_secret_hygiene.py` verifies frontend artifacts do
+  not expose `VITE_GEMINI_*` or browser-side LLM provider config.
 
 ## Unit Test References
 

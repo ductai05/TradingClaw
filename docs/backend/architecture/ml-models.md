@@ -53,23 +53,34 @@ The Phase 3A Tutor Agent API is rule-based. It renders local explanation templat
 
 It does not use Llama-3, Groq, OpenAI, LangChain, LangGraph, prompt chains, trading-history coaching, FOMO detection, or behavioral reports.
 
-## Future LLM Architecture - Not Implemented in Phase 3A
+## Active Gemini LLM Boundary
 
-The following models and workflows are future/planned architecture only. They require separate specs, dependency review, safety review, tests, and demos before implementation.
+Phase 3A remains deterministic, but later active backend surfaces use Gemini
+through the shared server-side client:
+
+- `/api/v1/tutor/feedback` for journal coaching and market analysis.
+- `NewsService` for news summary and supported-asset extraction during
+  ingestion.
+- `/api/v1/ml/composite/signal` when `use_llm=true`.
+
+This does not introduce user-managed provider settings. The browser never
+supplies Gemini keys, model IDs, or provider URLs.
+
+## Future Model Architecture
 
 | Future model or workflow | Planned use | Phase 3A status |
 | --- | --- | --- |
 | Kronos-Base | Future price forecasting and XAI signal inputs. | Not implemented in Phase 3A. See [ML Service Deployment](../deployment/ml-service-deployment.md) for VPS/Docker setup. |
 | FinBERT | Future news sentiment classification. | Not implemented in Phase 3A. See [ML Service Deployment](../deployment/ml-service-deployment.md) for VPS/Docker setup. |
-| Llama-3 or other LLMs | Future explanation synthesis or behavioral coaching. | Not implemented in Phase 3A. |
+| Gemini | Active backend-only explanation synthesis and summarization. | Implemented outside Phase 3A through server-side env config. |
 | Isolation Forest | Behavioral anomaly detection (FOMO / revenge / overtrading) powering RiskGuard. | **Implemented** — see the [Model Evaluation doc](../../document/SE4AI%20Model%20Evaluation%20-%20Isolation%20Forest.docx) (PA4) and figures under [`docs/evaluation/isolation-forest/`](../../evaluation/isolation-forest/). Static-weight model trained by `src/ml/train_isolation_forest.py`, served via the ML micro-service; gated pre-order in `binance_sandbox.py`. |
 | LangChain / LangGraph orchestration | Future multi-step agent runtime. | Not implemented in Phase 3A. |
 
-### Future LLM Reasoning / Coaching
+### Gemini Reasoning / Coaching
 
-Future tutor or XAI phases may use an LLM to combine numerical forecasts, feature importance, market sentiment, or user trading history into natural-language explanations. That behavior is explicitly out of scope for Phase 3A.
-
-Phase 3A Tutor explanations must remain deterministic templates and must not call any LLM provider.
+Tutor and composite-signal LLM calls use Gemini only. They must keep
+deterministic fallbacks, avoid prompt/completion persistence, and report no raw
+Gemini keys or upstream payloads to clients.
 
 ### Future Model Ensemble
 
@@ -77,10 +88,12 @@ A later architecture may combine:
 
 - Kronos for numerical forecasts
 - FinBERT for market sentiment
-- an LLM for explanatory synthesis
+- Gemini for explanatory synthesis
 - Isolation Forest for anomaly detection
 
-This ensemble is planned/future context only. It must not be used as implementation authority for Phase 3A.
+This ensemble is planned/future context for broad model orchestration. It must
+not be used to add OpenAI, OpenRouter, Groq, user-managed providers, LangChain,
+or LangGraph without a separate approved spec.
 
 ## Unit Test References
 
@@ -91,7 +104,10 @@ Current Phase 3A model/logic tests:
 - `src/apps/tests/api/test_monitor_routes.py`
 - `src/apps/tests/api/test_tutor_routes.py`
 
-Future/planned model tests such as `test_kronos_predictor.py`, `test_finbert_sentiment.py`, `test_isolation_forest.py`, or LLM provider tests do not apply to Phase 3A.
+Gemini LLM tests live in `src/apps/tests/services/test_gemini_llm_client.py`.
+Future/planned model tests such as `test_kronos_predictor.py`,
+`test_finbert_sentiment.py`, or broad provider-orchestrator tests do not apply
+to Phase 3A.
 
 ## Demo Procedure
 

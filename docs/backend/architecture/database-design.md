@@ -46,7 +46,8 @@ The following artifacts may exist in historical migration files or future design
 | `smart_orders` | Future/planned smart-order persistence. Phase 3A uses in-memory simulations instead. |
 | `smart_order_events` | Future/planned persisted smart-order event log. Phase 3A alert events are in-memory only. |
 | `orders` | Future/planned paper/testnet/live order records. Phase 3A does not create order records or execute orders. |
-| `api_usage_logs` | Future/planned LLM usage/cost ledger. Phase 3A does not call LLM providers and does not write usage rows. |
+| `llm_token_logs` | Active sanitized token/cost ledger for backend Gemini calls, added by the provider purge and token log migration. |
+| `api_usage_logs` | Legacy/planned usage table from early migrations; removed by cleanup migration and not used for active Gemini logging. |
 | `quota_config` | Future/planned LLM cost-governance configuration. Phase 3A does not use it. |
 | `semantic_cache` | Future/planned LLM cache. Phase 3A does not use semantic caching. |
 | `system_logs` fallback rows | Future/planned provider fallback audit. Phase 3A does not run LLM fallback chains. |
@@ -76,7 +77,11 @@ Older migration files may define `smart_orders`, `smart_order_events`, and `orde
 
 ### Existing LLM / Cache Migration Artifacts
 
-Older migration files may define `api_usage_logs`, `quota_config`, `semantic_cache`, or `system_logs`. Phase 3A does not call LLM providers, does not write LLM usage, does not use semantic cache, and does not record LLM fallback logs.
+Older migration files may define `api_usage_logs`, `quota_config`,
+`semantic_cache`, or `system_logs`. Phase 3A does not call LLM providers, does
+not write LLM usage, does not use semantic cache, and does not record LLM
+fallback logs. Active post-Phase-3A Gemini usage writes sanitized rows to
+`llm_token_logs` only.
 
 ## Migration Policy
 

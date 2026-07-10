@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { queryClient } from '@/lib/query-client'
 import { processBotTick, stopBotSimulation } from '../api'
+import { startBotSimulation, deleteBotSimulation } from '../bot-simulations-api'
 import {
   BOT_SIMULATIONS_QUERY_KEY,
   useBotSimulation,
@@ -39,3 +40,22 @@ export function useStopBotSimulation(simulationId: string) {
 }
 
 export { useCreateBotSimulation }
+
+export function useStartBotSimulation(simulationId: string) {
+  return useMutation({
+    mutationFn: () => startBotSimulation(simulationId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: BOT_SIMULATIONS_QUERY_KEY })
+      void queryClient.invalidateQueries({ queryKey: [...BOT_SIMULATIONS_QUERY_KEY, simulationId] })
+    },
+  })
+}
+
+export function useDeleteBotSimulation() {
+  return useMutation({
+    mutationFn: (simulationId: string) => deleteBotSimulation(simulationId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: BOT_SIMULATIONS_QUERY_KEY })
+    },
+  })
+}

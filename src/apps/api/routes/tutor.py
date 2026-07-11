@@ -9,9 +9,15 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from src.apps.core.config import Settings, get_settings
 from src.apps.dependencies.auth import get_current_user
 from src.apps.schemas.bot_engine import TutorExplanation, TutorRequest
-from src.apps.schemas.tutor import TutorFeedbackRequest, TutorFeedbackResponse
+from src.apps.schemas.tutor import (
+    TutorChatRequest,
+    TutorChatResponse,
+    TutorFeedbackRequest,
+    TutorFeedbackResponse,
+)
 from src.apps.services.market_data_service import MarketDataService
 from src.apps.services.simulation_store import SimulationStore
+from src.apps.services.tutor_chat_service import TutorChatService
 from src.apps.services.tutor_feedback_service import TutorFeedbackService
 from src.apps.services.tutor_service import (
     AlertNotFoundError,
@@ -75,5 +81,28 @@ async def feedback(
     service = TutorFeedbackService(settings=settings)
     try:
         return await service.generate(body, current_price=current_price)
+    finally:
+        await service.close()
+
+
+@router.post(
+    "/chat",
+    response_model=TutorChatResponse,
+    summary="Gemini-backed conversational tutor chat",
+)
+async def chat(
+    body: TutorChatRequest,
+    user_id: UUID = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> TutorChatResponse:
+    """Return a conversational tutor reply for the current user.
+
+    Stateless: the client replays the running message history each turn. Falls
+    back to deterministic guidance when Gemini is unconfigured or fails. Raw
+    message content is used only to build the prompt; it is never logged.
+    """
+    service = TutorChatService(settings=settings)
+    try:
+        return await service.generate(body)
     finally:
         await service.close()

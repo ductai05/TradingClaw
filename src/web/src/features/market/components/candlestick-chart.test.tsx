@@ -19,6 +19,7 @@ vi.mock("lightweight-charts", () => ({
   HistogramSeries: "HistogramSeries",
   LineSeries: "LineSeries",
   LineStyle: { Dashed: 2 },
+  createSeriesMarkers: vi.fn(() => ({ setMarkers: vi.fn() })),
   createChart: vi.fn(() => ({
     addSeries: vi.fn((seriesType: string) => {
       if (seriesType === "CandlestickSeries") {

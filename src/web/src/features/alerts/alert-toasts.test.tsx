@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { toast } from "sonner"
 
 import {
   notifyDashboardAlert,
@@ -6,27 +7,18 @@ import {
   notifyStreamWarning,
 } from "@/components/shared/toast-events"
 
-const toastMock = vi.hoisted(() => ({
-  error: vi.fn(),
-  info: vi.fn(),
-  success: vi.fn(),
-  warning: vi.fn(),
-}))
-
-vi.mock("sonner", () => ({
-  toast: toastMock,
-}))
-
 describe("alert toast events", () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    vi.restoreAllMocks()
   })
 
   it("emits dashboard alert and market stream alert toasts", () => {
+    const warningSpy = vi.spyOn(toast, "warning").mockImplementation(() => "")
+
     notifyDashboardAlert("BTCUSDT risk alert")
     notifyRealtimeAlert("ETHUSDT stream alert")
     notifyStreamWarning("Market stream is stale")
 
-    expect(toastMock.warning).toHaveBeenCalledTimes(3)
+    expect(warningSpy).toHaveBeenCalledTimes(3)
   })
 })

@@ -104,7 +104,7 @@ export function CandlestickChart({
   const forecastSeriesRef = useRef<ISeriesApi<'Line'> | null>(null)
   const isInitialLoadRef = useRef(true)
   const priceLineRef = useRef<PriceLineHandle | null>(null)
-  const markersApiRef = useRef<ReturnType<typeof createSeriesMarkers> | null>(null)
+  const markersApiRef = useRef<{ setMarkers: (markers: SeriesMarker<Time>[]) => void } | null>(null)
   const [hasHorizontalLine, setHasHorizontalLine] = useState(false)
   const [contextMenu, setContextMenu] = useState<{
     left: number

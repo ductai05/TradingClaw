@@ -23,7 +23,7 @@ describe("MarketWorkspace", () => {
       retry: vi.fn(),
       status: "stale",
       ticker: null,
-    } as any)
+    } as unknown as ReturnType<typeof marketStream.useMarketStream>)
 
     vi.spyOn(marketData, "useSelectedAssetSummary").mockReturnValue({
       data: {
@@ -75,7 +75,7 @@ describe("MarketWorkspace", () => {
         tradingRules: { supportedIntervals: ["1h"], supportedOrderTypes: ["MARKET", "LIMIT"] },
         funding: { supported: false, state: "unsupported" },
       },
-    } as any)
+    } as unknown as ReturnType<typeof marketData.useSelectedAssetSummary>)
 
     vi.spyOn(chartModule, "CandlestickChart").mockImplementation(({ streamStatus }: { streamStatus?: string }) => (
       <div>
@@ -102,7 +102,7 @@ describe("MarketWorkspace", () => {
       hasSafeMarketWindow: false,
       symbol: "BTCUSDT",
       timeframe: "1h",
-    } as any)
+    } as unknown as ReturnType<typeof signalModule.useMlSignal>)
   })
 
   afterEach(() => {

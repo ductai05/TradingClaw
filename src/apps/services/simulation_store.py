@@ -121,6 +121,12 @@ class SimulationStore:
         simulation = self.get(user_id, simulation_id)
         if simulation is None:
             raise SimulationNotFoundError(str(simulation_id))
+        
+        # Prevent manual REST ticks from being discarded as outdated due to active WebSocket ticks
+        if simulation.last_tick_at is not None and tick.timestamp <= simulation.last_tick_at:
+            from datetime import timedelta
+            tick.timestamp = simulation.last_tick_at + timedelta(milliseconds=1)
+
         response = self._process_visible_tick(simulation, tick)
         if response.alert is not None:
             await self._submit_sandbox_order(simulation, response.alert, sandbox_service)

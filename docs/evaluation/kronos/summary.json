@@ -1,0 +1,26 @@
+{
+  "n_windows": 90,
+  "n_steps": 720,
+  "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT"
+  ],
+  "lookback": 256,
+  "pred_len": 8,
+  "interval": "1h",
+  "sample_count": 3,
+  "median_latency_ms_per_sample_cpu": 2483.622100000048,
+  "mda_horizon": {
+    "Kronos-base": 0.5888888888888889,
+    "Momentum (last-return)": 0.5222222222222223,
+    "Always-up drift": 0.3888888888888889,
+    "Random (theoretical)": 0.5
+  },
+  "mda_perstep": {
+    "Kronos-base": 0.473463687150838,
+    "Momentum (last-return)": 0.48463687150837986,
+    "Always-up drift": 0.47067039106145253,
+    "Random (theoretical)": 0.5
+  }
+}

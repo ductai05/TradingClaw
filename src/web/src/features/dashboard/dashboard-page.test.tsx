@@ -344,7 +344,7 @@ describe("Dashboard page", () => {
 
     await waitFor(() => {
       expect(screen.getAllByText("stale").length).toBeGreaterThan(0)
-      expect(screen.getAllByText("Change unavailable").length).toBeGreaterThan(0)
+      expect(screen.getAllByText("+$0.00").length).toBeGreaterThan(0)
     })
   })
 

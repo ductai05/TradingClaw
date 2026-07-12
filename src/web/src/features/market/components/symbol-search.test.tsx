@@ -14,9 +14,10 @@ describe("SymbolSearch", () => {
     render(<SymbolSearch onSelect={vi.fn()} selectedSymbol="BTCUSDT" />)
 
     await user.click(screen.getByRole("button", { name: /open asset selector/i }))
-    await user.type(screen.getByLabelText("Search symbols"), "sol")
+    await user.type(screen.getByLabelText("Search symbols"), "ltc")
 
-    expect(screen.getByText("SOLUSDT")).toBeDefined()
+    expect(screen.getByText("LTCUSDT")).toBeDefined()
+    expect(screen.getByText("Litecoin")).toBeDefined()
     expect(screen.queryByRole("option", { name: /BTCUSDT/i })).toBeNull()
   })
 

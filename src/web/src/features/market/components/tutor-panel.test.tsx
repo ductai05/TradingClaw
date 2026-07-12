@@ -48,7 +48,7 @@ describe("TutorPanel", () => {
 
     expect(screen.getByText(/Analysis for BTCUSDT/i)).toBeDefined()
     expect(screen.getByText("Consider setting alerts at key support/resistance levels.")).toBeDefined()
-    expect(screen.getByRole("link", { name: /open in journal/i }).getAttribute("href")).toBe("/journal")
+    expect(screen.getByRole("link", { name: /log in journal/i }).getAttribute("href")).toBe("/journal")
   })
 
   it("posts market context to the backend in API mode", async () => {

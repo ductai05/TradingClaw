@@ -3,24 +3,13 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import * as sandboxApi from "../sandbox-api"
 import {
   usePlaceSandboxOrder,
   useSandboxBalances,
   useSandboxOrderDetail,
   useSandboxOrderHistory,
 } from "./use-sandbox"
-
-const fetchBalancesMock = vi.hoisted(() => vi.fn())
-const fetchOrderDetailMock = vi.hoisted(() => vi.fn())
-const fetchOrderHistoryMock = vi.hoisted(() => vi.fn())
-const placeOrderMock = vi.hoisted(() => vi.fn())
-
-vi.mock("../sandbox-api", () => ({
-  fetchSandboxBalances: fetchBalancesMock,
-  fetchSandboxOrderDetail: fetchOrderDetailMock,
-  fetchSandboxOrderHistory: fetchOrderHistoryMock,
-  placeSandboxOrder: placeOrderMock,
-}))
 
 function createClient() {
   return new QueryClient({
@@ -71,15 +60,15 @@ function renderProbe(orderId?: string | null) {
 
 describe("sandbox hooks", () => {
   beforeEach(() => {
-    fetchBalancesMock.mockResolvedValue([{ asset: "USDT", free: "1000.00", locked: "0" }])
-    fetchOrderHistoryMock.mockResolvedValue({ limit: 25, nextCursor: null, orders: [{ clientOrderId: "client-1" }] })
-    fetchOrderDetailMock.mockResolvedValue({ clientOrderId: "client-1" })
-    placeOrderMock.mockResolvedValue({ orderId: "100", status: "FILLED" })
+    vi.spyOn(sandboxApi, "fetchSandboxBalances").mockResolvedValue([{ asset: "USDT", free: "1000.00", locked: "0" }] as unknown as Awaited<ReturnType<typeof sandboxApi.fetchSandboxBalances>>)
+    vi.spyOn(sandboxApi, "fetchSandboxOrderHistory").mockResolvedValue({ limit: 25, nextCursor: null, orders: [{ clientOrderId: "client-1" }] } as unknown as Awaited<ReturnType<typeof sandboxApi.fetchSandboxOrderHistory>>)
+    vi.spyOn(sandboxApi, "fetchSandboxOrderDetail").mockResolvedValue({ clientOrderId: "client-1" } as unknown as Awaited<ReturnType<typeof sandboxApi.fetchSandboxOrderDetail>>)
+    vi.spyOn(sandboxApi, "placeSandboxOrder").mockResolvedValue({ orderId: "100", status: "FILLED" } as unknown as Awaited<ReturnType<typeof sandboxApi.placeSandboxOrder>>)
   })
 
   afterEach(() => {
     cleanup()
-    vi.clearAllMocks()
+    vi.restoreAllMocks()
   })
 
   it("loads balances and symbol-scoped order history while keeping detail disabled without an id", async () => {
@@ -90,15 +79,15 @@ describe("sandbox hooks", () => {
       expect(screen.getByTestId("history").textContent).toBe("1")
     })
     expect(screen.getByTestId("detail").textContent).toBe("empty")
-    expect(fetchOrderHistoryMock).toHaveBeenCalledWith("BTCUSDT", { limit: 25 })
-    expect(fetchOrderDetailMock).not.toHaveBeenCalled()
+    expect(sandboxApi.fetchSandboxOrderHistory).toHaveBeenCalledWith("BTCUSDT", { limit: 25 })
+    expect(sandboxApi.fetchSandboxOrderDetail).not.toHaveBeenCalled()
   })
 
   it("loads detail only when an order id is available", async () => {
     renderProbe("11111111-1111-1111-1111-111111111111")
 
     await waitFor(() => expect(screen.getByTestId("detail").textContent).toBe("client-1"))
-    expect(fetchOrderDetailMock).toHaveBeenCalledWith("11111111-1111-1111-1111-111111111111")
+    expect(sandboxApi.fetchSandboxOrderDetail).toHaveBeenCalledWith("11111111-1111-1111-1111-111111111111")
   })
 
   it("invalidates balances and order history after placing a sandbox order", async () => {
@@ -108,8 +97,8 @@ describe("sandbox hooks", () => {
 
     await user.click(screen.getByRole("button", { name: /place order/i }))
 
-    await waitFor(() => expect(placeOrderMock).toHaveBeenCalledTimes(1))
-    expect(placeOrderMock).toHaveBeenCalledWith({
+    await waitFor(() => expect(sandboxApi.placeSandboxOrder).toHaveBeenCalledTimes(1))
+    expect(sandboxApi.placeSandboxOrder).toHaveBeenCalledWith({
       quote_order_qty: "25.00",
       side: "BUY",
       symbol: "BTCUSDT",

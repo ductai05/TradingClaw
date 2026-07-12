@@ -15,7 +15,7 @@ import {
 import { ErrorState } from '@/components/shared/error-state'
 import { LoadingSpinner } from '@/components/shared/loading-spinner'
 import { Button } from '@/components/ui/button'
-import type { KronosForecastPoint } from '@/features/ml/ml-api'
+import type { KronosForecastPoint, MlAnomalyHistoryRecord } from '@/features/ml/ml-api'
 import { useCandles } from '../hooks/use-candles'
 
 // A single glitched tick (bad stream/mock bar) can carry a wick many times the
@@ -63,7 +63,7 @@ interface CandlestickChartProps {
   forecastConfidence?: number | null
   forecastHorizon?: number | null
   forecastPoints?: KronosForecastPoint[]
-  anomalyHistoryPoints?: any[]
+  anomalyHistoryPoints?: MlAnomalyHistoryRecord[]
   onCreateBot?: (price: number) => void
   onStreamRetry?: () => void
   symbol: string
@@ -104,7 +104,7 @@ export function CandlestickChart({
   const forecastSeriesRef = useRef<ISeriesApi<'Line'> | null>(null)
   const isInitialLoadRef = useRef(true)
   const priceLineRef = useRef<PriceLineHandle | null>(null)
-  const markersApiRef = useRef<any>(null)
+  const markersApiRef = useRef<{ setMarkers: (markers: SeriesMarker<Time>[]) => void } | null>(null)
   const [hasHorizontalLine, setHasHorizontalLine] = useState(false)
   const [contextMenu, setContextMenu] = useState<{
     left: number

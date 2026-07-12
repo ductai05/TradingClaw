@@ -1,0 +1,6 @@
+import importlib
+for m in ['datasets','seaborn','matplotlib','sklearn','pandas','numpy','requests','huggingface_hub','torch','transformers']:
+    try:
+        mod=importlib.import_module(m); print(m, getattr(mod,'__version__','?'))
+    except Exception as e:
+        print(m,'MISSING')

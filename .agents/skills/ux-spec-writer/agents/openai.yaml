@@ -1,3 +1,0 @@
-interface:
-  display_name: "Ux Spec Writer"
-  short_description: "Turn vague UI requests into Spec Kit ready user stories, states, and criteria."

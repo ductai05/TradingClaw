@@ -12,6 +12,43 @@ Contributors:
 
 Course: CSC10011 - Software Engineering for Artificial Intelligence, AI23@HCMUS, VNUHCM
 
+## Model Evaluation
+
+TradingClaw uses four models: **Isolation Forest** (behavioral anomaly detection), **FinBERT**
+(financial sentiment), **Kronos** (K-line forecasting), and **Llama** (financial QA &
+explainability). You can reproduce every evaluation yourself — data sources, download
+instructions, and per-model run commands are documented in
+[docs/evaluation/EVALUATION.md](docs/evaluation/EVALUATION.md).
+
+Quick start (from the repository root):
+
+```bash
+# 1. Install dependencies (conda DeepML env is assumed)
+conda activate DeepML
+pip install -r src/requirements-ml.txt -r requirements-eval.txt
+pip install datasets transformers torch nltk requests huggingface_hub
+
+# 2. Kronos model code (git-ignored, must be cloned)
+git clone https://github.com/shiyu-coder/Kronos.git eval_workspace/Kronos
+
+# 3. Groq API key for the Llama evaluation (free: https://console.groq.com/keys)
+export GROQ_API_KEY="gsk_..."          # PowerShell: $env:GROQ_API_KEY="gsk_..."
+
+# 4. Run each evaluation
+python -m src.ml.gen_synthetic         # regenerate the Isolation Forest dataset...
+#   ...then run notebooks/evaluate_model.ipynb with the DeepML kernel
+python eval_workspace/finbert_eval.py  # Financial PhraseBank sentiment
+python eval_workspace/kronos_eval.py   # Binance BTC/ETH/SOL forecasting
+python eval_workspace/llama_eval.py    # FinQA question answering
+```
+
+The Isolation Forest dataset is synthetic and generated locally (no network). Datasets
+(Financial PhraseBank, FinQA) and model weights download automatically on first run. Binance
+klines are fetched live and require internet access (the API is geo-blocked in some regions).
+Results — tables, metrics, and figures — are written under `docs/evaluation/<model>/`. See
+[docs/evaluation/EVALUATION.md](docs/evaluation/EVALUATION.md) for full details, metric
+definitions, and targets.
+
 ## Architecture: Web Frontend
 
 The TradingClaw web application (`src/web`) is the Vite React client for the local FastAPI backend. Normal development uses the shared API client, the shared WebSocket client, and browser-safe `VITE_*` runtime configuration. MSW remains available only for explicit mock-mode visual checks and deterministic tests.
